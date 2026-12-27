@@ -1,0 +1,6 @@
+{
+  "opacity": 0.34,
+  "percent": { "minimum": 1, "full": 40 },
+  "memory": { "minimum": 209715200, "full": 2147483648 },
+  "rate": { "minimum": 1048576, "logScale": 2 }
+}

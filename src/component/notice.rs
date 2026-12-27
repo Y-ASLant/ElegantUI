@@ -1,0 +1,472 @@
+//! Compact indicators and inline feedback using the same palette as window notices.
+use super::*;
+use crate::i18n::labels;
+
+fn tone(status: Status, p: Palette) -> Hsla {
+    match status {
+        Status::Busy => p.accent,
+        Status::Success => p.success,
+        Status::Warning => p.warning,
+        Status::Error => p.danger,
+        Status::Neutral => p.muted,
+    }
+}
+
+/// A numeric indicator or a dot, optionally attached to the top right of a child.
+#[derive(IntoElement)]
+pub struct Badge {
+    count: Option<usize>,
+    max: usize,
+    show_zero: bool,
+    status: Status,
+    child: Option<AnyElement>,
+    pub(super) size: ControlSize,
+}
+impl Default for Badge {
+    fn default() -> Self {
+        Self {
+            count: None,
+            max: 99,
+            show_zero: false,
+            status: Status::Error,
+            child: None,
+            size: ControlSize::Medium,
+        }
+    }
+}
+impl Badge {
+    pub fn new() -> Self {
+        Self::default()
+    }
+    pub fn count(mut self, value: usize) -> Self {
+        self.count = Some(value);
+        self
+    }
+    pub fn dot(mut self) -> Self {
+        self.count = None;
+        self
+    }
+    pub fn max(mut self, max: usize) -> Self {
+        self.max = max.max(1);
+        self
+    }
+    pub fn show_zero(mut self, visible: bool) -> Self {
+        self.show_zero = visible;
+        self
+    }
+    pub fn child(mut self, child: impl IntoElement) -> Self {
+        self.child = Some(child.into_any_element());
+        self
+    }
+    pub fn variant(mut self, status: Status) -> Self {
+        self.status = status;
+        self
+    }
+}
+impl RenderOnce for Badge {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        let p = Palette::current(cx);
+        let attached = self.child.is_some();
+        let scale = (f32::from(height(self.size)) / 32.).clamp(0.8, 1.4);
+        let h = px(if self.count.is_some() { 18. } else { 8. }) * scale;
+        let fill = tone(self.status, p);
+        let ink = match self.status {
+            Status::Error => p.on_danger,
+            Status::Busy => p.on_accent,
+            _ => theme::legible_ink(fill, p.background),
+        };
+        let mark = div()
+            .id("badge-mark")
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded_full()
+            .h(h)
+            .min_w(h)
+            .flex_shrink_0()
+            .text_size(crate::design::typography::compact_label(
+                self.size,
+                crate::design::typography::detail(),
+            ))
+            .line_height(relative(1.))
+            .font_weight(theme::LABEL_WEIGHT)
+            .text_color(ink)
+            .bg(fill)
+            .when(attached, |d| d.absolute().top(-h * 0.45).right(-h * 0.6))
+            .when_some(self.count, |d, count| {
+                d.px(crate::design::space::inside(
+                    crate::design::space::ICON_TEXT,
+                ))
+                .aria_label(count.to_string())
+                .child(if count > self.max {
+                    format!("{}+", self.max)
+                } else {
+                    count.to_string()
+                })
+            });
+        div()
+            .relative()
+            .flex()
+            .items_center()
+            .children(self.child)
+            .when(self.count != Some(0) || self.show_zero, |d| d.child(mark))
+    }
+}
+
+#[derive(IntoElement)]
+pub struct Tag {
+    id: ElementId,
+    text: SharedString,
+    status: Status,
+    remove: Option<Callback<ClickEvent>>,
+    pub(super) size: ControlSize,
+    pub(super) disabled: bool,
+}
+impl Tag {
+    pub fn new(id: impl Into<ElementId>) -> Self {
+        Self {
+            id: id.into(),
+            text: "".into(),
+            status: Status::Neutral,
+            remove: None,
+            size: ControlSize::Medium,
+            disabled: false,
+        }
+    }
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.text = label.into();
+        self
+    }
+    pub fn variant(mut self, status: Status) -> Self {
+        self.status = status;
+        self
+    }
+    pub fn on_remove(
+        mut self,
+        remove: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.remove = Some(Rc::new(remove));
+        self
+    }
+}
+impl RenderOnce for Tag {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        let p = Palette::current(cx);
+        let color = tone(self.status, p);
+        use crate::design::{self, radius, space};
+        let h = (height(self.size) - space::ICON_TEXT).max(px(20.));
+        let border = design::border_width();
+        let inset =
+            space::scaled(space::TIGHT).min(((h - design::glyph::SMALL) / 2. - border).max(px(0.)));
+        let outer = radius::control();
+        let name = crate::i18n::interpolate(labels().remove, &self.text);
+        div()
+            .id(self.id)
+            .flex()
+            .items_center()
+            .gap(crate::design::space::scaled(crate::design::space::COMPACT))
+            .pl(crate::design::space::scaled(crate::design::space::RELATED))
+            .pr(if self.remove.is_some() {
+                inset
+            } else {
+                space::scaled(space::RELATED)
+            })
+            .min_w_0()
+            .h(h)
+            .rounded(outer)
+            .border(border)
+            .border_color(if self.status == Status::Neutral {
+                p.stroke
+            } else {
+                color.opacity(0.24)
+            })
+            .bg(if self.status == Status::Neutral {
+                p.control_face
+            } else {
+                color.opacity(0.11)
+            })
+            .text_color(p.ink)
+            .text_size(crate::design::typography::caption())
+            .when(self.disabled, |d| {
+                d.opacity(crate::design::opacity::DISABLED)
+            })
+            .child(div().min_w_0().truncate().child(self.text))
+            .when_some(self.remove, |d, remove| {
+                d.child(
+                    base::Button::new("remove")
+                        .debug_selector(|| "tag-remove".into())
+                        .accessibility_label(name)
+                        .disabled(self.disabled)
+                        .size(h - (inset + border) * 2.)
+                        .flex_shrink_0()
+                        .rounded(radius::nested(outer, inset + border))
+                        .when(!self.disabled, |b| {
+                            b.hover(move |s| s.bg(p.hover_strong))
+                                .active(move |s| s.bg(p.press))
+                        })
+                        .focus_visible(move |s| s.shadow(widgets::keyboard_outline(p)))
+                        .relative()
+                        .map(|b| {
+                            crate::icon_motion::action_icon(
+                                b,
+                                "DismissIcon",
+                                p.ink,
+                                px(12.),
+                                !self.disabled,
+                            )
+                        })
+                        .on_click(move |e, w, cx| {
+                            cx.stop_propagation();
+                            remove(e, w, cx);
+                        }),
+                )
+            })
+    }
+}
+
+/// An inline, caller-dismissed alert. It never takes focus or expires on a timer.
+#[derive(IntoElement)]
+pub struct Alert {
+    id: ElementId,
+    message: SharedString,
+    title: Option<SharedString>,
+    status: Status,
+    close: Option<Callback<ClickEvent>>,
+    pub(super) size: ControlSize,
+}
+impl Alert {
+    pub fn new(id: impl Into<ElementId>, message: impl Into<SharedString>) -> Self {
+        Self {
+            id: id.into(),
+            message: message.into(),
+            title: None,
+            status: Status::Neutral,
+            close: None,
+            size: ControlSize::Medium,
+        }
+    }
+    pub fn title(mut self, value: impl Into<SharedString>) -> Self {
+        self.title = Some(value.into());
+        self
+    }
+    pub fn variant(mut self, status: Status) -> Self {
+        self.status = status;
+        self
+    }
+    pub fn on_close(
+        mut self,
+        close: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.close = Some(Rc::new(close));
+        self
+    }
+}
+impl RenderOnce for Alert {
+    fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
+        let p = Palette::current(cx);
+        let color = if self.status == Status::Neutral {
+            p.accent
+        } else {
+            tone(self.status, p)
+        };
+        let compact = self.title.is_none();
+        let glyph = match self.status {
+            Status::Success => "CheckIcon",
+            Status::Error | Status::Warning => "WarningIcon",
+            _ => "InfoIcon",
+        };
+        let pad = (height(self.size) * 0.25).clamp(px(5.), px(12.));
+        let id = self.id;
+        let alert = div()
+            .id(id.clone())
+            .role(Role::Alert)
+            .relative()
+            .w_full()
+            .flex()
+            .gap(crate::design::space::scaled(crate::design::space::FIELD))
+            .when_else(compact, |d| d.items_center(), |d| d.items_start())
+            .py(pad)
+            .pl(crate::design::space::scaled(crate::design::space::CONTROL))
+            .pr(if self.close.is_some() {
+                pad
+            } else {
+                crate::design::space::scaled(crate::design::space::CONTROL)
+            })
+            .rounded(crate::design::radius::surface())
+            .border(crate::design::border_width())
+            .border_color(p.stroke)
+            .bg(p
+                .layer
+                .blend(color.opacity(if p.dark { 0.12 } else { 0.07 })))
+            .text_color(p.ink)
+            .text_size(crate::design::typography::body())
+            .line_height(theme::line_height())
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .h(crate::design::enlarged(crate::design::glyph::SETTING))
+                    .flex_shrink_0()
+                    .child(if self.status == Status::Busy {
+                        Spinner::new("alert-busy")
+                            .with_size(crate::design::enlarged(crate::design::glyph::DEFAULT))
+                            .color(color)
+                            .into_any_element()
+                    } else {
+                        crate::icon(glyph, color)
+                            .size(crate::design::enlarged(crate::design::glyph::DEFAULT))
+                            .into_any_element()
+                    }),
+            )
+            .child(
+                div()
+                    .flex()
+                    .flex_col()
+                    .min_w_0()
+                    .flex_1()
+                    .gap(crate::design::space::inside(crate::design::space::COMPACT))
+                    .when_some(self.title, |d, title| {
+                        d.child(div().font_weight(theme::LABEL_WEIGHT).child(title))
+                    })
+                    .child(
+                        div()
+                            .when(!compact, |d| d.text_color(p.muted))
+                            .child(self.message),
+                    ),
+            )
+            .when_some(self.close, |d, f| {
+                d.child(
+                    Button::new((id.clone(), "close"))
+                        .variant(Tone::Ghost)
+                        .small()
+                        .icon("DismissIcon")
+                        .accessibility_label(labels().dismiss_alert)
+                        .on_click(move |ev, w, cx| f(ev, w, cx))
+                        .render_button(w, cx)
+                        .debug_selector(|| "alert-close".into()),
+                )
+            });
+        super::reveal(id, alert, w, cx)
+    }
+}
+
+/// Value is a percentage (0 to 100), as in GPUI Base.
+#[derive(IntoElement)]
+pub struct Progress {
+    id: ElementId,
+    label: SharedString,
+    value: f32,
+    indeterminate: bool,
+    status: Status,
+    pub(super) size: ControlSize,
+}
+impl Progress {
+    pub fn new(id: impl Into<ElementId>) -> Self {
+        Self {
+            id: id.into(),
+            label: labels().progress.into(),
+            value: 0.,
+            indeterminate: false,
+            status: Status::Busy,
+            size: ControlSize::Medium,
+        }
+    }
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = label.into();
+        self
+    }
+    pub fn value(mut self, value: f32) -> Self {
+        self.value = if value.is_nan() {
+            0.
+        } else {
+            value.clamp(0., 100.)
+        };
+        self
+    }
+    pub fn indeterminate(mut self, enabled: bool) -> Self {
+        self.indeterminate = enabled;
+        self
+    }
+    pub fn variant(mut self, status: Status) -> Self {
+        self.status = status;
+        self
+    }
+}
+impl RenderOnce for Progress {
+    fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
+        let p = Palette::current(cx);
+        let color = tone(self.status, p);
+        let h = match self.size {
+            ControlSize::XSmall | ControlSize::Small => px(2.),
+            ControlSize::Medium => px(3.),
+            ControlSize::Large => px(5.),
+            ControlSize::Size(h) => h.max(px(1.)),
+        };
+        let value = crate::motion::transition(
+            (self.id.clone(), "fraction"),
+            self.value / 100.,
+            if self.indeterminate {
+                std::time::Duration::ZERO
+            } else {
+                crate::design::timing::CONTROL
+            },
+            w,
+            cx,
+        );
+        let indeterminate = self.indeterminate;
+        let clock = crate::motion::LoopClock::new(&self.id, indeterminate, w, cx);
+        let track = base::ProgressTrack::new()
+            .relative()
+            .w_full()
+            .h(h)
+            .rounded_full()
+            .overflow_hidden()
+            .bg(color.opacity(0.16));
+        base::Progress::new(self.id)
+            .value(self.value)
+            .indeterminate(indeterminate)
+            .accessibility_label(self.label)
+            .w_full()
+            .h(h)
+            .flex_shrink_0()
+            .child(track.when_else(
+                indeterminate,
+                |d| {
+                    d.child(
+                        canvas(
+                            |_, _, _| {},
+                            move |b, _, w, cx| {
+                                if !b.intersects(&w.content_mask().bounds) {
+                                    return;
+                                }
+                                let phase = clock.elapsed(w, cx).map_or(0.5, |elapsed| {
+                                    theme::ease_move((elapsed.as_secs_f64() / 1.4).fract() as f32)
+                                });
+                                let origin =
+                                    point(b.left() + b.size.width * (-0.4 + 1.4 * phase), b.top());
+                                let bounds = Bounds::new(origin, size(b.size.width * 0.4, h));
+                                w.paint_quad(quad(
+                                    bounds,
+                                    h / 2.,
+                                    color,
+                                    px(0.),
+                                    transparent_black(),
+                                    BorderStyle::Solid,
+                                ));
+                            },
+                        )
+                        .size_full(),
+                    )
+                },
+                |d| {
+                    d.child(
+                        base::ProgressIndicator::new()
+                            .h_full()
+                            .w(relative(value))
+                            .rounded_full()
+                            .bg(color),
+                    )
+                },
+            ))
+    }
+}

@@ -1,0 +1,3 @@
+[alias]
+new-ui = "run --quiet --manifest-path tools/new-app/Cargo.toml --"
+gallery = "run --locked --example gallery"

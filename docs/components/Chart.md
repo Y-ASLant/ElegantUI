@@ -1,0 +1,27 @@
+# Chart · 通用图表
+
+`elegant_ui::component::Chart`
+
+## 使用与默认行为 · Usage and defaults
+
+Set a label and unit, then use legend(true) to show category values. Use TimePlot for continuous time data.
+
+点击箭头切换图表，悬停查看数据。支持柱状、折线、面积、环形、雷达、蜡烛和桑基图。
+
+[Gallery · chart](../../examples/gallery/advanced.rs#L467) · [API](../../API.md) · [Index](README.md)
+
+## 构造与属性 · Construction and properties
+
+```text
+pub fn new(id: impl Into<ElementId>) -> Self
+pub fn data<K: Into<SharedString>>( self, values: impl IntoIterator<Item = (K, f64)>, ) -> Self
+pub fn variant(self, kind: ChartKind) -> Self
+pub fn candlesticks( id: impl Into<ElementId>, values: impl IntoIterator<Item = Candle>, ) -> Self
+pub fn sankey( id: impl Into<ElementId>, nodes: impl IntoIterator<Item = impl Into<SharedString>>, links: impl IntoIterator<Item = SankeyLink>, ) -> Self
+pub fn label(self, name: impl Into<SharedString>) -> Self
+pub fn color(self, color: Hsla) -> Self
+pub fn unit(self, unit: impl Into<SharedString>) -> Self
+pub fn legend(self, visible: bool) -> Self
+pub fn interactive(self, value: bool) -> Self
+pub fn animate(self, value: bool) -> Self
+```

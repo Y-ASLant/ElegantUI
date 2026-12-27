@@ -1,0 +1,29 @@
+# SearchField · 搜索框
+
+`elegant_ui::component::SearchField`
+
+## 使用与默认行为 · Usage and defaults
+
+The shortcut hint is only visible while the field is empty and unfocused.
+
+输入名称筛选示例。点开详情后按 Ctrl+F 聚焦此框，输入后可点击清除按钮。
+
+[Gallery · search_field](../../examples/gallery/api.rs#L317) · [API](../../API.md) · [Index](README.md)
+
+Traits · `Sizable` · `Disableable` · `OnChange`
+
+## 构造与属性 · Construction and properties
+
+```text
+pub fn new(state: &Entity<InputState>) -> Self
+pub fn placeholder(self, text: impl Into<SharedString>) -> Self
+pub fn label(self, text: impl Into<SharedString>) -> Self
+pub fn shortcut(self, keys: impl Into<SharedString>) -> Self
+pub fn clearable(self, enabled: bool) -> Self
+```
+
+## 事件 · Events
+
+```text
+pub fn on_change( self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+```

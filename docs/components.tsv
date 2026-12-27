@@ -1,0 +1,100 @@
+# Public type | Gallery ID | Defaults and ownership
+Button|button|Plain, medium and enabled. Loading suppresses duplicate activation. Give icon-only actions an accessible label.
+Switch|switch|Initially unchecked. Write the next bool back to the model. The label names the control for assistive technology.
+Checkbox|checkbox|Unchecked by default. Use indeterminate for a partially selected group.
+Radio|radio|Unchecked by default. Keep the selected key in the parent and group related choices.
+RadioGroup|radio|Groups radio controls for keyboard traversal. Keep related options in one group.
+Slider|slider|Keep SliderState in the host. Set the range and step on the state. Use on_change for live updates and on_release to commit a value or interval.
+Rating|rating|Starts at zero out of five. The maximum is at least one. Store the requested rating in the host and pass it back through value.
+Segments|segments|Use stable keys. Give every icon-only Segment a localized accessibility_label. Arrow keys follow the layout direction.
+TextField|input|Own an InputState per field. Read-only mode preserves selection and copying.
+SearchField|search_field|The shortcut hint is only visible while the field is empty and unfocused.
+Textarea|textarea|Own a TextareaState. Choose a fixed number of rows or auto growth when constructing the state.
+MaskedInput|masked_input|Pass the input pattern to state once. Kit handles separators, selection and undo.
+NumberInput|number_input|Pass inclusive bounds, step and precision to state. An empty edit is reported as None.
+AutoComplete|auto_complete|The host supplies suggestions. Changes start queries and confirmation accepts a match.
+Select|select|Use stable item keys. Empty lists are disabled. The host commits the selected key.
+TreeSelect|tree_select|Branches start expanded. Multi-select reports leaf keys and skips disabled descendants.
+Cascader|cascader|An empty path starts at the first level. Selecting an ancestor truncates the path. Lazy nodes request children from the host.
+TransferList|transfer_list|The selected collection contains the destination keys. Checkmarks are temporary until a transfer is requested.
+Combobox|combobox|Search is enabled by the state helper. Subscribe to committed keys separately from free text.
+DatePicker|date|Keep DatePickerState outside render. Use range state to collect two dates.
+DateTimePicker|date_time_picker|Set minute or second precision when creating the underlying calendar state.
+TimeField|time_field|Kit owns the active time segment. Changes are user edits. Programmatic updates are silent.
+ColorPicker|color|The committed color can be absent. Supply featured colors to match the active theme.
+Stepper|stepper|Pass inclusive limits and an initial integer to the state. The default step is one.
+ShortcutRecorder|recorder|The application owns shortcut registration. Recording and validation do not install system hotkeys.
+Keycaps|keycaps|Pass one string per key. Inactive and flash styling are optional.
+FontChooser|fonts|The default constructor previews fonts. The role-aware constructor filters incompatible faces.
+Form|form|Add fields in reading order. Submit actions are separate from field changes.
+FormField|form|Pair an accessible label with a child control. Keep validation errors with the field.
+Label|label|Plain text by default. Connect the target focus handle for keyboard and pointer activation.
+PropertyGrid|property_grid|Use group_with_id for dynamic groups. Group keys survive translation and reordering. Match edits by property key.
+FileDropZone|file_drop_zone|The callback receives local paths only. Browsing, reads, retries and uploads belong to the host.
+Avatar|avatar|The name supplies fallback initials. Provide an optional image, status and activation handler.
+Badge|badge|Choose a numeric count or a dot. Configure the count cap and whether zero should appear.
+Alert|alert|Inline message with optional title and close action. The parent controls visibility.
+StatusPill|pill|Neutral by default. Use button to make the entire rounded face interactive.
+Tag|tag|Stable ID and optional removal action. Handle removal in the parent collection.
+Progress|progress|Values are clamped to 0 through 100. Indeterminate movement follows the motion preference.
+Spinner|loading|Use running to pause rotation. Reduced motion shows a static indicator.
+Skeleton|skeleton|Keep a loading placeholder mounted until the real content is ready.
+Empty|empty_state|Supply a title and optionally a description, icon and recovery action.
+Toast|toast|Show through the root overlay. An action can dismiss or update the notice.
+Notification|notification|Kit queues app-local notices. This does not send an operating system notification.
+LiveRegion|live_region|Publish concise changes to assistive technology without moving focus.
+Tooltip|rich_tooltip|Attach to a trigger and keep keyboard equivalents available without hover.
+HoverCard|hover_card|Configure independent opening and closing delays. Keep important commands accessible by keyboard.
+Popover|popover|Anchored content is created lazily. An explicit open flag makes it controlled.
+Dialog|window_dialog|Open a window-level dialog. Handle acceptance, Escape and focus restoration explicitly.
+Sheet|side_sheet|Attach a sheet to the current window. Choose placement and size in the host.
+Menu|menu|Use stable command keys. Disabled rows cannot commit a selection.
+DropdownButton|dropdown_button|Primary activation and menu selection use different callbacks.
+Tour|tour|Keep step anchors in the view model. None closes the tour. Arrow keys navigate and Escape closes.
+Timeline|event_timeline|Items start collapsed unless expanded keys are supplied. Use timestamps and semantic status variants.
+Accordion|accordion|Rows use stable keys. Store the expanded key list to retain state across updates.
+Collapsible|collapsible|Initially closed. A single boolean controls expansion.
+Pagination|pagination|Pass the current page and page count. Apply requested page changes in the host.
+Sidebar|side_menu|Use stable selection and expansion keys when changing the item hierarchy.
+Breadcrumb|breadcrumb|The final crumb denotes the current location. Ancestors request navigation by key.
+TabBar|tab_bar|Keep a stable selected tab key even when dragging tabs into a different order.
+Link|link|Provide a trusted URL or an application callback. Without either the link is disabled.
+Clipboard|clipboard|Set a fixed value or compute it on demand. Activation changes the system clipboard.
+Resizable|resizable|Keep panel state and size constraints in the host. Persist sizes only when needed.
+Dock|dock|Create the dock state once. Layout serialization and restoring panel types are host responsibilities.
+GridLayout|grid_layout|The host applies changes to pane positions and dimensions. Respect minimum dimensions.
+Carousel|carousel|The selected index determines which page is visible. Preserve the state across renders.
+List|list_view|Search is off by default in the helper. Disabled rows are skipped by keyboard navigation.
+ListItem|list_view|Give each row a stable key independent of its label. Rows are enabled by default and can include an icon and secondary text.
+Tree|tree_view|Keep tree state outside render. Selection and expansion have distinct callbacks.
+VirtualList|virtual_list|Supply row sizes and render only the requested index range.
+SearchableList|searchable_list|Provide a Kit delegate that can filter and group data.
+Grid|large_grid|The first column remains pinned. Use background scheduling for large data and retain row keys.
+DataGrid|data_grid|Use numeric_columns([1]) to align quantities. Enter or F2 starts editing. Tab commits and advances, Shift+Tab goes back. A failed paste leaves all original values in place.
+MetricTable|table|Keep the scroll handle and rows outside render. Use height_for_rows to fit complete rows. The header reserves a summary line only if a column has a summary.
+DataTable|data_table|Implement the table delegate for column metadata, sorting and cell rendering.
+Editor|editor|Keep an EditorState alive. Syntax highlighting is a default feature that can be disabled.
+Diff|diff|Read-only comparison of parsed patches. Switching display mode does not write files.
+TextView|text_view|Choose static Markdown or HTML, or hold a state entity for changing content.
+Command|command|Moving the selection does not execute a command. Use the confirm handler to run it.
+Chart|chart|Set a label and unit, then use legend(true) to show category values. Use TimePlot for continuous time data.
+TimePlot|plot|The domain is a time range and ceiling. Missing samples split the line. Reuse Series handles between frames.
+Plot|plot_primitives|Implement drawing through Kit plot primitives when a custom chart needs its own scales.
+PlotGrid|core_grid|Supply plot cells from the host. Keep sample buffers separate from the view layout.
+SettingCard|setting|A title is required. Description, error, controls and body are optional slots.
+Settings|settings|Use SettingsState to hold pages, query and selection.
+Separator|separator|Choose orientation and optional caption. Treat it as decorative unless it carries information.
+GroupBox|group_box|Keep grouped controls in a titled container and choose a visual variant.
+DescriptionList|description_list|Pair field labels with values. The host controls width and wrapping.
+Marker|marker|Choose a position, optional indicator and loading state.
+ShimmerText|shimmer_text|Use for transient loading or emphasis. Avoid continuously animating offscreen content.
+StatusBar|status_bar|Place current status and optional controls in separate slots.
+WindowFrame|caption|Choose Card (default), Separated or Integrated. Use WindowChrome for per-window overrides. The host owns persistence and platform window options.
+Toolbar|toolbar_group|Group related actions together and provide accessible names for icon-only buttons.
+Attachment|attachment|Supply upload state, progress, retry and removal handlers. No network access is implied.
+Bubble|bubble|Configure direction and presentation independently of the underlying message model.
+Message|message|Compose author, avatar, content and footer. The host owns message identity.
+MessageScroller|message_scroller|Manage history loading and tail following separately.
+Questionnaire|questionnaire|Kit owns step state and validation. Handle submission in the application.
+SpeechButton|speech_input|Provide an audio source and recognizer. Gallery uses simulated input.
+NativeMenu|native_menu|Bind GPUI actions to platform menu commands. Appearance depends on the host OS.

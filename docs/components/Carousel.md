@@ -1,0 +1,28 @@
+# Carousel · 轮播
+
+`elegant_ui::component::Carousel`
+
+## 使用与默认行为 · Usage and defaults
+
+The selected index determines which page is visible. Preserve the state across renders.
+
+点击箭头或圆点切换，聚焦后可用左右键、Home 和 End 导航。
+
+[Gallery · carousel](../../examples/gallery/advanced.rs#L568) · [API](../../API.md) · [Index](README.md)
+
+Traits · `OnChange`
+
+## 构造与属性 · Construction and properties
+
+```text
+pub fn new(id: impl Into<ElementId>, state: &Entity<CarouselState>) -> Self
+pub fn label(self, label: impl Into<SharedString>) -> Self
+pub fn child(self, item: impl IntoElement) -> Self
+pub fn children<E: IntoElement>( self, items: impl IntoIterator<Item = E>, ) -> Self
+```
+
+## 事件 · Events
+
+```text
+pub fn on_change( self, f: impl Fn(&usize, &mut Window, &mut App) + 'static, ) -> Self
+```

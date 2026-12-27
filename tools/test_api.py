@@ -1,0 +1,81 @@
+"""Negative controls for the API and control-state gates."""
+import os
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+import unittest
+
+import check_api as api
+
+
+class PolicyTests(unittest.TestCase):
+    def test_new_disableable_control_needs_a_real_fixture(self):
+        impl = {"trait": {"path": "Disableable"}, "for": {"resolved_path": {"path": "NewControl"}}}
+        doc = {"index": {"1": {"crate_id": 0, "inner": {"impl": impl}}}}
+        with self.assertRaisesRegex(ValueError, "NewControl needs disabled coverage"):
+            api.check_disabled(doc)
+
+    def test_states_cannot_disappear_from_both_the_code_and_the_plan(self):
+        old = "button control busy disabled\nlink control long"
+        api.check_retained(old, old + " disabled")
+        for new in ("button control busy disabled", "button control busy\nlink control long"):
+            with self.assertRaisesRegex(ValueError, "Lost state coverage"):
+                api.check_retained(old, new)
+
+    def test_deprecated_members_require_a_version_and_a_migration_note(self):
+        item = {"crate_id": 0, "name": "legacy"}
+        doc = {"crate_version": "0.1.1", "index": {"1": item}}
+        for since, note in [(None, "use new"), ("0.1.0", " "), ("0.2.0", "use new")]:
+            item["deprecation"] = {"since": since, "note": note}
+            with self.assertRaises(ValueError):
+                api.check_deprecations(doc)
+        item["deprecation"] = {"since": "0.1.1", "note": "use new"}
+        api.check_deprecations(doc)
+
+    def test_removed_or_no_longer_default_features_are_rejected(self):
+        old = {"package": {"name": "ui", "version": "0.1.0"},
+               "features": {"default": ["syntax"], "syntax": [], "extra": []}}
+        for features in ({"default": [], "syntax": [], "extra": []}, {"default": ["syntax"], "syntax": []}):
+            new = {**old, "features": features}
+            with self.assertRaisesRegex(ValueError, "Removed public features"):
+                api.check_manifest(old, new)
+
+    def test_compiled_api_changes(self):
+        binary = api.checker()
+        self.assertIsNotNone(binary)
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+
+            def build(name, source):
+                out = root / name
+                out.mkdir()
+                subprocess.run(["rustdoc", "--edition=2024", "--crate-name", "probe", "-",
+                                "-Z", "unstable-options", "--output-format", "json", "-o", out],
+                               input=source, text=True, check=True,
+                               env={**os.environ, "RUSTC_BOOTSTRAP": "probe"})
+                return out / "probe.json"
+
+            original = """pub fn select(_: bool) {} pub enum Mode { A } pub trait Widget {}
+                pub struct Button { pub visible: bool }
+                impl Button { pub fn on_change(self, f: impl Fn(&u32)) {} }
+                pub trait Value { type Item; }
+                impl Value for Button { type Item = u16; }"""
+            baseline = build("old", original)
+            api.compare(binary, baseline, build("add", original + " pub fn extra() {}"))
+            for name, source in [
+                ("signature", original.replace("bool", "usize")),
+                ("callback", original.replace("&u32", "&u64")),
+                ("event", original.replace("u16", "u32")),
+                ("field", original.replace("visible: bool", "visible: i32")),
+                ("remove", original.replace("pub fn select(_: bool) {}", "")),
+                ("exhaustive", original.replace(" A ", " A, B ")),
+                ("required", original.replace("Widget {}", "Widget { fn required(&self); }")),
+            ]:
+                with self.subTest(name=name):
+                    new = build(name, source)
+                    with self.assertRaises((subprocess.CalledProcessError, ValueError)):
+                        api.compare(binary, baseline, new)
+
+
+if __name__ == "__main__":
+    unittest.main()

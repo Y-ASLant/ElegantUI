@@ -1,0 +1,64 @@
+profiles light dark hc-light hc-dark zoom rtl
+button control hover pressed focus disabled busy long
+switch control disabled checked unchecked long
+segments control disabled selected long item-disabled
+input control disabled focus readonly long
+search_field control disabled focus long
+pill control error long
+editor control disabled
+command control item-disabled
+accordion control disabled expanded long item-disabled
+avatar control disabled long
+pagination control disabled first last
+dropdown_button control disabled long
+time_field control disabled invalid
+empty_state control long
+skeleton control busy
+side_menu control item-disabled selected collapsed
+list_view control item-disabled
+checkbox control disabled checked unchecked mixed long
+radio control disabled checked unchecked long
+slider control disabled min max
+combobox control disabled long
+textarea control disabled long
+label control disabled long
+badge control error long
+alert control error long
+progress control busy long
+popover control disabled long
+tag control disabled error long
+select control disabled selected long
+icon_buttons control hover pressed focus disabled busy long
+keycaps control long
+keys_inline control long
+loading control busy
+tones control hover pressed focus disabled busy long
+small control hover pressed focus disabled busy long
+disabled control hover pressed focus disabled busy long
+toggle control disabled checked unchecked long
+stepper control disabled
+recorder control disabled
+status control error long
+date control disabled long
+date_range control disabled long
+color control disabled
+sizes control hover pressed focus disabled busy long
+keyed control disabled selected long
+input_event control disabled focus readonly long
+loading_button control hover pressed focus disabled busy long
+breadcrumb control disabled long item-disabled
+link control disabled long
+rating control disabled
+collapsible control disabled expanded long
+tree_select control disabled
+cascader control disabled
+transfer_list control disabled item-disabled
+property_grid control disabled
+data_grid control disabled
+date_time_picker control disabled
+masked_input control disabled
+file_drop_zone control disabled
+number_input control disabled
+auto_complete control disabled
+tour control disabled
+event_timeline control disabled

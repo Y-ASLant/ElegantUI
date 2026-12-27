@@ -1,0 +1,25 @@
+# Badge · 徽标
+
+`elegant_ui::component::Badge`
+
+## 使用与默认行为 · Usage and defaults
+
+Choose a numeric count or a dot. Configure the count cap and whether zero should appear.
+
+点击铃铛清空未读数量，点击加号增加数量，超过 99 显示 99+。
+
+[Gallery · badge](../../examples/gallery/essentials.rs#L248) · [API](../../API.md) · [Index](README.md)
+
+Traits · `Sizable`
+
+## 构造与属性 · Construction and properties
+
+```text
+pub fn new() -> Self
+pub fn count(self, value: usize) -> Self
+pub fn dot(self) -> Self
+pub fn max(self, max: usize) -> Self
+pub fn show_zero(self, visible: bool) -> Self
+pub fn child(self, child: impl IntoElement) -> Self
+pub fn variant(self, status: Status) -> Self
+```

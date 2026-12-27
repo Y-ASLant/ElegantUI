@@ -1,0 +1,143 @@
+name: Rust CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTDOCFLAGS: -D warnings
+  CARGO_INCREMENTAL: '0'
+
+jobs:
+  public-api:
+    name: Public API and state contracts
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install stable Rust
+        run: rustup toolchain install stable --profile minimal
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: api
+          workspaces: ". -> target/api-check"
+      - name: Install verified cargo-semver-checks
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP semver.zip
+          Invoke-WebRequest https://github.com/obi1kenobi/cargo-semver-checks/releases/download/v0.52.0/cargo-semver-checks-x86_64-pc-windows-msvc.zip -OutFile $zip
+          if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne '2cfbd0aec60d2f457d79b8370fb2a87c19bb6f4f633b437f3e61966a5968b8ee') {
+            throw 'Unexpected cargo-semver-checks archive'
+          }
+          Expand-Archive $zip -DestinationPath target/api-tools
+      - name: Test API guardrails
+        run: python -B -X utf8 tools/test_api.py
+      - name: Check public signatures, deprecations and disabled states
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python -X utf8 tools/check_api.py "--base=$env:BASE_SHA"
+
+  checks:
+    name: Windows · ${{ matrix.profile }}
+    runs-on: windows-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - profile: default
+            features: ''
+            test_flags: --features ui-tests
+          - profile: minimal
+            features: --no-default-features
+            test_flags: --no-default-features --features ui-tests
+          - profile: all
+            features: --all-features
+            test_flags: --all-features
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install stable Rust
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+      - name: Check formatting
+        if: matrix.profile == 'default'
+        run: cargo +stable fmt --all --check
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.profile }}
+      - name: Build library and examples
+        run: cargo +stable build --locked --lib --examples ${{ matrix.features }}
+      - name: Check all targets
+        run: cargo +stable clippy --locked --all-targets ${{ matrix.test_flags }} -- -D warnings
+      - name: Run tests including virtual Gallery windows
+        run: cargo +stable test --locked --all-targets ${{ matrix.test_flags }} --no-fail-fast
+      - name: Render real control states with software Direct3D
+        if: matrix.profile == 'default'
+        run: |
+          cargo +stable run --locked --features ui-tests --example gallery -- --check-states --software
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($name in 'interactions', 'matrix') {
+            if (!(Test-Path "target/visual/states/$name.json")) { throw "Missing $name report" }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.profile == 'default'
+        with:
+          name: gallery-state-matrix
+          path: target/visual/states/*.json
+          if-no-files-found: error
+      - name: Test documentation examples
+        run: cargo +stable test --locked --doc ${{ matrix.features }}
+      - name: Build public documentation
+        run: cargo +stable doc --locked --lib --no-deps ${{ matrix.features }}
+      - name: Validate manifests, component reference and starter
+        if: matrix.profile == 'default'
+        run: |
+          python -X utf8 tools/release.py
+          python -X utf8 tools/reference.py --check
+          cargo +stable test --manifest-path tools/new-app/Cargo.toml --locked
+      - name: Verify crate contents
+        if: matrix.profile == 'default'
+        run: |
+          cargo +stable package --locked
+          python -X utf8 tools/check_package.py
+
+      - name: Compile generated Rust for every Gallery entry
+        if: matrix.profile == 'default'
+        shell: pwsh
+        run: ./tools/check-codegen.ps1
+
+  portable:
+    name: Native · ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Linux desktop libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y pkg-config libasound2-dev libfontconfig1-dev libfreetype-dev libwayland-dev libxkbcommon-dev libxkbcommon-x11-dev libxcb1-dev libx11-xcb-dev libssl-dev libvulkan-dev
+      - uses: Swatinem/rust-cache@v2
+      - name: Check public library and examples
+        run: cargo check --locked --lib --examples
+      - name: Run unit tests
+        run: cargo test --locked --lib --no-default-features

@@ -1,0 +1,7 @@
+[workspace]
+
+[package]
+name = "elegant-new"
+publish = false
+edition = "2024"
+version = "0.1.0"

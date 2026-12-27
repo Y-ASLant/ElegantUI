@@ -1,0 +1,26 @@
+# Tree · 树形控件
+
+`elegant_ui::component::Tree`
+
+## 使用与默认行为 · Usage and defaults
+
+Keep tree state outside render. Selection and expansion have distinct callbacks.
+
+点击文件夹或使用左右键展开和收起，用上下键选择节点。
+
+[Gallery · tree_view](../../examples/gallery/controls.rs#L413) · [API](../../API.md) · [Index](README.md)
+
+Traits · `Sizable` · `OnChange`
+
+## 构造与属性 · Construction and properties
+
+```text
+pub fn new(state: &Entity<TreeState>) -> Self
+```
+
+## 事件 · Events
+
+```text
+pub fn on_change( self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+pub fn on_toggle( self, f: impl Fn(&TreeEvent, &mut Window, &mut App) + 'static, ) -> Self
+```

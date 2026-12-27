@@ -1,0 +1,27 @@
+# Editor · 代码编辑器
+
+`elegant_ui::component::Editor`
+
+## 使用与默认行为 · Usage and defaults
+
+Keep an EditorState alive. Syntax highlighting is a default feature that can be disabled.
+
+编辑示例代码，试用缩进、撤销和查找。可切换只读模式或还原示例。
+
+[Gallery · editor](../../examples/gallery/advanced.rs#L166) · [API](../../API.md) · [Index](README.md)
+
+Traits · `Sizable` · `Disableable` · `OnChange`
+
+## 构造与属性 · Construction and properties
+
+```text
+pub fn new(state: &Entity<EditorState>) -> Self
+pub fn label(self, label: impl Into<SharedString>) -> Self
+pub fn readonly(self, value: bool) -> Self
+```
+
+## 事件 · Events
+
+```text
+pub fn on_change( self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+```

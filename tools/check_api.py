@@ -1,0 +1,286 @@
+"""Compare the public library with a pinned Git revision using one Rust toolchain."""
+import argparse
+from io import BytesIO
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tarfile
+from tempfile import TemporaryDirectory
+import tomllib
+
+ROOT = Path(__file__).resolve().parents[1]
+BUILD = ROOT / "target/api-check"
+BASELINE = "tools/api-baseline.txt"
+PROFILES = {
+    "minimal": ["--no-default-features"],
+    "default": [],
+    "models": ["--no-default-features", "--features", "models"],
+    "showcase": ["--features", "showcase"],
+    "all": ["--all-features"],
+}
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT)
+
+
+def revision(value):
+    if not re.fullmatch(r"[0-9a-f]{40}", value):
+        raise ValueError("API baseline requires a full Git commit ID")
+    if subprocess.run(["git", "merge-base", "--is-ancestor", value, "HEAD"], cwd=ROOT).returncode:
+        raise ValueError(f"Missing API baseline {value} in HEAD history. Fetch full Git history.")
+    return value
+
+
+def baselines(base):
+    pinned = revision((ROOT / BASELINE).read_text().strip())
+    refs = [pinned]
+    if base and base != "0" * 40:
+        revision(base)
+        if base != pinned:
+            refs.append(base)
+        # Refreshing the pin in a PR must not erase the old compatibility check.
+        if git("ls-tree", "--name-only", base, "--", BASELINE).strip():
+            old = revision(git("show", f"{base}:{BASELINE}").decode().strip())
+            if old not in refs:
+                refs.append(old)
+        plan = "tests/visual/control-states.txt"
+        if git("ls-tree", "--name-only", base, "--", plan).strip():
+            check_retained(git("show", f"{base}:{plan}").decode(), (ROOT / plan).read_text())
+    return refs
+
+
+def manifest(root):
+    return tomllib.loads((root / "Cargo.toml").read_text(encoding="utf-8"))
+
+
+def version(s):
+    if not re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", s):
+        raise ValueError(f"Expected major.minor.patch, got {s!r}")
+    return tuple(map(int, s.split(".")))
+
+
+def check_manifest(old, new):
+    if new["package"]["name"] != old["package"]["name"]:
+        raise ValueError("Public crate renamed")
+    if version(new["package"]["version"].split("-")[0]) < version(old["package"]["version"].split("-")[0]):
+        raise ValueError("Package version went backwards")
+    removed = old["features"].keys() - new["features"].keys()
+    defaults = set(old["features"]["default"]) - set(new["features"]["default"])
+    if removed or defaults:
+        raise ValueError(f"Removed public features or defaults: {sorted(removed | defaults)}")
+
+
+def check_deprecations(doc):
+    current = version(doc["crate_version"].split("-")[0])
+    for item in doc["index"].values():
+        dep = item.get("deprecation")
+        if item["crate_id"] != 0 or dep is None:
+            continue
+        if not dep.get("since") or not (dep.get("note") or "").strip():
+            raise ValueError(f"{item['name']}: deprecated API needs since and migration note")
+        if version(dep["since"]) > current:
+            raise ValueError(f"{item['name']}: deprecation since is in the future")
+
+
+def state_plan(text):
+    result = {}
+    for line in text.splitlines():
+        name, *states = line.split()
+        if name in result or len(set(states)) != len(states) or not states:
+            raise ValueError(f"Duplicate or empty state entry: {line}")
+        result[name] = set(states)
+    return result
+
+
+def check_retained(old, new):
+    current = state_plan(new)
+    for name, states in state_plan(old).items():
+        missing = states - current.get(name, set())
+        if missing:
+            raise ValueError(f"Lost state coverage for {name}: {sorted(missing)}")
+
+
+def check_disabled(doc):
+    # The trait is implemented by both whole controls and individual options.
+    cases = state_plan((ROOT / "tests/visual/control-states.txt").read_text())
+    controls = {}
+    for line in (ROOT / "docs/components.tsv").read_text(encoding="utf-8").splitlines():
+        if line and not line.startswith("#"):
+            name, example, _ = line.split("|")
+            controls[name] = example
+    options = dict(AccordionItem="accordion", BreadcrumbItem="breadcrumb", ChoiceNode="transfer_list",
+                   CommandItem="command", Segment="segments", SidebarItem="side_menu", ListItem="list_view")
+    found = set()
+    for item in doc["index"].values():
+        impl = item["inner"].get("impl")
+        if item["crate_id"] or not impl or not impl["trait"]:
+            continue
+        if impl["trait"]["path"].split("::")[-1] != "Disableable":
+            continue
+        name = impl["for"]["resolved_path"]["path"].split("::")[-1]
+        key = options.get(name, controls.get(name))
+        case = "item-disabled" if name in options else "disabled"
+        if case not in cases.get(key, set()):
+            raise ValueError(f"{name} needs {case} coverage (example {key})")
+        found.add(name)
+    if not found:
+        raise ValueError("No Disableable implementations found in rustdoc")
+    print(f"Verified disabled states for {len(found)} public types")
+
+
+def rustdoc(root, profile, output):
+    env = os.environ.copy()
+    # Limit unstable JSON output to this crate and this subprocess.
+    env["RUSTC_BOOTSTRAP"] = "elegant_ui"
+    cargo = "cargo"
+    if shutil.which("rustup"):
+        def tool(name):
+            return subprocess.check_output(["rustup", "which", name], cwd=ROOT, text=True).strip()
+        cargo, env["RUSTC"], env["RUSTDOC"] = map(tool, ("cargo", "rustc", "rustdoc"))
+    subprocess.run([cargo, "rustdoc", "--locked", "--lib", "--target-dir", BUILD,
+                    *PROFILES[profile], "--", "-Z", "unstable-options", "--output-format", "json"],
+                   cwd=root, env=env, check=True)
+    # The two source trees share dependencies, never their rustdoc output.
+    (BUILD / "doc/elegant_ui.json").replace(output)
+
+
+def signatures(doc):
+    """Resolve build-local rustdoc IDs before comparing callable and callback types."""
+    index, paths = doc["index"], doc["paths"]
+
+    def path(item_id):
+        return "::".join(paths.get(str(item_id), {}).get("path", []))
+
+    def normalize(value):
+        if isinstance(value, list):
+            return [normalize(v) for v in value]
+        if not isinstance(value, dict):
+            return value
+        result = {k: normalize(v) for k, v in value.items() if k != "id"}
+        if "id" in value and "path" in value:
+            result["path"] = path(value["id"]) or value["path"]
+        return result
+
+    result = {}
+
+    def record(key, item):
+        inner = item["inner"]
+        if "function" in inner:
+            fn = inner["function"]
+            sig = dict(fn["sig"])
+            # Parameter names and bodies are not part of a caller's contract.
+            sig["inputs"] = [ty for _, ty in sig["inputs"]]
+            value = [sig, fn["generics"], fn["header"]]
+        elif "assoc_type" in inner:
+            value = inner["assoc_type"]
+        elif "struct_field" in inner:
+            value = inner["struct_field"]
+        elif "type_alias" in inner:
+            value = inner["type_alias"]
+        else:
+            return
+        result.setdefault(key, set()).add(json.dumps(normalize(value), sort_keys=True))
+
+    for item in index.values():
+        if item["crate_id"] != 0:
+            continue
+        inner = item["inner"]
+        owner = path(item["id"])
+        if owner and item["visibility"] == "public":
+            record(owner, item)
+        if "impl" in inner:
+            impl = inner["impl"]
+            target = impl["for"].get("resolved_path")
+            if not target or impl["is_synthetic"] or impl["blanket_impl"] is not None:
+                continue
+            owner = path(target["id"])
+            trait = impl["trait"]
+            if trait:
+                owner += " as " + path(trait["id"])
+            members = impl["items"]
+        elif "trait" in inner:
+            members = inner["trait"]["items"]
+            trait = True
+        elif "struct" in inner:
+            kind = inner["struct"]["kind"]
+            if not isinstance(kind, dict):
+                continue
+            members = kind.get("plain", {}).get("fields", kind.get("tuple", []))
+            trait = False
+        else:
+            continue
+        for child in members:
+            if child is None:
+                continue
+            member = index[str(child)]
+            if trait or member["visibility"] == "public":
+                record(f"{owner}::{member['name']}", member)
+    return result
+
+
+def check_signatures(old, new):
+    before, after = signatures(old), signatures(new)
+    # Path removals and public re-exports are resolved by cargo-semver-checks.
+    # Also retain trait implementations whose associated value type is public.
+    changed = [name for name, types in before.items()
+               if (name in after or " as " in name) and not types <= after.get(name, set())]
+    if changed:
+        raise ValueError("Changed public signatures:\n" + "\n".join(sorted(changed)))
+    print(f"Checked {len(before)} signature groups", flush=True)
+
+
+def compare(binary, old, new):
+    subprocess.run([binary, "semver-checks", "--baseline-rustdoc", old, "--current-rustdoc", new,
+                    "--release-type", "patch"], cwd=ROOT, check=True)
+    check_signatures(json.loads(old.read_bytes()), json.loads(new.read_bytes()))
+
+
+def checker():
+    return shutil.which("cargo-semver-checks") or shutil.which(
+        "cargo-semver-checks", path=str(ROOT / "target/api-tools"))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--base", help="PR base or pre-push SHA to protect a changed pin")
+    parser.add_argument("--profile", choices=PROFILES, action="append")
+    args = parser.parse_args()
+    binary = checker()
+    if not binary:
+        parser.error("Install cargo-semver-checks with cargo install --locked cargo-semver-checks --version 0.52.0")
+    refs = baselines(args.base)
+    BUILD.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=BUILD) as temp:
+        work = Path(temp)
+        for ref in refs:
+            root = work / ref
+            root.mkdir()
+            with tarfile.open(fileobj=BytesIO(git("archive", "--format=tar", ref))) as archive:
+                for member in archive:
+                    if member.isfile():
+                        dest = root / member.name
+                        if not dest.resolve().is_relative_to(root.resolve()):
+                            raise ValueError(member.name)
+                        dest.parent.mkdir(parents=True, exist_ok=True)
+                        dest.write_bytes(archive.extractfile(member).read())
+            check_manifest(manifest(root), manifest(ROOT))
+        for profile in args.profile or PROFILES:
+            print(f"Checking public API ({profile})", flush=True)
+            current = work / "current.json"
+            rustdoc(ROOT, profile, current)
+            doc = json.loads(current.read_bytes())
+            check_deprecations(doc)
+            check_disabled(doc)
+            for ref in refs:
+                print(f"Comparing against {ref}", flush=True)
+                baseline = work / "baseline.json"
+                rustdoc(work / ref, profile, baseline)
+                compare(binary, baseline, current)
+
+
+if __name__ == "__main__":
+    main()

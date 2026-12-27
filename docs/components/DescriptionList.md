@@ -1,0 +1,29 @@
+# DescriptionList · 属性列表
+
+`elegant_ui::component::DescriptionList`
+
+## 使用与默认行为 · Usage and defaults
+
+Pair field labels with values. The host controls width and wrapping.
+
+点击切换横排和竖排，比较标签与值在窄区域内的布局。
+
+[Gallery · description_list](../../examples/gallery/general.rs#L152) · [API](../../API.md) · [Index](README.md)
+
+Traits · `Sizable`
+
+## 构造与属性 · Construction and properties
+
+```text
+pub fn new() -> DescriptionList
+pub fn vertical() -> DescriptionList
+pub fn horizontal() -> DescriptionList
+pub fn label_width( self, label_width: impl Into<DefiniteLength>, ) -> DescriptionList
+pub fn layout(self, layout: Axis) -> DescriptionList
+pub fn bordered(self, bordered: bool) -> DescriptionList
+pub fn columns(self, columns: usize) -> DescriptionList
+pub fn item( self, label: impl Into<DescriptionText>, value: impl Into<DescriptionText>, span: usize, ) -> DescriptionList
+pub fn child(self, child: impl Into<DescriptionItem>) -> DescriptionList
+pub fn children( self, children: impl IntoIterator<Item = impl Into<DescriptionItem>>, ) -> DescriptionList
+pub fn separator(self) -> DescriptionList
+```

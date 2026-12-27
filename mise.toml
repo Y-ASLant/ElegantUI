@@ -1,0 +1,97 @@
+# Use the active Cargo toolchain and the platform SDK already set up for GPUI.
+[tasks.build]
+description = "构建 Release 组件库和 Gallery"
+run = "cargo build --locked --release --lib --example gallery"
+
+[tasks.gallery]
+description = "运行 Release 版 Gallery"
+alias = "default"
+run = "cargo run --locked --release --example gallery --"
+
+[tasks.dev]
+description = "运行 Debug 版 Gallery"
+run = "cargo run --locked --example gallery --"
+
+[tasks.check]
+description = "快速检查组件库和所有示例"
+run = "cargo check --locked --lib --examples"
+
+[tasks.format]
+description = "使用 rustfmt 格式化代码"
+run = "cargo fmt --all"
+
+[tasks.fmt-check]
+description = "检查 Rust 格式，不写回文件"
+run = "cargo fmt --all --check"
+
+[tasks.lint]
+description = "用 Clippy 检查所有目标和功能"
+alias = "clippy"
+run = "cargo clippy --locked --all-targets --all-features -- -D warnings"
+
+[tasks.test]
+description = "运行全部目标的测试，包括 Gallery 虚拟窗口"
+run = "cargo test --locked --all-targets --all-features --no-fail-fast"
+
+[tasks.docs]
+description = "生成组件库的 Rustdoc"
+run = "cargo doc --locked --lib --no-deps"
+
+[tasks.ci]
+description = "检查格式、Clippy、测试、文档示例和 API 兼容性"
+run = [
+  { task = "fmt-check" },
+  { task = "lint" },
+  { task = "test" },
+  "cargo test --locked --doc",
+  { task = "api-check" },
+]
+
+[tasks.api-check]
+description = "检查公开 API、弃用说明和禁用状态覆盖"
+run = [
+  "python -B -X utf8 tools/test_api.py",
+  "python -X utf8 tools/check_api.py",
+]
+
+[tasks.perf]
+description = "运行大表和图表性能压力测试"
+run = "cargo test --locked --all-features --test performance -- --ignored --nocapture --test-threads=1"
+
+[tasks.frames]
+description = "实窗测量 Gallery 启动、帧耗时和调度错过率"
+run = "cargo run --locked --release --example gallery --features ui-tests -- --check-frames"
+
+[tasks.visual]
+description = "检查网格、列表和多 DPI 截图，不更新基准"
+run = [
+  "cargo run --locked --release --example gallery --features ui-tests -- --check-cards",
+  "cargo run --locked --release --example gallery --features ui-tests -- --check-snapshots",
+]
+
+[tasks.windows]
+description = "检查 18 种窗口、侧栏和内容区组合的圆角与边框，生成深浅色对照截图"
+run = "cargo run --locked --release --example gallery --features ui-tests -- --check-windows"
+
+[tasks.materials]
+description = "检查 Windows 四种原生材质与高对比度回退"
+run = "cargo run --locked --release --example gallery --features ui-tests -- --check-materials"
+
+[tasks.states]
+description = "检查 Gallery 控件状态、文字缩放、高对比度与 RTL，保存截图和 JSON"
+run = "cargo run --locked --release --example gallery --features ui-tests -- --check-states"
+
+[tasks.tour]
+description = "逐项巡检 Gallery 动效和组件配置面板"
+run = [
+  "cargo run --locked --release --example gallery --features ui-tests -- --motion-tour",
+  "cargo run --locked --release --example gallery --features ui-tests -- --inspect-tour",
+]
+
+[tasks.pack]
+description = "本地打包并验证 crate，允许未提交的改动，不发布"
+run = "cargo package --locked --allow-dirty"
+
+[tasks.publish]
+description = "验证并发布当前版本到 crates.io（追加 -- --dry-run 仅预检）"
+run = "cargo publish --locked --registry crates-io"

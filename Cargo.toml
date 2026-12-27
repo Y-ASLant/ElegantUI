@@ -1,0 +1,60 @@
+[package]
+name = "elegant-ui"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+description = "Fluent-style desktop components, application themes and interactive examples for GPUI Kit"
+readme = "README.md"
+documentation = "https://docs.rs/elegant-ui"
+exclude = [
+    ".cargo/", ".codegraph/", ".github/", ".gitignore", "tools/", "mise.toml",
+    "/tests/visual/*.png", "/docs/components.tsv",
+]
+keywords = ["gpui", "gui", "desktop", "widgets", "fluent"]
+categories = ["gui"]
+
+[package.metadata.docs.rs]
+features = ["syntax-highlighting"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+anyhow = "1"
+gpui-kit = "1.1.0"
+raw-window-handle = "0.6"
+futures = "0.3"
+smallvec = "1"
+accesskit = "0.24"
+
+image = { optional = true, version = "0.25", default-features = false, features = ["png"] }
+
+sysinfo = { version="0.31", default-features=false, features=["system"], optional=true }
+
+[dev-dependencies]
+sysinfo = { version="0.31", default-features=false, features=["system"] }
+
+[profile.dev]
+debug = 0
+
+[[example]]
+name = "gallery"
+
+[features]
+default = ["syntax-highlighting"]
+syntax-highlighting = ["gpui-kit/syntect"]
+models = []
+showcase = ["models","dep:sysinfo"]
+ui-tests = ["gpui-kit/test-support", "dep:image"]
+
+[target.'cfg(windows)'.dependencies]
+gpui_util = "=0.3.0"
+etagere = "0.2"
+itertools = "0.14"
+log = "0.4"
+parking_lot = "0.12"
+windows-version = "0.1"
+windows = { version = "0.62", features = ["Win32_Graphics_Dwm", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_DirectComposition", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_DirectWrite", "Win32_UI_Input_KeyboardAndMouse", "UI_ViewManagement"] }
+async-channel = "2"
+
+[target.'cfg(windows)'.build-dependencies]
+find-msvc-tools = "0.1"

@@ -1,0 +1,139 @@
+# Gallery 视觉与动效验证
+
+## 在 Windows 桌面运行
+
+在仓库根目录依次运行。重新链接 Gallery 前请关闭已有的同名示例窗口。
+
+```powershell
+cargo test --locked --features ui-tests --example gallery -- branches:: visual::
+cargo run --locked --features ui-tests --example gallery -- --motion-tour
+cargo run --locked --features ui-tests --example gallery -- --inspect-tour
+cargo run --locked --features ui-tests --example gallery -- --check-snapshots
+cargo run --locked --features ui-tests --example gallery -- --check-cards
+```
+
+- 第一条使用 GPUI 测试时钟。使用 `--check-cards`、`--motion-tour`、`--inspect-tour`、`--record-snapshots` 或 `--check-snapshots` 时会跳过本地用户设置，避免已保存的字体、主题和显卡偏好改变基准。测试覆盖绘制后的菜单和模态框尺寸、入场时关闭、级联方向、键盘焦点、拖动、滚轮改向、触控板接管和减少动效。重复切换主题、窗口尺寸与缩放时会检查标题栏和预览位置。
+- 第二条在实窗打开每个示例，检查预览 ID、尺寸和入场帧数，向预览发送悬停事件，记录后续绘制次数。静态控件允许没有后续动画。巡检不点击会执行操作的按钮。
+- 第三条逐个打开“配置组件”面板，并切换边框属性。每项都检查 Rust 代码是否改变、画面是否有绘制结果。输出保存在 `target/visual/inspector`，其中有 205 个 Rust 文件、检查清单和代表性窗口截图。单独运行 `./tools/check-codegen.ps1` 校验生成代码的编译。
+- 第四条通过 GPUI 从渲染目标读回 205 个预览。浅色、深色各跑 100%、125%、150%、200%，共 1,640 张，另存 8 张状态标签悬停图。比例由 GPUI 窗口设置，不修改系统显示设置。需可用的桌面与图形设备，渲染目标至少为 1120 × 560 物理像素。提前关闭窗口的运行无效，确认终端打印 `SNAPSHOTS 1640 passed`。
+
+- 第五条在实窗绘制 205 张浅色网格卡片和 205 张深色列表卡片。网格按最小卡宽 258 px 绘制，列表采用 820 px 窗口下的可用宽度。程序检查预览内容、源码和收藏图标的可见性与间隔，并依次悬停两个按钮，核对反馈区域的四边。原图保存在 `target/visual/grid/` 和 `target/visual/list/`，面包屑、分组框与异常项的悬停截图保存在 `target/visual/card-actions/`，索引与异常记录写入 `target/visual/cards.json`。卡片检查不修改详情页基准。
+
+### 冷启动、持续动画与空闲测量
+
+先构建 Release 版本。保持窗口位于同一台显示器、处于前台。每条命令都会打开新进程，使用默认配置，不改动个人设置。
+
+```powershell
+cargo build --release --locked --features ui-tests --example gallery
+$gallery = ".\target\release\examples\gallery.exe"
+& $gallery --check-frames --catalog
+& $gallery --check-frames --startup-only
+& $gallery --check-frames
+```
+
+- `--catalog` 保留默认目录，记录入场的前 450 毫秒和随后 850 毫秒的绘制次数。目录动画提前结束时，窗口会停止请求帧。此时整段平均 FPS 会降低，需同时看 `draws`、`ticks` 和帧间隔。空闲时 FPS 显示可能刷新一次。
+- `--startup-only` 自动打开加载圆环，记录打开后的前 450 毫秒和随后 2 秒。首段包含示例布局、等宽字体首次排版与入场动效。短模式适合在相同条件下多轮交替运行两个版本。
+- 完整模式还会测量节能、均衡、流畅、自定义 75 FPS 和图表调度，最后在同一个窗口重测自动模式。结束后保存 `target/visual/loading-active.png`。
+- `work` 是根视图准备到 GPUI 更新结束的平均 CPU 墙钟耗时，包含提交等待。这项统计无法测出 GPU 执行耗时和显示器物理呈现间隔。调度错过率为 `skipped / (ticks + skipped)`，统计前台窗口的调度期限。窗口输入和 Kit 自有动画也可能触发绘制，所以 `draws` 与 `ticks` 可不同。
+- 帧检查将时间点缓存在内存中，采样结束后写入 `target/perf/trace.csv`。每行记录从跟踪启动算起的微秒数和阶段。若要比较多轮，请在下一次启动前保留该文件。首个 `root` 可能是窗口显示前的预布局，`draw` 表示开始提交场景，Windows 自有渲染器的 `present` 标记调用交换链呈现前的时刻。`done` 表示本次更新结束。`open`、`begin`、`end` 分别标记场景起点、持续采样起点和终点，`tick` 是调度回调。
+- 冷启动按重新创建进程定义。系统、字体和驱动缓存可能跨进程保留。比较时建议同时报告每轮的帧率、平均帧耗时、最长间隔和汇总调度错过率，注明显示器刷新率及轮数。
+
+### 截图与检查数据
+
+详情页索引位于 `target/visual/index.json`，失败项另存为 `target/visual/differences.txt`。原始截图位于 `target/visual/<主题>-<比例>/<示例 ID>.png`。例如，`target/visual/dark-125/button.png` 是深色模式 125% 缩放下的按钮。
+
+`index.json` 和 `cards.json` 的 `entries` 数组依次记录示例 ID、中文名、API 名称和分类。`failures` 保存异常，`cards` 区分卡片和详情检查。`scales` 列出详情检查使用的缩放比例。
+
+### 预览布局检查
+
+用 `cargo test --locked --features ui-tests --example gallery all_samples_fit_the_preview` 运行 [Gallery 布局检查](examples/gallery/layout_audit.rs)。它会遍历实时注册的示例，在最小网格卡宽、最小窗口的列表宽度和详情宽度下分别应用 12、13、16 px 字号。检查预览内容的左右、上下留白和居中误差，失败时输出示例 ID、字号、布局模式和四边距离。
+
+检查对象包括示例内容的根元素、卡片标题区、源码与收藏按钮。滚动区内的半行、文本截断、图标与多行文字的对齐仍需看原图。使用 `mise visual` 和 `mise states` 比较卡片及大字号详情。可选文案为空时不保留空文本行，表格中至少一列有摘要时所有列共用摘要行。调整示例高度后同时检查键盘定位和滚动终点。
+
+### 基准与误差
+
+[截图程序](examples/gallery/visual.rs)复用详情页的预览函数。固定画布为 560 × 280 逻辑像素，关闭动效和窗口材质，将鼠标移出预览，待异步布局回调执行后读回下一帧。比较范围排除了系统标题栏、壁纸、FPS 和光标。主题色、字体、语言和图形驱动仍可影响像素。建议在同一环境复核差异。
+
+[基准目录](tests/visual)保存注册顺序和 8 张拼图。每个示例占 70 × 35 格，每格对 8 × 8 逻辑像素的 RGB 取均值。在最大通道色差超过 24 的格子多于 32 个，或整张预览平均色差大于 2 时，检查失败。状态标签还会对原图与悬停图的差异区域检查高度、四角和反馈是否存在。网格平均值可能忽略微小文字、细线和局部圆角变化，需要结合原图和交互测试。
+
+有意修改样式时先检查差异，再运行以下命令。第一条会改写仓库内的基准。提交时同时检查注册表和拼图变更。
+
+```powershell
+cargo run --locked --features ui-tests --example gallery -- --record-snapshots
+cargo run --locked --features ui-tests --example gallery -- --check-snapshots
+cargo run --locked --features ui-tests --example gallery -- --check-cards
+```
+
+常规 CI 检查注册表、拼图尺寸、非空内容、差异算法和 GPUI 虚拟窗口交互。实窗截图依赖桌面环境，独立运行。基准来自 ElegantUI，用于发现其后续变化。具体交互分支见[组件与交互](PORTING.md#菜单弹层和拖拽分支验证)。
+
+## 渲染配置
+
+运行 `cargo gallery` 打开画廊。应用从 `elegant_ui::application()` 或 `elegant_ui::kit::application()` 启动，使用官方 GPUI Kit 1.1.0 的窗口、输入和布局接口。窗口绘制阶段统一处理弹层缩放，命中区域保持最终尺寸。普通滚动条支持连续滚动、反向接管和按页移动。
+
+Windows 的显卡选择和软件渲染位于“设置 → 渲染”。运行 `cargo run --locked --features ui-tests --example gallery -- --check-graphics`，检查自动、WARP 软件设备、各物理显卡以及返回自动选择。记录来自当前窗口的实际渲染设备，读回图像保存在 `target/visual/devices`。测试使用临时偏好。
+
+Windows 构建默认使用 Windows SDK 的 FXC。可用 `GPUI_FXC_PATH` 指定编译器路径。若从其他系统交叉编译 Windows 发布包，`ELEGANT_UI_SHADERS_DIR` 应指向同版本 ElegantUI 在 Windows 构建生成的着色器目录。上游 GPUI 的着色器路径单独配置，两者的常量布局不同。
+
+### 材质与高 DPI
+
+创建窗口时设置 `window_background: style.preferred_background()`，其中 `style` 是准备应用的 `ThemeStyle`。应用主题后调用 `elegant_ui::theme::mica(true, window, cx)`。Windows 11 构建号 22621 及以上通过 DWM 合成材质。云母使用系统壁纸色，亚克力在根层叠加 90% 不透明度的主题底色，标题栏、导航和页面共用这一层。高对比度、自定义背景色、旧版系统或 DWM 设置失败时使用实色。
+
+在支持系统材质的 Windows 桌面上运行 `mise materials`。检查程序使用临时设置，分别在深浅色、开关动画下切换实色、云母、云母 Alt 和亚克力，覆盖快速反向选择和高对比度回退。它同时读取 DWM 背景类型和 GPUI 画面透明度，检查撤掉系统背景前是否已经画好实色底。
+
+用 `mise gallery -- --defaults` 检查首次启动和恢复默认。在“设置 → 外观”确认默认跟随系统，依次选择四种材质。让窗口跨过明暗背景的交界处，检查标题栏、导航文字与设置说明。
+
+实机复查时，保持 Gallery 激活，切换深浅主题并悬停“正常”标签，检查胶囊外无矩形底色。再将窗口移到其他缩放比例的屏幕，核对标题按钮、文本底线、菜单定位和滚动条。模拟 DPI 和静态截图不覆盖显示器切换时的系统合成过程。
+
+## 窗口样式
+
+运行 `mise windows`，用独立配置打开 Release 画廊。`target/visual/windows/` 中保存三种预设的深浅色画廊、设置页、悬浮侧栏、导航滚动、混合样式、侧栏收起、详情分栏与选色弹窗，共 34 张截图。`*-layout-hover.png` 可检查「网格」选中时相邻「列表」的悬停间隔。`*-navigation-bottom-*.png` 展示内嵌和悬浮侧栏滚到底部后的选中行。`*-color-palette.png` 与 `*-color-hsla.png` 展示选色弹窗的两个等宽分段及各自的内容。`*-favorite-burst.png` 记录分栏详情页收藏动画约 300 毫秒时的画面，检查五颗小星星能否完整显示。实窗布局截图使用实色背景，原生材质单独运行 `mise materials` 验证。
+
+子目录 `combinations/` 另含 36 张截图，覆盖三种窗口预设、内嵌与悬浮侧栏、透明与独立底色及卡片内容区、深浅两种主题。每组都反转标题栏分隔线、侧栏边框和内容边框，比较直边和圆角处的像素。Gallery 虚拟窗口测试 `window_combinations_preserve_gutters_and_toolbar_alignment` 还覆盖两档窗口尺寸、四档 DPI、默认及自定义边距和圆角。`window_navigation_leading_space_scrolls_with_the_first_row` 验证首行留白会随列表滚动。
+
+## 控件状态矩阵
+
+运行 `mise states`，或用以下命令在独立的 Gallery 进程内采样。检查器使用临时配置，关闭系统材质与动效，不读写用户的偏好文件。
+
+```powershell
+cargo run --locked --release --features ui-tests --example gallery -- --check-states
+```
+
+在 `target/visual/states/matrix.json` 中查看各示例的采样状态、总数和异常记录。每个 `rows` 条目的 `cases` 列出实际写入的状态，对应同目录下的 `<示例 ID>-<状态>.png`。例如，可以对照 `search_field-light.png` 和 `search_field-zoom.png` 检查搜索框在默认字号和 16 px 正文下的布局。
+
+### 覆盖范围和回归检查
+
+- [示例清单](tests/visual/entries.txt) 中每项都接受六种环境渲染和虚拟窗口输入回放。目前共 205 个示例。回放检查悬停、释放或模型值变化，具体断言见 [motion_audit.rs](examples/gallery/motion_audit.rs)。`target/visual/states/interactions.json` 记录各阶段的绘制变化和模型断言。纯文字变化可能不会改变绘制矩形。
+- [控件清单](tests/visual/control-states.txt) 为 63 个示例另列 220 次基准及独立状态渲染。两类渲染合计 1,450 次。子项禁用和整组禁用分别验证。控制台、图表等组合示例按实际交互验证，不能以六种环境计作六种控件状态。
+- 新增状态时先改 [构造与状态应用](examples/gallery/inspector/states.rs)。运行下面的虚拟测试，比较 `target/visual/control-states.txt` 和已提交的清单，复核每个变化后更新清单。CI 还会对照 PR 目标或推送前的原清单，防止同时删掉测试和预期。
+- 虚拟窗口逐项核对实际挂载与非空布局。Windows CI 另以软件 Direct3D 执行实窗采样并上传矩阵。实窗运行需要可用的桌面会话。
+
+```powershell
+cargo test --locked --features ui-tests --example gallery state_matrix_mounts -- --nocapture
+cargo test --locked --features ui-tests --example gallery motion_audit::motion_sweep -- --exact
+cargo run --locked --features ui-tests --example gallery -- --check-states --software
+```
+
+| 证据 | 含义 | 仍需复查 |
+| --- | --- | --- |
+| 每个示例的六组实窗图 | 使用示例本身绘制，逐组切换主题、字号和方向。所有采样启用减少动效 | 同一面板在窄窗口下是否截断，壁纸和系统材质是否影响可读性 |
+| 控件基准与独立状态 | 使用组件构造器和输入实体设置禁用、选中、展开、边界值、焦点、加载、只读、错误色或长文本 | 焦点预览不执行键盘导航，错误色不代表真实的校验失败 |
+| 交互测试 | 用模拟窗口执行键盘、鼠标、重排、焦点、快速反向与减少动效测试 | 实机输入法、读屏播报、操作系统焦点切换 |
+| 未列入 `cases` 的状态 | 该组合未独立采样。部分示例只有打开对话框的入口 | 进入实际业务页面操作，不能从采样记录推断支持状态 |
+
+该检查会报告整帧单色、要求变化的控件状态与基准完全相同等异常。选中图可以等于默认基准，但必须与未选中图不同。检查结果需结合原图判断。控件状态图不覆盖 `tests/visual` 的多 DPI 基准。高对比度、放大字号、RTL 分开采样，不代表所有参数笛卡尔积。
+
+### 键盘与无障碍
+
+```powershell
+cargo test --locked --features ui-tests --test fluent --test ordinary --test design
+cargo test --locked --features ui-tests --example gallery gallery_selects_share_the_option_gutter
+cargo test --locked --features ui-tests --example gallery previews_do_not_expose_icon_asset_names_as_actions
+```
+
+在虚拟窗口中检查 AccessKit 树的角色和名称。批量检查只排查示例中显式提供的操作标签是否为空或误用已知图标资源名。另有独立测试断言按钮、面包屑、开关和分段项的预期语义。人工验收时启用读屏器，只用键盘完成搜索、选中、修改、校验失败、修正、提交和关闭。检查关闭后焦点是否回到触发器，禁用动作是否被跳过，提示是否读了两遍。
+
+选项回归覆盖下拉选择、设置页和自动补全的首尾留白及相邻行间隔。选中行测试在浅色和深色模式下模拟悬停与按下，检查强调色和行高。比较绘制结果时先按窗口缩放比例将逻辑坐标转换为设备像素。
+
+### Windows 强调色订阅
+
+在支持 Windows 系统强调色的桌面运行 `cargo run --locked --release --features ui-tests --example gallery -- --check-accent`。临时进程执行订阅、取消、重新订阅，然后带着活跃监听器关闭窗口。需核对进程退出码为 0，仅看到进度日志不足以确认释放成功。该操作不修改 Windows 个性化设置。
