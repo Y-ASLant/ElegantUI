@@ -238,10 +238,14 @@ impl RenderOnce for Radio {
     }
 }
 
-/// A horizontal value or interval. SliderState owns bounds, step, keyboard and dragging.
+/// A value or interval. SliderState owns bounds, step, keyboard and dragging.
 #[derive(IntoElement)]
 pub struct Slider {
     state: Entity<SliderState>,
+    axis: Axis,
+    reverse: bool,
+    tab_stop: bool,
+    tab_index: isize,
     label: SharedString,
     pub(super) disabled: bool,
     pub(super) size: ControlSize,
@@ -252,12 +256,39 @@ impl Slider {
     pub fn new(state: &Entity<SliderState>) -> Self {
         Self {
             state: state.clone(),
+            axis: Axis::Horizontal,
+            reverse: false,
+            tab_stop: true,
+            tab_index: 0,
             label: labels().slider.into(),
             disabled: false,
             size: ControlSize::Medium,
             change: None,
             release: None,
         }
+    }
+    pub fn horizontal(mut self) -> Self {
+        self.axis = Axis::Horizontal;
+        self
+    }
+    /// Use the parent's available height, with the minimum at the bottom.
+    pub fn vertical(mut self) -> Self {
+        self.axis = Axis::Vertical;
+        self
+    }
+    /// Fill from the thumb to the maximum. Values and keyboard direction stay
+    /// unchanged. Range sliders always fill between the two thumbs.
+    pub fn reverse(mut self) -> Self {
+        self.reverse = true;
+        self
+    }
+    pub fn tab_stop(mut self, enabled: bool) -> Self {
+        self.tab_stop = enabled;
+        self
+    }
+    pub fn tab_index(mut self, index: isize) -> Self {
+        self.tab_index = index;
+        self
     }
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = label.into();
@@ -296,15 +327,23 @@ impl RenderOnce for Slider {
             w,
             cx,
         );
+        let vertical = self.axis == Axis::Vertical;
+        let inset = design::space::scaled(design::space::FIELD);
         div()
-            .w_full()
-            .h(height(self.size))
-            .px(design::space::scaled(design::space::FIELD))
+            .when_else(
+                vertical,
+                |d| d.flex_col().h_full().w(height(self.size)).py(inset),
+                |d| d.w_full().h(height(self.size)).px(inset),
+            )
             .flex()
             .items_center()
             .when(self.disabled, |d| d.opacity(design::opacity::DISABLED))
             .child(
                 kit_slider::Slider::new(&self.state)
+                    .when(vertical, |s| s.vertical().h_full())
+                    .when(self.reverse, |s| s.reverse())
+                    .tab_stop(self.tab_stop)
+                    .tab_index(self.tab_index)
                     .disabled(self.disabled)
                     .accessibility_label(self.label)
                     .bg(p.accent)

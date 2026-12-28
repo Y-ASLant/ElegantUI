@@ -104,6 +104,9 @@ fn mount(
         if entry.id == "tour" {
             ui.model_mut().suite.step = Some(0);
         }
+        if entry.module == "families" {
+            ui.model_mut().families.apply(entry.id, case, w, cx);
+        }
         let lab = ui.model_mut().inspector.as_mut().expect("inspector");
         inspector::states::apply(lab, case, w, cx);
     }

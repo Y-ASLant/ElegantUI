@@ -203,3 +203,10 @@ number_input
 auto_complete
 tour
 event_timeline
+button_group
+toggle_button
+toggle_group
+input_group
+otp_input
+vertical_slider
+progress_circle

@@ -4,7 +4,7 @@
 
 ## 使用与默认行为 · Usage and defaults
 
-Keep SliderState in the host. Set the range and step on the state. Use on_change for live updates and on_release to commit a value or interval.
+Keep SliderState in the host. Set bounds and step on the state. A vertical slider needs a parent height. Reverse only changes the fill of a single-value slider. Use on_release for the final value.
 
 拖动滑块或按方向键调整音量，右侧同步显示百分比。
 
@@ -16,6 +16,11 @@ Traits · `Sizable` · `Disableable` · `OnChange`
 
 ```text
 pub fn new(state: &Entity<SliderState>) -> Self
+pub fn horizontal(self) -> Self
+pub fn vertical(self) -> Self
+pub fn reverse(self) -> Self
+pub fn tab_stop(self, enabled: bool) -> Self
+pub fn tab_index(self, index: isize) -> Self
 pub fn label(self, label: impl Into<SharedString>) -> Self
 ```
 

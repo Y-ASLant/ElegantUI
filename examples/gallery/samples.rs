@@ -488,7 +488,7 @@ pub(super) const ENTRIES: &[Entry] = &[
         toggle,
         Form,
         "文字开关",
-        "Toggle",
+        "Switch · Label",
         "文字与滑块同步切换，悬停后可见滑块尺寸变化。"
     ),
     example!(
@@ -1666,6 +1666,62 @@ pub(super) const ENTRIES: &[Entry] = &[
         "事件时间线",
         "Timeline",
         "点击事件标题展开状态说明，可同时查看多个阶段。"
+    ),
+    example!(
+        families,
+        button_group,
+        Basic,
+        "按钮组",
+        "ButtonGroup",
+        "切换左对齐、居中和右对齐。组内只保留一个选中项。"
+    ),
+    example!(
+        families,
+        toggle_button,
+        Basic,
+        "切换按钮",
+        "Toggle",
+        "点击置顶，再次点击取消。也可用空格键切换。"
+    ),
+    example!(
+        families,
+        toggle_group,
+        Basic,
+        "切换按钮组",
+        "ToggleGroup",
+        "分别切换粗体、斜体和下划线，可以同时启用多项。"
+    ),
+    example!(
+        families,
+        input_group,
+        Form,
+        "组合输入框",
+        "InputGroup",
+        "编辑域名，协议前缀保持固定。点击清空可重新输入。"
+    ),
+    example!(
+        families,
+        otp_input,
+        Form,
+        "验证码输入",
+        "OtpInput",
+        "输入六位示例数字，填满后显示提示。退格可修改，示例不会发送数据。"
+    ),
+    example!(
+        families,
+        vertical_slider,
+        Form,
+        "纵向滑块",
+        "Vertical Slider",
+        "上下拖动调整用量。反向填充显示剩余比例，键盘方向保持不变。"
+    ),
+    example!(
+        families,
+        progress_circle,
+        Feedback,
+        "环形进度",
+        "ProgressCircle",
+        "每次推进 20%，到达 100% 后可重置。"
     ),
 ];
 

@@ -423,6 +423,7 @@ pub fn apply(mode: ThemeMode, window: &mut Window, cx: &mut App) {
     theme.colors.tab_bar_segmented = color("window-bg").blend(color("control"));
     theme.colors.switch = color("ink-3");
     theme.colors.switch_thumb = color("window-bg");
+    theme.colors.progress_bar = accent;
     theme.colors.table_even = color("layer").opacity(0.);
     theme.colors.title_bar = color("window-bg").opacity(0.);
     theme.colors.title_bar_border = color("stroke").opacity(0.);

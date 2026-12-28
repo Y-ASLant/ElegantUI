@@ -11,7 +11,7 @@ mod editable;
 mod hierarchy;
 mod inspector;
 mod journey;
-pub use advanced_fields::{AutoComplete, DateTimePicker, MaskedInput, NumberInput};
+pub use advanced_fields::{AutoComplete, DateTimePicker, MaskedInput, NumberInput, OtpInput};
 pub use editable::{CellEdit, DataGrid, DataGridState};
 pub use hierarchy::{Cascader, ChoiceNode, TransferList, TreeSelect};
 pub use inspector::{Property, PropertyGrid, PropertyValue};
@@ -41,6 +41,7 @@ mod popover;
 mod search;
 mod segments;
 mod studio;
+mod toggle;
 mod window_frame;
 mod workspace;
 
@@ -104,6 +105,7 @@ pub use picker::{
 pub use popover::{Popover, PopoverState};
 pub use search::SearchField;
 pub use segments::{Segment, Segments};
+pub use toggle::{Toggle, ToggleGroup};
 pub use window_frame::{
     TitleBarStyle, WindowChrome, WindowContent, WindowFrame, WindowSidebar, WindowStyle,
 };
@@ -127,6 +129,9 @@ macro_rules! sizeable {
     };
 }
 sizeable!(
+    Toggle,
+    ToggleGroup,
+    OtpInput,
     DataGrid,
     FileDropZone,
     PropertyGrid,
@@ -195,6 +200,9 @@ macro_rules! disableable {
     };
 }
 disableable!(
+    Toggle,
+    ToggleGroup,
+    OtpInput,
     DataGrid,
     FileDropZone,
     PropertyGrid,

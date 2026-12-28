@@ -1,11 +1,12 @@
 """Create bilingual per-control pages from rustdoc, curated behavior and Gallery."""
 from pathlib import Path
 from html import unescape
+import os
 import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-DOC = ROOT / "target/doc/elegant_ui"
+DOC = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target")) / "doc/elegant_ui"
 TARGET = ROOT / "docs/components"
 EXTERNAL = {
     "Grid": "table/grid", "MetricTable": "table", "TimePlot": "charts",

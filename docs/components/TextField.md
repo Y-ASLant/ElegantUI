@@ -8,7 +8,7 @@ Own an InputState per field. Read-only mode preserves selection and copying.
 
 单行文本输入，支持清空、右键编辑和焦点强调线。
 
-[Gallery · input](../../examples/gallery/samples.rs#L1733) · [API](../../API.md) · [Index](README.md)
+[Gallery · input](../../examples/gallery/samples.rs#L1789) · [API](../../API.md) · [Index](README.md)
 
 Traits · `Sizable` · `Disableable` · `OnChange`
 

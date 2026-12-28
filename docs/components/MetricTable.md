@@ -8,7 +8,7 @@ Keep the scroll handle and rows outside render. Use height_for_rows to fit compl
 
 可滚动的虚拟行。点击表头切换排序，点击行切换选择。
 
-[Gallery · table](../../examples/gallery/samples.rs#L2121) · [API](../../API.md) · [Index](README.md)
+[Gallery · table](../../examples/gallery/samples.rs#L2177) · [API](../../API.md) · [Index](README.md)
 
 ## 构造与属性 · Construction and properties
 

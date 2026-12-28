@@ -8,7 +8,7 @@ Use running to pause rotation. Reduced motion shows a static indicator.
 
 点击预览三种尺寸的加载动画，3 秒后自动停止。减少动效时显示静态标签。
 
-[Gallery · loading](../../examples/gallery/samples.rs#L1960) · [API](../../API.md) · [Index](README.md)
+[Gallery · loading](../../examples/gallery/samples.rs#L2016) · [API](../../API.md) · [Index](README.md)
 
 Traits · `Sizable`
 

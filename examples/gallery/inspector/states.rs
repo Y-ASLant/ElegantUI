@@ -3,6 +3,18 @@ use super::*;
 
 pub(in super::super) fn cases(entry: &Entry) -> Vec<&'static str> {
     let kind = Kind::for_id(entry.id);
+    if entry.module == "families" {
+        return match entry.id {
+            "button_group" | "toggle_group" | "toggle_button" => {
+                vec!["control", "disabled", "selected"]
+            }
+            "input_group" => vec!["control", "disabled", "empty"],
+            "otp_input" => vec!["control", "disabled", "partial", "masked"],
+            "vertical_slider" => vec!["control", "disabled", "min", "max"],
+            "progress_circle" => vec!["control", "min", "max", "busy"],
+            _ => panic!("unregistered control {}", entry.id),
+        };
+    }
     if entry.id == "transfer_list" {
         return vec!["control", "disabled", "item-disabled"];
     }
@@ -81,6 +93,11 @@ pub(in super::super) fn apply(
     };
     if case == "error" {
         s.color = 3;
+    }
+    if case == "min" {
+        s.value = 0;
+    } else if case == "max" {
+        s.value = 5;
     }
     if case == "long" {
         s.text = "同步するフォルダー · 작업 공간 · Shared documents".to_owned();

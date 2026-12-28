@@ -8,7 +8,7 @@ Initially unchecked. Write the next bool back to the model. The label names the 
 
 切换布尔状态。悬停时滑块会变大，最右侧展示禁用状态。
 
-[Gallery · switch](../../examples/gallery/samples.rs#L1693) · [API](../../API.md) · [Index](README.md)
+[Gallery · switch](../../examples/gallery/samples.rs#L1749) · [API](../../API.md) · [Index](README.md)
 
 Traits · `Sizable` · `Disableable` · `OnChange`
 

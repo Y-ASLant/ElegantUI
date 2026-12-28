@@ -126,9 +126,12 @@ fn motion_sweep() {
         draw(cx, 0);
         if matches!(
             entry.id,
-            "input" | "search_field" | "input_event" | "textarea"
+            "input" | "search_field" | "input_event" | "textarea" | "input_group"
         ) {
             cx.simulate_input("A");
+        }
+        if entry.id == "otp_input" {
+            cx.simulate_keystrokes("1");
         }
         draw(cx, 70);
         let mid = frame(cx, area);
@@ -139,6 +142,19 @@ fn motion_sweep() {
         // The quad API cannot see glyphs, underlines or text. Verify the
         // published value for these actions instead of inferring it from color.
         match entry.id {
+            _ if entry.module == "families" => cx.update(|_, cx| {
+                let state = &root.read(cx).model().families;
+                match entry.id {
+                    "button_group" => assert_eq!(state.alignment, 1),
+                    "toggle_button" => assert!(state.pinned),
+                    "toggle_group" => assert_eq!(state.styles, [true, true, false]),
+                    "input_group" => assert!(state.domain.read(cx).value().contains('A')),
+                    "otp_input" => assert_eq!(state.code.read(cx).value().as_ref(), "1"),
+                    "vertical_slider" => assert!(state.usage.read(cx).value().end() > 60.),
+                    "progress_circle" => assert_eq!(state.progress, 80),
+                    _ => panic!("missing state assertion for {}", entry.id),
+                }
+            }),
             "link" => cx.update(|_, cx| assert_eq!(root.read(cx).model().general.link_visits, 1)),
             "rating" => {
                 cx.update(|_, cx| assert!((1..=5).contains(&root.read(cx).model().general.stars)))
@@ -154,7 +170,7 @@ fn motion_sweep() {
             "release_changed": down != mid,
             "transition_changed": mid != settled,
             "settled_changed": before != settled,
-            "value_checked": matches!(entry.id, "link" | "rating"),
+            "value_checked": entry.module == "families" || matches!(entry.id, "link" | "rating"),
         }));
         if matches!(
             entry.id,
@@ -194,7 +210,12 @@ fn motion_sweep() {
 // Positions relative to the preview centre, in logical pixels on GPUI's
 // test platform. Aim at a non-selected option or a drag handle when needed.
 fn target(id: &str, area: Bounds<Pixels>, cx: &mut VisualTestContext) -> Point<Pixels> {
+    if id == "vertical_slider" {
+        let track = cx.debug_bounds("vertical-usage").expect(id);
+        return point(track.center().x, track.top() + track.size.height * 0.25);
+    }
     let selector = match id {
+        "progress_circle" => Some("button-advance-progress"),
         "tour" => Some("button-start-tour"),
         "file_drop_zone" => Some("button-browse-files"),
         "data_grid" => Some("edit-cell-0-1"),

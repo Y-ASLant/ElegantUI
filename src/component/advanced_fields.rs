@@ -1,7 +1,98 @@
 //! Composed inputs use Kit's IME, text selection, undo and calendar engines.
 use super::*;
 use crate::{design, i18n::labels};
+use gpui_kit::base::A11yDisabledExt as _;
 use gpui_kit::component::input as kit_input;
+
+/// Fixed-length numeric input. The host owns the digits, length and masking in
+/// [OtpState]. Programmatic updates are silent and do not validate the value.
+#[derive(IntoElement)]
+pub struct OtpInput {
+    state: Entity<OtpState>,
+    groups: usize,
+    label: SharedString,
+    change: Option<Callback<SharedString>>,
+    complete: Option<Callback<SharedString>>,
+    pub(super) size: ControlSize,
+    pub(super) disabled: bool,
+}
+
+impl OtpInput {
+    pub fn new(state: &Entity<OtpState>) -> Self {
+        Self {
+            state: state.clone(),
+            groups: 2,
+            label: labels().verification_code.into(),
+            change: None,
+            complete: None,
+            size: ControlSize::Medium,
+            disabled: false,
+        }
+    }
+    pub fn label(mut self, label: impl Into<SharedString>) -> Self {
+        self.label = label.into();
+        self
+    }
+    /// Split the cells into evenly sized groups. The default is two.
+    pub fn groups(mut self, groups: usize) -> Self {
+        self.groups = groups;
+        self
+    }
+    pub fn on_change(mut self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static) -> Self {
+        self.change = Some(Rc::new(f));
+        self
+    }
+    /// Keyboard entry filled the last cell. The host decides whether to submit.
+    pub fn on_complete(
+        mut self,
+        f: impl Fn(&SharedString, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.complete = Some(Rc::new(f));
+        self
+    }
+}
+
+impl RenderOnce for OtpInput {
+    fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
+        let state = self.state.clone();
+        watch_event(
+            &self.state,
+            "otp-events",
+            move |event: &OtpEvent, w, cx| {
+                let handler = match event {
+                    OtpEvent::Change => &self.change,
+                    OtpEvent::Complete => &self.complete,
+                    OtpEvent::Focus | OtpEvent::Blur => return,
+                };
+                if let Some(f) = handler {
+                    let value = state.read(cx).value().clone();
+                    f(&value, w, cx);
+                }
+            },
+            w,
+            cx,
+        );
+        div()
+            .id(("otp", self.state.entity_id()))
+            .role(Role::Group)
+            .aria_label(self.label)
+            // Kit's cells have their own mouse listeners even in a disabled field.
+            .when(self.disabled, |d| {
+                d.capture_any_mouse_down(|event, _, cx| {
+                    if event.button == MouseButton::Left {
+                        cx.stop_propagation();
+                    }
+                })
+            })
+            .child(
+                kit_input::OtpInput::new(&self.state)
+                    .groups(self.groups)
+                    .with_size(self.size)
+                    .disabled(self.disabled),
+            )
+            .a11y_disabled(self.disabled)
+    }
+}
 
 #[derive(IntoElement)]
 pub struct MaskedInput {

@@ -43,6 +43,11 @@ impl Props {
                 self.value * 20,
                 self.busy
             ),
+            Ring => format!(
+                "ProgressCircle::new(\"export\").accessibility_label(\"导出进度\").value({}.0).loading({})",
+                self.value * 20,
+                self.busy
+            ),
             Pill => format!("StatusPill::new({label})"),
             Tag => format!("Tag::new(\"tag\").label({label})"),
             Alert => format!("Alert::new(\"alert\", {label})"),

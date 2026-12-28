@@ -62,3 +62,10 @@ number_input control disabled
 auto_complete control disabled
 tour control disabled
 event_timeline control disabled
+button_group control disabled selected
+toggle_button control disabled selected
+toggle_group control disabled selected
+input_group control disabled empty
+otp_input control disabled partial masked
+vertical_slider control disabled min max
+progress_circle control min max busy

@@ -8,7 +8,7 @@ Use stable item keys. Empty lists are disabled. The host commits the selected ke
 
 打开列表，用方向键移动、Enter 确认或 Esc 取消。
 
-[Gallery · select](../../examples/gallery/samples.rs#L1809) · [API](../../API.md) · [Index](README.md)
+[Gallery · select](../../examples/gallery/samples.rs#L1865) · [API](../../API.md) · [Index](README.md)
 
 Traits · `Sizable` · `Disableable` · `OnChange`
 

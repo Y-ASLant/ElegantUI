@@ -2,7 +2,20 @@
 
 [GPUI Component 1.1.0](https://docs.rs/gpui-component/1.1.0/gpui_component/#modules) 公开 75 个模块。这里用 1.1.0 作为模块对照目录。[Cargo.lock](Cargo.lock) 中的 GPUI Kit、Base 和 Component 统一使用 1.1.0。下表按模块归类，每项只计算一次，末尾另列 5 个基础设施模块。
 
-70 个功能模块均可通过 `elegant_ui::component` 使用下表中的对应能力，每项均有独立示例。涉及平台服务、业务数据或渲染后端的行为取决于宿主。各模块的高级选项可由 `elegant_ui::kit::component` 访问。Gallery 还包含组合页面、动效和性能案例，205 个示例与组件数量分开统计。
+70 个功能模块均可通过 `elegant_ui::component` 使用下表中的对应能力，每项均有独立示例。涉及平台服务、业务数据或渲染后端的行为取决于宿主。各模块的高级选项可由 `elegant_ui::kit::component` 访问。Gallery 还包含组合页面、动效和性能案例，212 个示例与组件数量分开统计。
+
+## 同一模块中的组合控件
+
+下表按具体任务列出同一模块中的其他入口，不重复计入模块总数。示例可直接生成独立的 Rust 程序。
+
+| 模块 | 入口与示例 | 交互约定 |
+| --- | --- | --- |
+| button | [ButtonGroup](examples/gallery/families.rs#L73) | 复用 Kit 的连排边框和焦点行为。子项使用 `GroupButton`，`OnChange` 返回选中索引 |
+| button | [Toggle](examples/gallery/families.rs#L99)、[ToggleGroup](examples/gallery/families.rs#L114) | Kit 处理激活与组内导航，ElegantUI 统一选中底色和禁用反馈。组内事件返回布尔切片 |
+| input | [InputGroup](examples/gallery/families.rs#L140) | `InputGroupInput` 和 `InputGroupTextarea` 复用宿主的编辑实体。附加区支持文本和按钮 |
+| input | [OtpInput](examples/gallery/families.rs#L171) | 复用 `OtpState`，输入变化和填满最后一格分别通知宿主 |
+| slider | [Slider](examples/gallery/families.rs#L205) | 支持纵向、反向填充、Tab 顺序和焦点停靠 |
+| progress | [ProgressCircle](examples/gallery/families.rs#L232) | 共用主题强调色，支持定值、加载状态与中央内容 |
 
 ## 使用 ElegantUI 约定的新控件（8）
 
@@ -56,7 +69,7 @@
 | [`alert`](https://docs.rs/gpui-component/1.1.0/gpui_component/alert/) | `Alert` | [内联提示](examples/gallery/essentials.rs#L277) |
 | [`avatar`](https://docs.rs/gpui-component/1.1.0/gpui_component/avatar/) | `Avatar` | [头像](examples/gallery/controls.rs#L112) |
 | [`badge`](https://docs.rs/gpui-component/1.1.0/gpui_component/badge/) | `Badge` | [徽标](examples/gallery/essentials.rs#L248) |
-| [`button`](https://docs.rs/gpui-component/1.1.0/gpui_component/button/) | `Button`、`DropdownButton` | [按钮](examples/gallery/samples.rs#L1672) |
+| [`button`](https://docs.rs/gpui-component/1.1.0/gpui_component/button/) | `Button`、`DropdownButton` | [按钮](examples/gallery/samples.rs#L1728) |
 | [`carousel`](https://docs.rs/gpui-component/1.1.0/gpui_component/carousel/) | `Carousel` | [轮播](examples/gallery/advanced.rs#L568) |
 | [`chart`](https://docs.rs/gpui-component/1.1.0/gpui_component/chart/) | `Chart` | [通用图表](examples/gallery/advanced.rs#L467) |
 | [`checkbox`](https://docs.rs/gpui-component/1.1.0/gpui_component/checkbox/) | `Checkbox` | [复选框](examples/gallery/essentials.rs#L71) |
@@ -70,8 +83,8 @@
 | [`empty`](https://docs.rs/gpui-component/1.1.0/gpui_component/empty/) | `Empty` | [空状态](examples/gallery/controls.rs#L220) |
 | [`form`](https://docs.rs/gpui-component/1.1.0/gpui_component/form/) | `Form`、`FormField` | [表单](examples/gallery/essentials.rs#L187) |
 | [`grid_layout`](https://docs.rs/gpui-component/1.1.0/gpui_component/grid_layout/) | `GridLayout` | [自由网格](examples/gallery/advanced.rs#L369) |
-| [`input`](https://docs.rs/gpui-component/1.1.0/gpui_component/input/) | `TextField`、`Textarea`、`Editor` | [输入框](examples/gallery/samples.rs#L1733) |
-| [`kbd`](https://docs.rs/gpui-component/1.1.0/gpui_component/kbd/) | `Keycaps` | [快捷键](examples/gallery/samples.rs#L1857) |
+| [`input`](https://docs.rs/gpui-component/1.1.0/gpui_component/input/) | `TextField`、`Textarea`、`Editor` | [输入框](examples/gallery/samples.rs#L1789) |
+| [`kbd`](https://docs.rs/gpui-component/1.1.0/gpui_component/kbd/) | `Keycaps` | [快捷键](examples/gallery/samples.rs#L1913) |
 | [`label`](https://docs.rs/gpui-component/1.1.0/gpui_component/label/) | `Label` | [字段标签](examples/gallery/essentials.rs#L225) |
 | [`list`](https://docs.rs/gpui-component/1.1.0/gpui_component/list/) | `List`、`VirtualList` | [可搜索列表](examples/gallery/controls.rs#L423) |
 | [`menu`](https://docs.rs/gpui-component/1.1.0/gpui_component/menu/) | `Menu`、`Surface::show_menu` | [操作菜单](examples/gallery/layers.rs#L17) |
@@ -81,13 +94,13 @@
 | [`radio`](https://docs.rs/gpui-component/1.1.0/gpui_component/radio/) | `Radio`、`RadioGroup` | [单选框](examples/gallery/essentials.rs#L99) |
 | [`resizable`](https://docs.rs/gpui-component/1.1.0/gpui_component/resizable/) | `Resizable` | [可调面板](examples/gallery/controls.rs#L365) |
 | [`scroll`](https://docs.rs/gpui-component/1.1.0/gpui_component/scroll/) | `scrollbar::scrollbar` | [滚动滑块](examples/gallery/inputs.rs#L409) |
-| [`select`](https://docs.rs/gpui-component/1.1.0/gpui_component/select/) | `Select` | [下拉选择](examples/gallery/samples.rs#L1809) |
+| [`select`](https://docs.rs/gpui-component/1.1.0/gpui_component/select/) | `Select` | [下拉选择](examples/gallery/samples.rs#L1865) |
 | [`sidebar`](https://docs.rs/gpui-component/1.1.0/gpui_component/sidebar/) | `Sidebar` | [可折叠侧栏](examples/gallery/controls.rs#L301) |
 | [`skeleton`](https://docs.rs/gpui-component/1.1.0/gpui_component/skeleton/) | `Skeleton` | [骨架屏](examples/gallery/controls.rs#L255) |
 | [`slider`](https://docs.rs/gpui-component/1.1.0/gpui_component/slider/) | `Slider` | [滑块](examples/gallery/essentials.rs#L124) |
-| [`spinner`](https://docs.rs/gpui-component/1.1.0/gpui_component/spinner/) | `Spinner` | [加载指示器](examples/gallery/samples.rs#L1960) |
+| [`spinner`](https://docs.rs/gpui-component/1.1.0/gpui_component/spinner/) | `Spinner` | [加载指示器](examples/gallery/samples.rs#L2016) |
 | [`stepper`](https://docs.rs/gpui-component/1.1.0/gpui_component/stepper/) | `Stepper` | [数字步进](examples/gallery/inputs.rs#L143) |
-| [`switch`](https://docs.rs/gpui-component/1.1.0/gpui_component/switch/) | `Switch` | [开关](examples/gallery/samples.rs#L1693) |
+| [`switch`](https://docs.rs/gpui-component/1.1.0/gpui_component/switch/) | `Switch` | [开关](examples/gallery/samples.rs#L1749) |
 | [`tag`](https://docs.rs/gpui-component/1.1.0/gpui_component/tag/) | `Tag` | [标签](examples/gallery/essentials.rs#L404) |
 | [`text`](https://docs.rs/gpui-component/1.1.0/gpui_component/text/) | `TextView` | [富文本](examples/gallery/advanced.rs#L432) |
 | [`time_field`](https://docs.rs/gpui-component/1.1.0/gpui_component/time_field/) | `TimeField` | [时间输入](examples/gallery/controls.rs#L194) |

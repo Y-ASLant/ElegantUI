@@ -72,7 +72,7 @@ impl Inspector {
                 ),
             ));
         }
-        if s.kind != Scenario || self.entry.module == "suite" {
+        if s.kind != Scenario || self.has_recipe() {
             grid = grid.child(select(
                 "size",
                 "尺寸",
@@ -119,7 +119,7 @@ impl Inspector {
                 cx,
             ));
         }
-        if matches!(s.kind, Rating | Skeleton | Progress | Badge) {
+        if matches!(s.kind, Rating | Skeleton | Progress | Ring | Badge) {
             let (title, values): (_, &[&str]) = match s.kind {
                 Rating => ("评分", &["0", "1", "2", "3", "4", "5"]),
                 Skeleton => ("行数", &["1", "2", "3", "4", "5"]),
@@ -168,7 +168,7 @@ impl Inspector {
                     ),
                 )
             };
-        if s.kind.disabled() || self.entry.module == "suite" {
+        if s.kind.disabled() || self.has_recipe() {
             grid = grid.child(check("disabled", "禁用", s.disabled, |s, v| {
                 s.disabled = v
             }));
@@ -181,7 +181,7 @@ impl Inspector {
         if s.kind.toggle() {
             grid = grid.child(check("checked", "选中", s.checked, |s, v| s.checked = v));
         }
-        if matches!(s.kind, Button | Progress | Spinner | Skeleton) {
+        if matches!(s.kind, Button | Progress | Ring | Spinner | Skeleton) {
             grid = grid.child(check("busy", "加载中", s.busy, |s, v| s.busy = v));
         }
         grid = grid

@@ -1,13 +1,18 @@
 # Public type | Gallery ID | Defaults and ownership
 Button|button|Plain, medium and enabled. Loading suppresses duplicate activation. Give icon-only actions an accessible label.
+ButtonGroup|button_group|Use GroupButton children and the Selectable trait. Selection is exclusive by default. Enable multiple(true) for independent choices. OnChange reports a slice of selected indices.
+Toggle|toggle_button|A controlled pressed button. Pass checked and store the next bool from OnChange. Keep the label stable as the state changes.
+ToggleGroup|toggle_group|The host owns a bool per Toggle. OnChange reports all flags in child order. Use segmented() for joined edges or single() to allow at most one checked child.
 Switch|switch|Initially unchecked. Write the next bool back to the model. The label names the control for assistive technology.
 Checkbox|checkbox|Unchecked by default. Use indeterminate for a partially selected group.
 Radio|radio|Unchecked by default. Keep the selected key in the parent and group related choices.
 RadioGroup|radio|Groups radio controls for keyboard traversal. Keep related options in one group.
-Slider|slider|Keep SliderState in the host. Set the range and step on the state. Use on_change for live updates and on_release to commit a value or interval.
+Slider|slider|Keep SliderState in the host. Set bounds and step on the state. A vertical slider needs a parent height. Reverse only changes the fill of a single-value slider. Use on_release for the final value.
 Rating|rating|Starts at zero out of five. The maximum is at least one. Store the requested rating in the host and pass it back through value.
 Segments|segments|Use stable keys. Give every icon-only Segment a localized accessibility_label. Arrow keys follow the layout direction.
 TextField|input|Own an InputState per field. Read-only mode preserves selection and copying.
+InputGroup|input_group|Use one InputGroupInput or InputGroupTextarea with a host-owned editing entity. Place addons at logical inline or block edges. Direct InputGroupButton children inherit disabled state.
+OtpInput|otp_input|Create OtpState with a fixed digit count. Keyboard entry emits on_change then on_complete at capacity. Programmatic updates are silent. Masking only affects display.
 SearchField|search_field|The shortcut hint is only visible while the field is empty and unfocused.
 Textarea|textarea|Own a TextareaState. Choose a fixed number of rows or auto growth when constructing the state.
 MaskedInput|masked_input|Pass the input pattern to state once. Kit handles separators, selection and undo.
@@ -37,6 +42,7 @@ Alert|alert|Inline message with optional title and close action. The parent cont
 StatusPill|pill|Neutral by default. Use button to make the entire rounded face interactive.
 Tag|tag|Stable ID and optional removal action. Handle removal in the parent collection.
 Progress|progress|Values are clamped to 0 through 100. Indeterminate movement follows the motion preference.
+ProgressCircle|progress_circle|Set a percentage from zero to 100 or use loading(true) for indeterminate work. Provide an accessibility label. Set a larger size when displaying text inside the ring.
 Spinner|loading|Use running to pause rotation. Reduced motion shows a static indicator.
 Skeleton|skeleton|Keep a loading placeholder mounted until the real content is ready.
 Empty|empty_state|Supply a title and optionally a description, icon and recovery action.

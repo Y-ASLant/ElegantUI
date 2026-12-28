@@ -144,9 +144,14 @@ Gallery 文件示例可保存为 `forest.theme.json`，在“设置”中导入�
 | 组件 | 所有者与构造 | 交互约定 |
 | --- | --- | --- |
 | `Button` | `Button::new(id).label(...).icon(...)` | `on_click` 收到 `&ClickEvent`。加载时禁止重复触发，图标按钮可提供 `accessibility_label` 和 `tooltip` |
+| `ButtonGroup` | `ButtonGroup::new(id).child(GroupButton::new(key).label(text).selected(active))` | 默认单选，`multiple(true)` 允许多选。导入 `Selectable` 和 `OnChange` 后用 `on_change` 接收选中索引切片 `&[usize]`。可用 `layout(kit::Axis::Vertical)` 纵向排列 |
+| `Toggle` | `Toggle::new(id).label(text).checked(active)` | 可保持按下的按钮。通过 `OnChange` 接收 `&bool`，由宿主回写。开关设置可使用 `Switch` |
+| `ToggleGroup` | `ToggleGroup::new(id).child(Toggle::new(key).label(text))` | `OnChange` 按子项顺序返回 `&[bool]`。`segmented()` 拼接外观，`single()` 限制最多选中一项，允许全部取消 |
 | `Checkbox` | `Checkbox::new(id).label(text).checked(value)` | `indeterminate(true)` 显示部分选中。用户激活后 `on_change` 请求选中 |
 | `Radio` | `Radio::new(id).label(text).checked(value)` | 同组控件放入 `RadioGroup`。方向键跳过禁用项，`on_change` 请求选中，宿主保存当前键 |
-| `Slider` | `Slider::new(&slider).label(text)` | `SliderState` 保存范围、步长、单值或区间。`on_change` 提供连续值，`on_release` 适合提交最终值 |
+| `Slider` | `Slider::new(&slider).label(text)` | 默认水平，`vertical()` 使用父容器高度。`reverse()` 仅改变单值滑块的填充方向。可用 `tab_index` 和 `tab_stop` 控制焦点遍历。`on_change` 提供连续值，`on_release` 提交最终值 |
+| `InputGroup` | `InputGroup::new(id).input(InputGroupInput::new(&state))` | 支持 `InputGroupTextarea`、前后缀、上下附加区及 `invalid(true)`。附加区的直属 `InputGroupButton` 继承禁用态，自定义子元素自行处理禁用 |
+| `OtpInput` | `OtpInput::new(&code).groups(2)` | 用 `cx.new(\|cx\| OtpState::new(6, w, cx).masked(true))` 持有状态。按键编辑触发 `on_change`，填满最后一格再触发 `on_complete`。`set_value` 不触发回调。掩码只影响显示 |
 | `Combobox` | `Combobox::new(&city).placeholder(text)` | `ComboItem` 由稳定键与标题组成，可用 `.trailing(text)` 在右侧显示附加信息。支持搜索和多选。`on_change` 收到选中键的切片 |
 | `Textarea` | `Textarea::new(&notes).label(text)` | 使用 `TextareaState`。`rows` 和 `auto_grow` 在创建状态时设置，`readonly`、`disabled` 和 `on_change` 与单行输入一致 |
 | `Form` | `Form::new(id).child(field)` | 接受 `FormField`，支持 `horizontal`、`columns`、`footer` 和 `on_submit`。必填标记、校验结果和保存逻辑由宿主提供 |
@@ -154,6 +159,7 @@ Gallery 文件示例可保存为 `forest.theme.json`，在“设置”中导入�
 | `Badge` | `Badge::new().count(n).child(view)` | 支持圆点、计数、上限和零值隐藏。没有子元素时单独显示 |
 | `Alert` | `Alert::new(id, message).title(title)` | 用 `variant(Status)` 区分状态，`on_close` 交给宿主移除。没有定时关闭 |
 | `Progress` | `Progress::new(id).value(percent)` | 百分比范围 0 到 100。`indeterminate(true)` 在可见时扫动，减少动效时静止。自定义像素尺寸表示轨道厚度 |
+| `ProgressCircle` | `ProgressCircle::new(id).accessibility_label(text).value(percent)` | 进度范围 0 到 100，`loading(true)` 显示不定进度。可用 `size` 给中央的百分比文字预留空间 |
 | `Popover` | `Popover::new(id).label(text).child(view)` | 默认自管开关，可用 `open` 和 `on_change` 受控。支持 `anchor`、`width`、Esc、外部点击和焦点恢复 |
 | `Tag` | `Tag::new(id).label(text)` | 可用 `variant(Status)` 着色。提供 `on_remove` 时显示移除按钮，宿主更新集合 |
 | `Accordion` | `Accordion::new(id).item(AccordionItem::new(key, label, body))` | `expanded` 接收展开键集合，`on_change` 返回新的键切片。默认仅展开一项，`multiple(true)` 可同时展开 |

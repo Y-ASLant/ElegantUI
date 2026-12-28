@@ -47,6 +47,7 @@ pub(crate) struct Labels<'a> {
     pub dismiss_alert: &'a str,
     pub progress: &'a str,
     pub slider: &'a str,
+    pub verification_code: &'a str,
     pub choose_color: &'a str,
     pub color_palette: &'a str,
     pub hue: &'a str,

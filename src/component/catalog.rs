@@ -7,6 +7,16 @@ pub use attachment::AttachmentStatus;
 pub use bubble::{Bubble, BubbleContent, BubbleGroup, BubbleReactions, BubbleVariant};
 pub use calendar::{Calendar, CalendarEvent, CalendarState, Date};
 pub use description_list::{DescriptionItem, DescriptionList, DescriptionText};
+pub use gpui_kit::component::Selectable;
+// A connected group needs Kit's button for its shared edges and selection state.
+pub use gpui_kit::component::button::{
+    Button as GroupButton, ButtonGroup, ToggleVariant, ToggleVariants,
+};
+pub use gpui_kit::component::input::{
+    InputGroup, InputGroupAddon, InputGroupAddonAlignment, InputGroupButton, InputGroupControl,
+    InputGroupInput, InputGroupText, InputGroupTextarea, OtpEvent, OtpState,
+};
+pub use gpui_kit::component::progress::ProgressCircle;
 pub use gpui_kit::component::{
     Placement, WindowExt, attachment, bubble, calendar, clipboard, description_list, group_box,
     hover_card, live_region, marker, message, message_scroller, native_menu, notification, plot,

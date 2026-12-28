@@ -55,6 +55,12 @@ impl Inspector {
                 .variant(status)
                 .with_size(size)
                 .into_any_element(),
+            Ring => c::ProgressCircle::new(id)
+                .accessibility_label("导出进度")
+                .with_size(size)
+                .value((s.value * 20) as f32)
+                .loading(s.busy)
+                .into_any_element(),
             Pill => c::StatusPill::new(label)
                 .variant(status)
                 .with_size(size)

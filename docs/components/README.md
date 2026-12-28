@@ -13,6 +13,7 @@ Open a component for its constructor, callbacks, usage and live demo source. Run
 | [Badge](Badge.md) | 徽标 | Choose a numeric count or a dot. Configure the count cap and whether zero should appear. |
 | [Breadcrumb](Breadcrumb.md) | 面包屑 | The final crumb denotes the current location. Ancestors request navigation by key. |
 | [Bubble](Bubble.md) | 消息气泡 | Configure direction and presentation independently of the underlying message model. |
+| [ButtonGroup](ButtonGroup.md) | 按钮组 | Use GroupButton children and the Selectable trait. Selection is exclusive by default. Enable multiple(true) for independent choices. OnChange reports a slice of selected indices. |
 | [Button](Button.md) | 按钮 | Plain, medium and enabled. Loading suppresses duplicate activation. Give icon-only actions an accessible label. |
 | [Carousel](Carousel.md) | 轮播 | The selected index determines which page is visible. Preserve the state across renders. |
 | [Cascader](Cascader.md) | 级联选择器 | An empty path starts at the first level. Selecting an ancestor truncates the path. Lazy nodes request children from the host. |
@@ -42,6 +43,7 @@ Open a component for its constructor, callbacks, usage and live demo source. Run
 | [Grid](Grid.md) | 两万行表格 | The first column remains pinned. Use background scheduling for large data and retain row keys. |
 | [GroupBox](GroupBox.md) | 分组框 | Keep grouped controls in a titled container and choose a visual variant. |
 | [HoverCard](HoverCard.md) | 悬停卡片 | Configure independent opening and closing delays. Keep important commands accessible by keyboard. |
+| [InputGroup](InputGroup.md) | 组合输入框 | Use one InputGroupInput or InputGroupTextarea with a host-owned editing entity. Place addons at logical inline or block edges. Direct InputGroupButton children inherit disabled state. |
 | [Keycaps](Keycaps.md) | 快捷键 | Pass one string per key. Inactive and flash styling are optional. |
 | [Label](Label.md) | 字段标签 | Plain text by default. Connect the target focus handle for keyboard and pointer activation. |
 | [Link](Link.md) | 链接 | Provide a trusted URL or an application callback. Without either the link is disabled. |
@@ -57,10 +59,12 @@ Open a component for its constructor, callbacks, usage and live demo source. Run
 | [NativeMenu](NativeMenu.md) | 原生菜单 | Bind GPUI actions to platform menu commands. Appearance depends on the host OS. |
 | [Notification](Notification.md) | 通知中心 | Kit queues app-local notices. This does not send an operating system notification. |
 | [NumberInput](NumberInput.md) | 数字输入框 | Pass inclusive bounds, step and precision to state. An empty edit is reported as None. |
+| [OtpInput](OtpInput.md) | 验证码输入 | Create OtpState with a fixed digit count. Keyboard entry emits on_change then on_complete at capacity. Programmatic updates are silent. Masking only affects display. |
 | [Pagination](Pagination.md) | 分页 | Pass the current page and page count. Apply requested page changes in the host. |
 | [PlotGrid](PlotGrid.md) | 多图网格 | Supply plot cells from the host. Keep sample buffers separate from the view layout. |
 | [Plot](Plot.md) | 绘图原语 | Implement drawing through Kit plot primitives when a custom chart needs its own scales. |
 | [Popover](Popover.md) | 浮层 | Anchored content is created lazily. An explicit open flag makes it controlled. |
+| [ProgressCircle](ProgressCircle.md) | 环形进度 | Set a percentage from zero to 100 or use loading(true) for indeterminate work. Provide an accessibility label. Set a larger size when displaying text inside the ring. |
 | [Progress](Progress.md) | 进度条 | Values are clamped to 0 through 100. Indeterminate movement follows the motion preference. |
 | [PropertyGrid](PropertyGrid.md) | 属性编辑器 | Use group_with_id for dynamic groups. Group keys survive translation and reordering. Match edits by property key. |
 | [Questionnaire](Questionnaire.md) | 问卷 | Kit owns step state and validation. Handle submission in the application. |
@@ -80,7 +84,7 @@ Open a component for its constructor, callbacks, usage and live demo source. Run
 | [ShortcutRecorder](ShortcutRecorder.md) | 快捷键录制 | The application owns shortcut registration. Recording and validation do not install system hotkeys. |
 | [Sidebar](Sidebar.md) | 可折叠侧栏 | Use stable selection and expansion keys when changing the item hierarchy. |
 | [Skeleton](Skeleton.md) | 骨架屏 | Keep a loading placeholder mounted until the real content is ready. |
-| [Slider](Slider.md) | 滑块 | Keep SliderState in the host. Set the range and step on the state. Use on_change for live updates and on_release to commit a value or interval. |
+| [Slider](Slider.md) | 滑块 | Keep SliderState in the host. Set bounds and step on the state. A vertical slider needs a parent height. Reverse only changes the fill of a single-value slider. Use on_release for the final value. |
 | [SpeechButton](SpeechButton.md) | 语音输入 | Provide an audio source and recognizer. Gallery uses simulated input. |
 | [Spinner](Spinner.md) | 加载指示器 | Use running to pause rotation. Reduced motion shows a static indicator. |
 | [StatusBar](StatusBar.md) | 状态栏 | Place current status and optional controls in separate slots. |
@@ -96,6 +100,8 @@ Open a component for its constructor, callbacks, usage and live demo source. Run
 | [TimePlot](TimePlot.md) | 折线图 | The domain is a time range and ceiling. Missing samples split the line. Reuse Series handles between frames. |
 | [Timeline](Timeline.md) | 事件时间线 | Items start collapsed unless expanded keys are supplied. Use timestamps and semantic status variants. |
 | [Toast](Toast.md) | 通知 | Show through the root overlay. An action can dismiss or update the notice. |
+| [ToggleGroup](ToggleGroup.md) | 切换按钮组 | The host owns a bool per Toggle. OnChange reports all flags in child order. Use segmented() for joined edges or single() to allow at most one checked child. |
+| [Toggle](Toggle.md) | 切换按钮 | A controlled pressed button. Pass checked and store the next bool from OnChange. Keep the label stable as the state changes. |
 | [Toolbar](Toolbar.md) | 分组工具栏 | Group related actions together and provide accessible names for icon-only buttons. |
 | [Tooltip](Tooltip.md) | 自定义提示 | Attach to a trigger and keep keyboard equivalents available without hover. |
 | [Tour](Tour.md) | 分步引导 | Keep step anchors in the view model. None closes the tour. Arrow keys navigate and Escape closes. |

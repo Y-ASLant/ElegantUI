@@ -62,7 +62,7 @@ Click a card title and choose **配置组件** to preview changes to the compone
 
 Choose **复制代码** to copy the Rust program and paste it into a new project's `src/main.rs`. When it refers to `elegant_ui::showcase`, enable the optional `showcase` feature to supply the demo models. Do not include it in production unless you need the sample host.
 
-The Gallery includes 205 interactive entries across 14 categories. Use the [reference index](docs/components/README.md) to find the exact public type, builder signatures and callbacks. Run `cargo doc --locked --lib --no-deps --open` for complete Rustdoc, including trait implementations.
+The Gallery includes 212 interactive entries across 14 categories. Use the [reference index](docs/components/README.md) to find the exact public type, builder signatures and callbacks. Run `cargo doc --locked --lib --no-deps --open` for complete Rustdoc, including trait implementations.
 
 ## Features and runtime
 

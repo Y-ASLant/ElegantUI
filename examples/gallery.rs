@@ -20,6 +20,8 @@ mod controls;
 mod dialogs;
 #[path = "gallery/essentials.rs"]
 mod essentials;
+#[path = "gallery/families.rs"]
+mod families;
 #[path = "gallery/fps.rs"]
 mod fps;
 #[cfg(feature = "ui-tests")]
@@ -301,6 +303,7 @@ struct Gallery {
     integrations: integrations::State,
     advanced: advanced::State,
     suite: Box<suite::State>,
+    families: Box<families::State>,
     controls: controls::State,
     essentials: essentials::State,
     dialogs: dialogs::State,
@@ -525,6 +528,7 @@ fn create_gallery(
         integrations: integrations::State::new(window, cx),
         advanced: advanced::State::new(window, cx),
         suite: Box::new(suite::State::new(window, cx)),
+        families: Box::new(families::State::new(window, cx)),
         controls: controls::State::new(window, cx),
         essentials: essentials::State::new(window, cx),
         dialogs: dialogs::State::new(window, cx),
@@ -1907,6 +1911,13 @@ mod tests {
     fn each_standalone_control_has_its_own_preview() {
         let api = [
             ("button", "Button"),
+            ("button_group", "ButtonGroup"),
+            ("toggle_button", "Toggle"),
+            ("toggle_group", "ToggleGroup"),
+            ("input_group", "InputGroup"),
+            ("otp_input", "OtpInput"),
+            ("progress_circle", "ProgressCircle"),
+            ("vertical_slider", "Slider"),
             ("tree_select", "TreeSelect"),
             ("cascader", "Cascader"),
             ("transfer_list", "TransferList"),

@@ -8,7 +8,7 @@ Plain, medium and enabled. Loading suppresses duplicate activation. Give icon-on
 
 主按钮强调关键操作，普通按钮用于次要操作。点击可查看反馈。
 
-[Gallery · button](../../examples/gallery/samples.rs#L1672) · [API](../../API.md) · [Index](README.md)
+[Gallery · button](../../examples/gallery/samples.rs#L1728) · [API](../../API.md) · [Index](README.md)
 
 Traits · `Sizable` · `Disableable`
 

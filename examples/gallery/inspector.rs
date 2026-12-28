@@ -28,6 +28,7 @@ enum Kind {
     Checkbox,
     Radio,
     Progress,
+    Ring,
     Badge,
     Tag,
     Alert,
@@ -55,6 +56,7 @@ impl Kind {
             "checkbox" => Checkbox,
             "radio" => Radio,
             "progress" => Progress,
+            "progress_circle" => Ring,
             "pill" | "status" => Pill,
             "badge" => Badge,
             "tag" => Tag,
@@ -86,7 +88,7 @@ impl Kind {
             )
     }
     fn text(self) -> bool {
-        !matches!(self, Rating | Spinner | Skeleton | Scenario)
+        !matches!(self, Rating | Spinner | Skeleton | Scenario | Ring)
     }
 }
 
@@ -268,6 +270,10 @@ fn update(ui: &mut View, cx: &mut Context<View>, edit: impl FnOnce(&mut Props)) 
 }
 
 impl Inspector {
+    fn has_recipe(&self) -> bool {
+        self.props.kind == Scenario && matches!(self.entry.module, "suite" | "families")
+    }
+
     pub(super) fn render(
         &self,
         ui: &View,
@@ -305,7 +311,7 @@ impl Inspector {
                     .pt_2()
                     .child(super::layout_title(
                         p,
-                        if self.props.kind == Scenario && self.entry.module != "suite" {
+                        if self.props.kind == Scenario && !self.has_recipe() {
                             "布局属性"
                         } else {
                             "控件属性"
@@ -342,7 +348,7 @@ impl Inspector {
             .clone()
     }
     pub(super) fn heading(&self) -> &'static str {
-        if self.props.kind == Scenario && self.entry.module != "suite" {
+        if self.props.kind == Scenario && !self.has_recipe() {
             "Rust · Gallery 运行示例"
         } else {
             "Rust · 独立程序"
@@ -397,7 +403,7 @@ pub(super) fn suite_options(ui: &View, normal: ControlSize) -> (ControlSize, boo
     ui.model()
         .inspector
         .as_ref()
-        .filter(|lab| lab.entry.module == "suite")
+        .filter(|lab| lab.has_recipe())
         .map_or((normal, false), |lab| {
             (SIZES[lab.props.size], lab.props.disabled)
         })
