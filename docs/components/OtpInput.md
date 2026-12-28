@@ -8,7 +8,7 @@ Create OtpState with a fixed digit count. Keyboard entry emits on_change then on
 
 输入六位示例数字，填满后显示提示。退格可修改，示例不会发送数据。
 
-[Gallery · otp_input](../../examples/gallery/families.rs#L171) · [API](../../API.md) · [Index](README.md)
+[Gallery · otp_input](../../examples/gallery/families.rs#L195) · [API](../../API.md) · [Index](README.md)
 
 Traits · `Sizable` · `Disableable` · `OnChange`
 

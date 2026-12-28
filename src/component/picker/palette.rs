@@ -1,5 +1,6 @@
 //! Presentation for the two panels of GPUI Kit's controlled color picker.
 use super::*;
+use crate::theme;
 use design::{radius, space};
 use gpui_kit::component::{ActiveTheme as _, slider::Slider as ChannelSlider, theme as colors};
 

@@ -1,5 +1,6 @@
 use super::*;
 use crate::design;
+use crate::theme;
 use crate::widgets::{accent_edge_for, placeholder};
 use gpui_kit::component::input::Input;
 use std::cell::RefCell;
@@ -8,6 +9,11 @@ use std::cell::RefCell;
 #[derive(IntoElement)]
 pub struct TextField {
     state: Entity<InputState>,
+    input: Input,
+    event: Option<Callback<InputEvent>>,
+    prefix: Option<AnyElement>,
+    suffix: Option<AnyElement>,
+    invalid: bool,
     placeholder: SharedString,
     label: Option<SharedString>,
     pub(super) size: ControlSize,
@@ -16,10 +22,16 @@ pub struct TextField {
     clear: bool,
     change: Option<Callback<SharedString>>,
 }
+editing_options!(TextField, Input);
 impl TextField {
     pub fn new(state: &Entity<InputState>) -> Self {
         Self {
             state: state.clone(),
+            input: widgets::input(state),
+            event: None,
+            prefix: None,
+            suffix: None,
+            invalid: false,
             placeholder: "".into(),
             label: None,
             size: ControlSize::Medium,
@@ -44,6 +56,26 @@ impl TextField {
     pub fn clearable(mut self, value: bool) -> Self {
         self.clear = value;
         self
+    }
+    /// Keep the prefix outside the editable value and its placeholder.
+    pub fn prefix(mut self, content: impl IntoElement) -> Self {
+        self.prefix = Some(content.into_any_element());
+        self
+    }
+    pub fn suffix(mut self, content: impl IntoElement) -> Self {
+        self.suffix = Some(content.into_any_element());
+        self
+    }
+    pub fn invalid(mut self, invalid: bool) -> Self {
+        self.invalid = invalid;
+        self
+    }
+    pub fn content_type(self, kind: InputContentType) -> Self {
+        self.configure_input(|input| input.content_type(kind))
+    }
+    /// Show Kit's reveal button. Enable masking on the InputState separately.
+    pub fn mask_toggle(self) -> Self {
+        self.configure_input(|input| input.mask_toggle())
     }
     /// Mirrors InputEvent::Change. Silent InputState::set_value updates do not fire it.
     pub fn on_change(mut self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static) -> Self {
@@ -100,7 +132,17 @@ pub(super) fn watch_field<M: base::input::InputModeKind>(
 impl RenderOnce for TextField {
     fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
         watch_field(&self.state, self.change, w, cx);
-        let input = widgets::input(&self.state)
+        if let Some(event) = self.event {
+            watch_event(
+                &self.state,
+                "input-events",
+                move |e, w, cx| event(e, w, cx),
+                w,
+                cx,
+            );
+        }
+        let input = self
+            .input
             .disabled(self.disabled)
             .readonly(self.readonly)
             .cleanable(self.clear && !self.readonly && !self.disabled);
@@ -110,6 +152,9 @@ impl RenderOnce for TextField {
             input,
             self.placeholder,
             label,
+            self.prefix,
+            self.suffix,
+            self.invalid,
             !self.disabled,
             height(self.size),
             w,
@@ -132,6 +177,9 @@ pub(crate) fn frame(
         input,
         placeholder.clone(),
         placeholder,
+        None,
+        None,
+        false,
         enabled,
         height,
         w,
@@ -144,6 +192,9 @@ fn face(
     input: Input,
     placeholder_text: SharedString,
     label: SharedString,
+    prefix: Option<AnyElement>,
+    suffix: Option<AnyElement>,
+    invalid: bool,
     enabled: bool,
     height: Pixels,
     window: &Window,
@@ -155,18 +206,17 @@ fn face(
     let focused = enabled && state.focus_handle(cx).is_focused(window);
     let empty = state.text().len() == 0;
     let pad = design::space::scaled(design::space::FIELD);
+    let rtl = base::LayoutDirection::global(cx).is_rtl();
+    let has_slots = prefix.is_some() || suffix.is_some();
     let face = surface(p, focused)
+        .when(invalid, |d| d.border_color(p.danger))
         .size_full()
         .px(pad)
         .flex()
-        .items_center()
-        .when(empty && !placeholder_text.is_empty(), |d| {
-            d.child(
-                placeholder(placeholder_text.clone(), pad, pad, &p)
-                    .when(base::LayoutDirection::global(cx).is_rtl(), |d| {
-                        d.justify_end()
-                    }),
-            )
+        .items_center();
+    let editor = |d: Div, inset| {
+        d.when(empty && !placeholder_text.is_empty(), |d| {
+            d.child(placeholder(placeholder_text, inset, inset, &p).when(rtl, |d| d.justify_end()))
         })
         .child(
             input
@@ -175,12 +225,36 @@ fn face(
                 .py_0()
                 .text_size(design::typography::body())
                 .aria_label(label),
-        );
+        )
+    };
+    let face = if has_slots {
+        face.when(rtl, |d| d.flex_row_reverse())
+            .gap(design::space::scaled(design::space::RELATED))
+            .children(prefix)
+            .child(editor(
+                div()
+                    .relative()
+                    .min_w_0()
+                    .flex_1()
+                    .h_full()
+                    .flex()
+                    .items_center(),
+                px(0.),
+            ))
+            .children(suffix)
+    } else {
+        editor(face, pad)
+    };
     div()
         .relative()
         .h(height)
+        .when(has_slots, |d| d.w_full())
         .child(interactive(id, enabled && !focused, face))
-        .child(focus_line(id, p.accent, focused))
+        .child(focus_line(
+            id,
+            if invalid { p.danger } else { p.accent },
+            focused,
+        ))
 }
 
 /// Keep the resting stroke inside the same outline on every input. The

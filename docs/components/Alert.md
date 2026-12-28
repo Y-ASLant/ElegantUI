@@ -18,6 +18,9 @@ Traits · `Sizable`
 pub fn new(id: impl Into<ElementId>, message: impl Into<SharedString>) -> Self
 pub fn title(self, value: impl Into<SharedString>) -> Self
 pub fn variant(self, status: Status) -> Self
+pub fn icon(self, name: impl Into<SharedString>) -> Self
+pub fn banner(self, banner: bool) -> Self
+pub fn visible(self, visible: bool) -> Self
 ```
 
 ## 事件 · Events

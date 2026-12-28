@@ -1,6 +1,6 @@
 # Gallery 交互示例索引
 
-画廊含 14 类、212 个独立示例。同一控件可展示多种组合和交互。另有 143 个可搜索的图标名称。
+画廊含 14 类、216 个独立示例。同一控件可展示多种组合和交互。另有 143 个可搜索的图标名称。
 
 运行 `cargo run --locked --example gallery`。在“全部组件”下按 `Ctrl+F` 或 `Ctrl+K` 搜索示例名或英文标识，点击卡片名称查看放大预览和渲染函数。使用 `Esc` 退出弹层或返回目录。
 
@@ -79,29 +79,29 @@
 
 | 示例 | 英文标识 | 交互 |
 | --- | --- | --- |
-| [按钮](examples/gallery/samples.rs#L1728) | Button | 主按钮强调关键操作，普通按钮用于次要操作。点击可查看反馈。 |
+| [按钮](examples/gallery/samples.rs#L1760) | Button | 主按钮强调关键操作，普通按钮用于次要操作。点击可查看反馈。 |
 | [头像](examples/gallery/controls.rs#L112) | Avatar | 点击头像切换用户，查看姓名缩写、默认头像和在线状态。 |
 | [下拉按钮](examples/gallery/controls.rs#L173) | DropdownButton | 使用右侧箭头选择导出格式，点击左侧主操作预览结果。不会写入文件。 |
 | [字段标签](examples/gallery/essentials.rs#L225) | Label | 点击必填标签，让关联的输入框获得焦点。 |
 | [标签](examples/gallery/essentials.rs#L404) | Tag | 点击标签上的关闭按钮移除标签。点击还原恢复所有标签。 |
-| [图标按钮](examples/gallery/samples.rs#L1880) | Icon Button | 悬停查看图标动效和提示。点击图标可以切换选中状态。 |
-| [快捷键](examples/gallery/samples.rs#L1913) | Keycaps | 用独立键帽展示组合键。按下这组快捷键可以聚焦画廊搜索。 |
-| [行内元素](examples/gallery/samples.rs#L2001) | Inline Text | 把键帽嵌入一句话中，组件随文字换行。 |
+| [图标按钮](examples/gallery/samples.rs#L1912) | Icon Button | 悬停查看图标动效和提示。点击图标可以切换选中状态。 |
+| [快捷键](examples/gallery/samples.rs#L1945) | Keycaps | 用独立键帽展示组合键。按下这组快捷键可以聚焦画廊搜索。 |
+| [行内元素](examples/gallery/samples.rs#L2033) | Inline Text | 把键帽嵌入一句话中，组件随文字换行。 |
 | [按钮色调](examples/gallery/inputs.rs#L58) | Tone | 分别点击四种按钮，比较普通、强调、危险和幽灵状态。 |
 | [小号按钮](examples/gallery/inputs.rs#L82) | Small Button | 点击加减按钮，比较 24 像素按钮与自定义图标尺寸。 |
 | [禁用状态](examples/gallery/inputs.rs#L105) | Disabled | 切换按钮可用状态，禁用时点击不会触发回调。 |
 | [文字比例](examples/gallery/more.rs#L533) | Type Scale | 切换局部排版样本的字号，检查标题和正文之间的比例。 |
 | [分组工具栏](examples/gallery/integrations.rs#L549) | Toolbar | 点击工具栏中的按钮切换编辑状态，工具组共享控件尺寸。 |
-| [按钮组](examples/gallery/families.rs#L73) | ButtonGroup | 切换左对齐、居中和右对齐。组内只保留一个选中项。 |
-| [切换按钮](examples/gallery/families.rs#L99) | Toggle | 点击置顶，再次点击取消。也可用空格键切换。 |
-| [切换按钮组](examples/gallery/families.rs#L114) | ToggleGroup | 分别切换粗体、斜体和下划线，可以同时启用多项。 |
+| [按钮组](examples/gallery/families.rs#L97) | ButtonGroup | 切换左对齐、居中和右对齐。组内只保留一个选中项。 |
+| [切换按钮](examples/gallery/families.rs#L123) | Toggle | 点击置顶，再次点击取消。也可用空格键切换。 |
+| [切换按钮组](examples/gallery/families.rs#L138) | ToggleGroup | 分别切换粗体、斜体和下划线，可以同时启用多项。 |
 
-## 表单输入（27）
+## 表单输入（30）
 
 | 示例 | 英文标识 | 交互 |
 | --- | --- | --- |
-| [开关](examples/gallery/samples.rs#L1749) | Switch | 切换布尔状态。悬停时滑块会变大，最右侧展示禁用状态。 |
-| [输入框](examples/gallery/samples.rs#L1789) | Input | 单行文本输入，支持清空、右键编辑和焦点强调线。 |
+| [开关](examples/gallery/samples.rs#L1781) | Switch | 切换布尔状态。悬停时滑块会变大，最右侧展示禁用状态。 |
+| [输入框](examples/gallery/samples.rs#L1821) | Input | 单行文本输入，支持清空、右键编辑和焦点强调线。 |
 | [搜索框](examples/gallery/api.rs#L317) | SearchField | 输入名称筛选示例。点开详情后按 Ctrl+F 聚焦此框，输入后可点击清除按钮。 |
 | [时间输入](examples/gallery/controls.rs#L194) | TimeField | 点击时、分或秒后输入数字，左右键切换分段，上下键调整时间。可切换 12 和 24 小时制。 |
 | [复选框](examples/gallery/essentials.rs#L71) | Checkbox | 切换图片和文档。全选项会显示部分选中状态，按空格也可以切换。 |
@@ -110,9 +110,9 @@
 | [可搜索选择框](examples/gallery/essentials.rs#L147) | Combobox | 按名称或英文标识搜索城市。用方向键选择，回车确认，Esc 关闭。 |
 | [多行输入框](examples/gallery/essentials.rs#L159) | Textarea | 输入多行备注，按 Enter 换行，查看实时字符数。 |
 | [表单](examples/gallery/essentials.rs#L187) | Form | 留空提交可查看校验提示。填写名称后按 Enter 或点击保存。 |
-| [下拉选择](examples/gallery/samples.rs#L1865) | Select | 打开列表，用方向键移动、Enter 确认或 Esc 取消。 |
-| [设置卡片](examples/gallery/samples.rs#L2056) | Setting Card | 将标题、说明和控件组合成一行，窄屏下自动换行。 |
-| [紧凑选择](examples/gallery/samples.rs#L2076) | Compact Select | 紧凑型选择器适合工具栏，悬停和展开时才显示底色。 |
+| [下拉选择](examples/gallery/samples.rs#L1897) | Select | 打开列表，用方向键移动、Enter 确认或 Esc 取消。 |
+| [设置卡片](examples/gallery/samples.rs#L2088) | Setting Card | 将标题、说明和控件组合成一行，窄屏下自动换行。 |
+| [紧凑选择](examples/gallery/samples.rs#L2108) | Compact Select | 紧凑型选择器适合工具栏，悬停和展开时才显示底色。 |
 | [文字开关](examples/gallery/inputs.rs#L131) | Switch · Label | 文字与滑块同步切换，悬停后可见滑块尺寸变化。 |
 | [数字步进](examples/gallery/inputs.rs#L143) | Stepper | 长按箭头连续调整，或使用上下键和 Page Up、Page Down。 |
 | [快捷键录制](examples/gallery/inputs.rs#L147) | Shortcut Recorder | 点击后按组合键，松开主键提交。Esc 取消，退格键清空。只在示例内生效。 |
@@ -124,21 +124,24 @@
 | [颜色选择器](examples/gallery/patterns.rs#L193) | Color Picker | 点击色块选择调色板颜色或输入十六进制颜色。 |
 | [字体选择器](examples/gallery/dialogs.rs#L44) | Font Chooser | 打开本机已安装字体列表，用输入框筛选后点击预览。 |
 | [日历面板](examples/gallery/integrations.rs#L44) | Calendar | 打开内嵌日历，切换月份并选取日期，完成后可重新打开。 |
-| [组合输入框](examples/gallery/families.rs#L140) | InputGroup | 编辑域名，协议前缀保持固定。点击清空可重新输入。 |
-| [验证码输入](examples/gallery/families.rs#L171) | OtpInput | 输入六位示例数字，填满后显示提示。退格可修改，示例不会发送数据。 |
-| [纵向滑块](examples/gallery/families.rs#L205) | Vertical Slider | 上下拖动调整用量。反向填充显示剩余比例，键盘方向保持不变。 |
+| [组合输入框](examples/gallery/families.rs#L164) | InputGroup | 编辑域名，协议前缀保持固定。点击清空可重新输入。 |
+| [验证码输入](examples/gallery/families.rs#L195) | OtpInput | 输入六位示例数字，填满后显示提示。退格可修改，示例不会发送数据。 |
+| [纵向滑块](examples/gallery/families.rs#L229) | Vertical Slider | 上下拖动调整用量。反向填充显示剩余比例，键盘方向保持不变。 |
+| [带单位的输入框](examples/gallery/families.rs#L285) | TextField · Prefix & Suffix | 输入 1 到 60 之间的刷新间隔。超出范围时显示错误边框，前后缀不写入数值。 |
+| [可用格式选择](examples/gallery/families.rs#L308) | Select · Disabled Options | 展开后按 S 定位 SVG，回车提交。方向键跳过不可用的 PDF，Esc 取消。 |
+| [状态文字与颜色](examples/gallery/families.rs#L350) | Switch · Label Side | 点击开关模拟自动同步。状态文字跟随界面阅读方向，悬停查看说明。 |
 
 ## 导航与布局（13）
 
 | 示例 | 英文标识 | 交互 |
 | --- | --- | --- |
-| [分段控件](examples/gallery/samples.rs#L1775) | Segments | 在互斥选项之间切换，选中标记会跟随目标位置和宽度移动。 |
+| [分段控件](examples/gallery/samples.rs#L1807) | Segments | 在互斥选项之间切换，选中标记会跟随目标位置和宽度移动。 |
 | [手风琴](examples/gallery/controls.rs#L85) | Accordion | 点击标题或使用键盘展开内容。展开一项时收起另一项，再次点击可全部折叠。 |
 | [分页](examples/gallery/controls.rs#L149) | Pagination | 切换页码，点击省略号跳过一组页码。到达边界时禁用相应箭头。 |
 | [可折叠侧栏](examples/gallery/controls.rs#L301) | Sidebar | 点击菜单按钮在图标和文字模式间切换。展开项目查看子项，方向键可移动焦点。 |
 | [可调面板](examples/gallery/controls.rs#L365) | Resizable | 拖动中间分隔线调整两侧宽度。点击还原重置左侧宽度。 |
-| [标签导航](examples/gallery/samples.rs#L1978) | Navigation | 切换标签，观察下划线指示器的移动。 |
-| [折叠面板](examples/gallery/samples.rs#L2087) | Folding | 按内容高度展开或收起，动态效果关闭时立即完成。 |
+| [标签导航](examples/gallery/samples.rs#L2010) | Navigation | 切换标签，观察下划线指示器的移动。 |
+| [折叠面板](examples/gallery/samples.rs#L2119) | Folding | 按内容高度展开或收起，动态效果关闭时立即完成。 |
 | [设置章节联动](examples/gallery/patterns.rs#L134) | Section Rail | 从侧栏跳转到某个章节，也可以在右侧滚动查看联动标记。 |
 | [侧边导航](examples/gallery/patterns.rs#L230) | Side Navigation | 点击不同项目，竖向指示条会沿着侧栏移动。 |
 | [工具栏](examples/gallery/patterns.rs#L275) | Toolbar | 切换列表排列方式或显示筛选状态。 |
@@ -150,31 +153,31 @@
 
 | 示例 | 英文标识 | 交互 |
 | --- | --- | --- |
-| [状态标签](examples/gallery/samples.rs#L1802) | State Pill | 用文字和不同颜色的指示点区分状态。 |
+| [状态标签](examples/gallery/samples.rs#L1834) | State Pill | 用文字和不同颜色的指示点区分状态。 |
 | [空状态](examples/gallery/controls.rs#L220) | Empty | 点击新建显示第一条记录，移除后返回空状态。 |
 | [骨架屏](examples/gallery/controls.rs#L255) | Skeleton | 切换加载和就绪状态。减少动效时占位图保持静止。 |
 | [徽标](examples/gallery/essentials.rs#L248) | Badge | 点击铃铛清空未读数量，点击加号增加数量，超过 99 显示 99+。 |
 | [内联提示](examples/gallery/essentials.rs#L277) | Alert | 关闭提示，再点击下一条切换提示类型。 |
 | [进度条](examples/gallery/essentials.rs#L309) | Progress | 逐步增加进度，或切换到不确定进度，观察扫动和减少动效时的表现。 |
-| [通知](examples/gallery/samples.rs#L1927) | Toast | 点击触发不同类型的通知。悬停可暂停自动关闭。 |
-| [对话框](examples/gallery/samples.rs#L1946) | Dialog | 在确认或取消之前保留当前选择。Esc 可关闭对话框。 |
-| [工具提示](examples/gallery/samples.rs#L1967) | Tooltip | 将指针停留在帮助按钮上，查看补充说明。 |
-| [加载指示器](examples/gallery/samples.rs#L2016) | Spinner | 点击预览三种尺寸的加载动画，3 秒后自动停止。减少动效时显示静态标签。 |
+| [通知](examples/gallery/samples.rs#L1959) | Toast | 点击触发不同类型的通知。悬停可暂停自动关闭。 |
+| [对话框](examples/gallery/samples.rs#L1978) | Dialog | 在确认或取消之前保留当前选择。Esc 可关闭对话框。 |
+| [工具提示](examples/gallery/samples.rs#L1999) | Tooltip | 将指针停留在帮助按钮上，查看补充说明。 |
+| [加载指示器](examples/gallery/samples.rs#L2048) | Spinner | 点击预览三种尺寸的加载动画，3 秒后自动停止。减少动效时显示静态标签。 |
 | [换行提示](examples/gallery/inputs.rs#L262) | Wrapping Tooltip | 悬停查看限制宽度的长提示，点击可以复制说明。 |
 | [操作通知](examples/gallery/inputs.rs#L274) | Action Toast | 点击后显示带标题、正文和撤销按钮的通知。 |
 | [状态切换](examples/gallery/inputs.rs#L295) | State Pill | 点击切换等待、完成和警告状态。 |
 | [定位高亮](examples/gallery/inputs.rs#L313) | Setting Highlight | 定位时用强调色描边，在 1.8 秒内恢复原样。 |
 | [通知中心](examples/gallery/integrations.rs#L89) | Notification | 推送一条应用内通知，点击关闭或等待自动隐藏。不会发送系统通知。 |
 | [自定义提示](examples/gallery/integrations.rs#L592) | Tooltip | 悬停查看带图标的提示内容，点击切换提示文字。 |
-| [环形进度](examples/gallery/families.rs#L232) | ProgressCircle | 每次推进 20%，到达 100% 后可重置。 |
+| [环形进度](examples/gallery/families.rs#L256) | ProgressCircle | 每次推进 20%，到达 100% 后可重置。 |
 
 ## 图表与时间（18）
 
 | 示例 | 英文标识 | 交互 |
 | --- | --- | --- |
-| [折线图](examples/gallery/samples.rs#L1827) | TimePlot | 平滑曲线与虚线叠加。移动指针可对比两组数据的同一时刻。 |
-| [进度磁贴](examples/gallery/samples.rs#L2121) | Gauge | 点击磁贴切换完成度，读数和比例条一起过渡。 |
-| [矩形树图](examples/gallery/samples.rs#L2150) | Treemap | 面积代表各项权重，点击区块可切换选中状态。 |
+| [折线图](examples/gallery/samples.rs#L1859) | TimePlot | 平滑曲线与虚线叠加。移动指针可对比两组数据的同一时刻。 |
+| [进度磁贴](examples/gallery/samples.rs#L2153) | Gauge | 点击磁贴切换完成度，读数和比例条一起过渡。 |
+| [矩形树图](examples/gallery/samples.rs#L2182) | Treemap | 面积代表各项权重，点击区块可切换选中状态。 |
 | [曲线图例](examples/gallery/plots.rs#L47) | Legend | 点击图例切换第二条虚线的可见性。 |
 | [悬停读数](examples/gallery/plots.rs#L78) | Readout | 移动指针，对比同一时刻的数值和垂直指示线。 |
 | [缺测区间](examples/gallery/plots.rs#L88) | Hatch | 斜纹标记没有记录的时间。悬停在区间内可查看原因。 |
@@ -191,7 +194,7 @@
 | [时间预设](examples/gallery/more.rs#L565) | Range Presets | 切换时间预设，按可用宽度计算分桶宽度和刻度间隔。 |
 | [绘图原语](examples/gallery/integrations.rs#L129) | Plot | 切换数据序列，对比使用刻度和绘图原语绘制的结果。 |
 
-## 菜单与弹层（9）
+## 菜单与弹层（10）
 
 | 示例 | 英文标识 | 交互 |
 | --- | --- | --- |
@@ -204,6 +207,7 @@
 | [侧边抽屉](examples/gallery/layers.rs#L190) | Sheet | 从右侧滑入，点击遮罩或按 Esc 收起。 |
 | [遮罩过渡](examples/gallery/layers.rs#L230) | Scrim | 打开后立即按 Esc，遮罩会从当前透明度开始退出。 |
 | [多方向抽屉](examples/gallery/integrations.rs#L337) | Sheet | 选择弹出方向，打开后可调整尺寸，使用遮罩或 Esc 关闭。 |
+| [常驻说明浮层](examples/gallery/families.rs#L332) | Popover · Dismissal | 点击查看导出说明。点击外部不会关闭，按 Esc 或再次点击按钮收起。 |
 
 ## 表格与列表（16）
 
@@ -212,7 +216,7 @@
 | [树形控件](examples/gallery/controls.rs#L413) | Tree | 点击文件夹或使用左右键展开和收起，用上下键选择节点。 |
 | [可搜索列表](examples/gallery/controls.rs#L423) | List | 搜索项目名称或类型，点击或按回车确认选中项。禁用项不可选择。 |
 | [虚拟列表](examples/gallery/controls.rs#L448) | VirtualList | 滚动浏览一万行不同高度的记录。可直接跳到开头或末尾，点击行选中。 |
-| [数据表格](examples/gallery/samples.rs#L2177) | Metric Table | 可滚动的虚拟行。点击表头切换排序，点击行切换选择。 |
+| [数据表格](examples/gallery/samples.rs#L2209) | Metric Table | 可滚动的虚拟行。点击表头切换排序，点击行切换选择。 |
 | [列宽拖动](examples/gallery/tables.rs#L130) | Resize Column | 拖动表头右边缘调整宽度。双击边缘恢复默认值。 |
 | [树形列表](examples/gallery/tables.rs#L134) | Tree Grid | 点击箭头展开子级，也可选择一行后用左右键折叠和展开。 |
 | [分组行](examples/gallery/tables.rs#L138) | Group Row | 点击箭头切换组的展开状态。分组使用独立的图标色和背景色。 |

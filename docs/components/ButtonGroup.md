@@ -8,7 +8,7 @@ Use GroupButton children and the Selectable trait. Selection is exclusive by def
 
 切换左对齐、居中和右对齐。组内只保留一个选中项。
 
-[Gallery · button_group](../../examples/gallery/families.rs#L73) · [API](../../API.md) · [Index](README.md)
+[Gallery · button_group](../../examples/gallery/families.rs#L97) · [API](../../API.md) · [Index](README.md)
 
 Traits · `Sizable` · `Disableable` · `OnChange`
 

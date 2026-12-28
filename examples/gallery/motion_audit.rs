@@ -130,6 +130,9 @@ fn motion_sweep() {
         ) {
             cx.simulate_input("A");
         }
+        if entry.id == "interval_input" {
+            cx.simulate_input("0");
+        }
         if entry.id == "otp_input" {
             cx.simulate_keystrokes("1");
         }
@@ -145,6 +148,10 @@ fn motion_sweep() {
             _ if entry.module == "families" => cx.update(|_, cx| {
                 let state = &root.read(cx).model().families;
                 match entry.id {
+                    "interval_input" => assert_eq!(state.interval.read(cx).value().len(), 3),
+                    "format_select" => assert!(state.select_open),
+                    "review_popover" => assert!(state.help),
+                    "sync_switch" => assert!(state.sync),
                     "button_group" => assert_eq!(state.alignment, 1),
                     "toggle_button" => assert!(state.pinned),
                     "toggle_group" => assert_eq!(state.styles, [true, true, false]),

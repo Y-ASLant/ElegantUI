@@ -4,6 +4,7 @@ use super::*;
 use crate::design;
 use crate::i18n::labels;
 use crate::icon;
+use crate::theme;
 
 /// A single-line filter with a search glyph, optional shortcut hint and clear action.
 /// Supply the placeholder here, leaving the InputState placeholder empty.
@@ -11,6 +12,9 @@ use crate::icon;
 #[derive(IntoElement)]
 pub struct SearchField {
     state: Entity<InputState>,
+    input: input::Input,
+    event: Option<Callback<InputEvent>>,
+    readonly: bool,
     placeholder: SharedString,
     label: Option<SharedString>,
     shortcut: Option<SharedString>,
@@ -19,10 +23,14 @@ pub struct SearchField {
     clearable: bool,
     change: Option<Callback<SharedString>>,
 }
+editing_options!(SearchField, input::Input);
 impl SearchField {
     pub fn new(state: &Entity<InputState>) -> Self {
         Self {
             state: state.clone(),
+            input: widgets::input(state),
+            event: None,
+            readonly: false,
             placeholder: labels().search.into(),
             label: None,
             shortcut: None,
@@ -49,6 +57,10 @@ impl SearchField {
         self.clearable = enabled;
         self
     }
+    pub fn readonly(mut self, readonly: bool) -> Self {
+        self.readonly = readonly;
+        self
+    }
     pub fn on_change(mut self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static) -> Self {
         self.change = Some(Rc::new(f));
         self
@@ -58,6 +70,15 @@ impl SearchField {
 impl RenderOnce for SearchField {
     fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
         watch_field(&self.state, self.change, w, cx);
+        if let Some(event) = self.event {
+            watch_event(
+                &self.state,
+                "input-events",
+                move |e, w, cx| event(e, w, cx),
+                w,
+                cx,
+            );
+        }
         let id = ElementId::View(self.state.entity_id());
         let measured = w.use_keyed_state((id.clone(), "search-width"), cx, |_, _| px(0.));
         let width = *measured.read(cx);
@@ -171,10 +192,11 @@ impl RenderOnce for SearchField {
 
         // Let the native text editor own the entire hit area, including the hint.
         let face = face.child(
-            widgets::input(&self.state)
+            self.input
                 .appearance(false)
                 .disabled(self.disabled)
-                .cleanable(self.clearable)
+                .readonly(self.readonly)
+                .cleanable(self.clearable && !self.readonly && !self.disabled)
                 .h_full()
                 .when_else(rtl, |d| d.pr(inset), |d| d.pl(inset))
                 .gap(inset)

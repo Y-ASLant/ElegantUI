@@ -141,6 +141,22 @@ Gallery 文件示例可保存为 `forest.theme.json`，在“设置”中导入�
 
 ## 选择组件
 
+可在同一个窗口混用 [Fluent 控件和 Kit 原生模块](GPUI_KIT.md#如何选择入口)。`component::theme` 是 Kit 的主题模块。项目的 Fluent 令牌仍从 `elegant_ui::theme` 获取。
+
+### 常用属性与交互
+
+| 控件 | 属性与交互 |
+| --- | --- |
+| `Button`、`Checkbox`、`Radio`、`Switch` | `track_focus` 使用外部焦点句柄，`tab_stop`、`tab_index` 控制遍历，`accessibility_id` 与 `accessibility_label` 分开设置标识和朗读名称。可指定 `tooltip_show_delay` |
+| `Button` | `selected` 控制选中外观，`toggled` 用于无障碍按下状态。`aria_expanded` 描述浮层展开状态。`on_hover` 与原有动效共存。支持 `outline`、`compact`、`rounded`、`active`、`loading_icon` 和 `dropdown_caret` |
+| `TextField`、`SearchField`、`Textarea`、`Editor` | `on_event` 观察原生输入事件，`on_change` 接收文本。使用 `on_paste` 返回 true 可消费粘贴内容。`context_menu` 替换菜单。`configure_input` 用于底层选项，外观、字号和只读设置由外层统一应用 |
+| `TextField` | `prefix` 和 `suffix` 不进入输入值，`invalid(true)` 显示校验状态。使用 `mask_toggle()` 前先在输入实体上启用掩码，`content_type` 指定输入用途 |
+| `Select` | `item_disabled(key, label, disabled)` 跳过禁用项。单个字符按标签或键的前缀循环定位。`title_prefix` 只改变显示，`on_open_change` 观察用户开关菜单，`on_clear` 请求宿主清除选择，不向 `on_change` 发送占位键 |
+| `Combobox` | `menu_width`、`menu_max_h`、`highlight_matches`、`icon`、`check_icon` 和 `footer` 配置列表。启用 `clearable(true)` 后清除会提交空切片 |
+| `Popover` | `default_open` 只设置初始值。受控值 `open` 优先。可指定触发鼠标键、偏移、窗口坐标边界和焦点句柄。设置 `overlay_closable(false)` 后保留 Esc 关闭 |
+| 日期和颜色选择 | `DatePicker::presets` 使用 `DateRangePreset`。`ColorPicker` 的 `anchor`、`placeholder` 分别控制浮层锚点和空值展示 |
+| 展示与表单 | `Label` 支持遮盖和高亮，遮盖优先于选择复制。徽标支持图标和颜色，标签支持描边与圆角，提示条支持横幅和可见性。手风琴可隐藏边框或给条目设置图标，表单可批量添加字段 |
+
 | 组件 | 所有者与构造 | 交互约定 |
 | --- | --- | --- |
 | `Button` | `Button::new(id).label(...).icon(...)` | `on_click` 收到 `&ClickEvent`。加载时禁止重复触发，图标按钮可提供 `accessibility_label` 和 `tooltip` |

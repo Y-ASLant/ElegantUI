@@ -18,6 +18,8 @@ Traits · `Sizable`
 pub fn new(id: impl Into<ElementId>) -> Self
 pub fn label(self, label: impl Into<SharedString>) -> Self
 pub fn value(self, value: f32) -> Self
+pub fn color(self, color: impl Into<Hsla>) -> Self
+pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
 pub fn indeterminate(self, enabled: bool) -> Self
 pub fn variant(self, status: Status) -> Self
 ```

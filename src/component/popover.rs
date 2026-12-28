@@ -1,6 +1,7 @@
 use super::*;
 use crate::design;
 use crate::i18n::labels;
+use crate::theme;
 pub use base::PopoverState;
 
 /// Anchored, non-modal content. GPUI Base manages focus, outside clicks,
@@ -12,6 +13,12 @@ pub struct Popover {
     glyph: Option<SharedString>,
     width: Pixels,
     anchor: Anchor,
+    offset: Pixels,
+    boundary: Option<Bounds<Pixels>>,
+    button: MouseButton,
+    focus: Option<FocusHandle>,
+    default_open: bool,
+    overlay_closable: bool,
     open: Option<bool>,
     change: Option<Callback<bool>>,
     content: Option<Content>,
@@ -29,6 +36,12 @@ impl Popover {
             glyph: None,
             width: px(256.),
             anchor: Anchor::TopLeft,
+            offset: px(4.),
+            boundary: None,
+            button: MouseButton::Left,
+            focus: None,
+            default_open: false,
+            overlay_closable: true,
             open: None,
             change: None,
             content: None,
@@ -50,6 +63,32 @@ impl Popover {
     }
     pub fn anchor(mut self, anchor: Anchor) -> Self {
         self.anchor = anchor;
+        self
+    }
+    pub fn offset(mut self, offset: Pixels) -> Self {
+        self.offset = offset;
+        self
+    }
+    /// Constrain placement to this rectangle in window coordinates.
+    pub fn boundary(mut self, boundary: Bounds<Pixels>) -> Self {
+        self.boundary = Some(boundary);
+        self
+    }
+    pub fn mouse_button(mut self, button: MouseButton) -> Self {
+        self.button = button;
+        self
+    }
+    pub fn track_focus(mut self, handle: &FocusHandle) -> Self {
+        self.focus = Some(handle.clone());
+        self
+    }
+    /// Initial visibility for an uncontrolled popover. An explicit open value wins.
+    pub fn default_open(mut self, open: bool) -> Self {
+        self.default_open = open;
+        self
+    }
+    pub fn overlay_closable(mut self, closable: bool) -> Self {
+        self.overlay_closable = closable;
         self
     }
     pub fn open(mut self, open: bool) -> Self {
@@ -94,7 +133,12 @@ impl RenderOnce for Popover {
         }
         base::Popover::new(id.clone())
             .anchor(self.anchor)
-            .offset(px(4.))
+            .offset(self.offset)
+            .mouse_button(self.button)
+            .default_open(self.default_open)
+            .overlay_closable(self.overlay_closable)
+            .when_some(self.boundary, |d, boundary| d.boundary(boundary))
+            .when_some(self.focus, |d, focus| d.track_focus(&focus))
             .when_some(self.open, |d, open| d.open(open))
             .when_some(self.change, |d, f| {
                 d.on_open_change(move |open, w, cx| f(open, w, cx))

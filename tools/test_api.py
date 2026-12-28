@@ -1,4 +1,5 @@
 """Negative controls for the API and control-state gates."""
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -6,9 +7,30 @@ from tempfile import TemporaryDirectory
 import unittest
 
 import check_api as api
+import kit_parity
 
 
 class PolicyTests(unittest.TestCase):
+    def test_module_name_alone_does_not_prove_kit_identity(self):
+        def module(name, children):
+            return {"name": name, "visibility": "public", "inner": {"module": {"items": children}}}
+
+        native = {"kind": "module", "path": ["gpui_component", "button"]}
+        kit = kit_parity.Surface({
+            "root": 0, "crate_version": "1", "paths": {"1": native},
+            "index": {"0": module("gpui_component", [1]), "1": module("button", [])},
+        })
+        ui = kit_parity.Surface({
+            "root": 0, "crate_version": "1", "paths": {"2": native},
+            "index": {"0": module("elegant_ui", [1]), "1": module("component", [2]),
+                      "2": {"visibility": "public", "inner": {"use": {
+                          "id": 2, "name": "button", "is_glob": False}}}},
+        })
+        self.assertEqual(kit_parity.modules(kit, ui)[0], {"button": 1})
+        ui.paths["2"] = {"kind": "module", "path": ["other", "button"]}
+        with self.assertRaisesRegex(ValueError, "must re-export"):
+            kit_parity.modules(kit, ui)
+
     def test_new_disableable_control_needs_a_real_fixture(self):
         impl = {"trait": {"path": "Disableable"}, "for": {"resolved_path": {"path": "NewControl"}}}
         doc = {"index": {"1": {"crate_id": 0, "inner": {"impl": impl}}}}
@@ -62,6 +84,13 @@ class PolicyTests(unittest.TestCase):
                 impl Value for Button { type Item = u16; }"""
             baseline = build("old", original)
             api.compare(binary, baseline, build("add", original + " pub fn extra() {}"))
+            wrapped = "pub mod component { mod old {" + original + "} pub use old::{Button, Value}; }"
+            moved = wrapped.replace("old", "new")
+            public = build("old_module", wrapped)
+            api.compare(binary, public, build("moved_module", moved))
+            with self.assertRaisesRegex(ValueError, "on_change"):
+                api.check_signatures(json.loads(public.read_bytes()), json.loads(
+                    build("moved_callback", moved.replace("&u32", "&u64")).read_bytes()))
             for name, source in [
                 ("signature", original.replace("bool", "usize")),
                 ("callback", original.replace("&u32", "&u64")),

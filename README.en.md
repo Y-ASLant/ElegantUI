@@ -6,6 +6,8 @@ ElegantUI is a Fluent-style component library for Rust desktop apps. It uses GPU
 
 ## Start a project
 
+Use `elegant_ui::component::Button` for the Fluent control or `elegant_ui::component::button::Button` for the original Kit builder. The [module and method inventory](docs/kit-parity.md) compares both paths against the locked GPUI Kit dependency.
+
 Use a stable Rust toolchain with the native development libraries required by GPUI. On Windows use MSVC and the Windows SDK. On macOS use Xcode. For Linux see the dependency list in the repository CI workflow.
 
 Run these commands from the checkout. The generator creates a **new** directory and refuses to overwrite an existing project. The generated manifest refers to the local checkout. Adjust the dependency path if you move it.
@@ -62,7 +64,7 @@ Click a card title and choose **配置组件** to preview changes to the compone
 
 Choose **复制代码** to copy the Rust program and paste it into a new project's `src/main.rs`. When it refers to `elegant_ui::showcase`, enable the optional `showcase` feature to supply the demo models. Do not include it in production unless you need the sample host.
 
-The Gallery includes 212 interactive entries across 14 categories. Use the [reference index](docs/components/README.md) to find the exact public type, builder signatures and callbacks. Run `cargo doc --locked --lib --no-deps --open` for complete Rustdoc, including trait implementations.
+The Gallery includes 216 interactive entries across 14 categories. Use the [reference index](docs/components/README.md) to find the exact public type, builder signatures and callbacks. Run `cargo doc --locked --lib --no-deps --open` for complete Rustdoc, including trait implementations.
 
 ## Features and runtime
 

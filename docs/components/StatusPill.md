@@ -8,7 +8,7 @@ Neutral by default. Use button to make the entire rounded face interactive.
 
 用文字和不同颜色的指示点区分状态。
 
-[Gallery · pill](../../examples/gallery/samples.rs#L1802) · [API](../../API.md) · [Index](README.md)
+[Gallery · pill](../../examples/gallery/samples.rs#L1834) · [API](../../API.md) · [Index](README.md)
 
 Traits · `Sizable`
 

@@ -18,6 +18,7 @@ Traits · `Sizable` · `Disableable` · `OnChange`
 pub fn new(id: impl Into<ElementId>) -> Self
 pub fn label(self, text: impl Into<SharedString>) -> Self
 pub fn icon(self, icon: impl Into<SharedString>) -> Self
+pub fn menu_accessibility_label(self, label: impl Into<SharedString>) -> Self
 pub fn variant(self, tone: Tone) -> Self
 pub fn item(self, item: MenuItem) -> Self
 pub fn items(self, items: impl IntoIterator<Item = MenuItem>) -> Self

@@ -18,6 +18,10 @@ Traits · `Sizable` · `Disableable`
 pub fn new(id: impl Into<ElementId>) -> Self
 pub fn label(self, label: impl Into<SharedString>) -> Self
 pub fn variant(self, status: Status) -> Self
+pub fn color(self, color: impl Into<Hsla>) -> Self
+pub fn outline(self) -> Self
+pub fn rounded(self, radius: Pixels) -> Self
+pub fn rounded_full(self) -> Self
 ```
 
 ## 事件 · Events

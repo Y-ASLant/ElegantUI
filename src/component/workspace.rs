@@ -1,6 +1,7 @@
 //! Navigation and panel composition built on GPUI Kit's layout machinery.
 use super::*;
 use crate::design::{self, navigation as nav};
+use crate::theme;
 pub use base::{ResizablePanel, ResizableState, resizable_panel};
 use gpui_kit::component::Collapsible as KitCollapsible;
 use gpui_kit::component::sidebar as kit_sidebar;

@@ -2,6 +2,7 @@
 use super::*;
 use crate::design;
 use crate::i18n::labels;
+use crate::theme;
 pub use diff::{
     DiffEvent, DiffFile, DiffLinePosition, DiffLineRange, DiffMode, DiffParseError, DiffSide,
     DiffState,
@@ -30,16 +31,21 @@ fn document_frame(p: Palette) -> Div {
 #[derive(IntoElement)]
 pub struct Editor {
     state: Entity<EditorState>,
+    input: input::Editor,
+    event: Option<Callback<InputEvent>>,
     label: SharedString,
     readonly: bool,
     pub(super) disabled: bool,
     pub(super) size: ControlSize,
     change: Option<Callback<SharedString>>,
 }
+editing_options!(Editor, input::Editor);
 impl Editor {
     pub fn new(state: &Entity<EditorState>) -> Self {
         Self {
             state: state.clone(),
+            input: input::Editor::new(state),
+            event: None,
             label: labels().code_editor.into(),
             readonly: false,
             disabled: false,
@@ -64,6 +70,15 @@ impl RenderOnce for Editor {
     fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
         let p = Palette::current(cx);
         let focused = !self.disabled && self.state.focus_handle(cx).is_focused(w);
+        if let Some(event) = self.event {
+            watch_event(
+                &self.state,
+                "input-events",
+                move |e, w, cx| event(e, w, cx),
+                w,
+                cx,
+            );
+        }
         let id = self.state.entity_id();
         if let Some(f) = self.change {
             let state = self.state.clone();
@@ -94,7 +109,7 @@ impl RenderOnce for Editor {
                         ))
                     })
                     .child(
-                        input::Editor::new(&self.state)
+                        self.input
                             .appearance(false)
                             .bordered(false)
                             .readonly(self.readonly)

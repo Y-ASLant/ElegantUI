@@ -3,12 +3,14 @@ use super::*;
 use crate::design;
 use crate::i18n::labels;
 use crate::icon;
+use crate::theme;
 pub use base::RadioGroup;
 use gpui_kit::component::slider as kit_slider;
 pub use kit_slider::{SliderEvent, SliderState, SliderValue};
 
 #[derive(IntoElement)]
 pub struct Checkbox {
+    interaction: Interaction,
     id: ElementId,
     label: SharedString,
     checked: bool,
@@ -22,6 +24,7 @@ pub struct Checkbox {
 /// Place related buttons in a RadioGroup for a single tab stop and arrow navigation.
 #[derive(IntoElement)]
 pub struct Radio {
+    interaction: Interaction,
     id: ElementId,
     label: SharedString,
     checked: bool,
@@ -34,7 +37,7 @@ macro_rules! choice_api {
     ($kind:ident $(, $field:ident)*) => {
         impl $kind {
             pub fn new(id: impl Into<ElementId>) -> Self {
-                Self { id: id.into(), label: "".into(), checked: false, $($field: false,)*
+                Self { interaction: Interaction::default(), id: id.into(), label: "".into(), checked: false, $($field: false,)*
                     size: ControlSize::Medium, disabled: false, change: None }
             }
             pub fn label(mut self, label: impl Into<SharedString>) -> Self {
@@ -54,6 +57,8 @@ macro_rules! choice_api {
 }
 choice_api!(Checkbox, mixed, list_row);
 choice_api!(Radio);
+interaction_api!(Checkbox, base::Checkbox);
+interaction_api!(Radio, base::Radio);
 
 impl Checkbox {
     /// Use a full-width hit target with a persistent selection in a list.
@@ -145,11 +150,14 @@ impl RenderOnce for Checkbox {
                 )
             });
         response
-            .bind(base::Checkbox::new(self.id))
+            .bind(Self::apply_interaction(
+                base::Checkbox::new(self.id),
+                self.interaction,
+                self.label.clone(),
+            ))
             .checked(self.checked)
             .indeterminate(self.mixed)
             .disabled(self.disabled)
-            .accessibility_label(self.label.clone())
             .flex()
             .when(base::LayoutDirection::global(cx).is_rtl(), |d| {
                 d.flex_row_reverse()
@@ -213,10 +221,13 @@ impl RenderOnce for Radio {
                 )
             });
         response
-            .bind(base::Radio::new(self.id))
+            .bind(Self::apply_interaction(
+                base::Radio::new(self.id),
+                self.interaction,
+                self.label.clone(),
+            ))
             .checked(self.checked)
             .disabled(self.disabled)
-            .accessibility_label(self.label.clone())
             .flex()
             .when(base::LayoutDirection::global(cx).is_rtl(), |d| {
                 d.flex_row_reverse()
@@ -242,6 +253,7 @@ impl RenderOnce for Radio {
 #[derive(IntoElement)]
 pub struct Slider {
     state: Entity<SliderState>,
+    accessibility_id: Option<SharedString>,
     axis: Axis,
     reverse: bool,
     tab_stop: bool,
@@ -256,6 +268,7 @@ impl Slider {
     pub fn new(state: &Entity<SliderState>) -> Self {
         Self {
             state: state.clone(),
+            accessibility_id: None,
             axis: Axis::Horizontal,
             reverse: false,
             tab_stop: true,
@@ -269,6 +282,10 @@ impl Slider {
     }
     pub fn horizontal(mut self) -> Self {
         self.axis = Axis::Horizontal;
+        self
+    }
+    pub fn accessibility_id(mut self, id: impl Into<SharedString>) -> Self {
+        self.accessibility_id = Some(id.into());
         self
     }
     /// Use the parent's available height, with the minimum at the bottom.
@@ -340,6 +357,7 @@ impl RenderOnce for Slider {
             .when(self.disabled, |d| d.opacity(design::opacity::DISABLED))
             .child(
                 kit_slider::Slider::new(&self.state)
+                    .when_some(self.accessibility_id, |d, id| d.accessibility_id(id))
                     .when(vertical, |s| s.vertical().h_full())
                     .when(self.reverse, |s| s.reverse())
                     .tab_stop(self.tab_stop)

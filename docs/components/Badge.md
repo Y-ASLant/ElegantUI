@@ -18,6 +18,8 @@ Traits · `Sizable`
 pub fn new() -> Self
 pub fn count(self, value: usize) -> Self
 pub fn dot(self) -> Self
+pub fn color(self, color: impl Into<Hsla>) -> Self
+pub fn icon(self, name: impl Into<SharedString>) -> Self
 pub fn max(self, max: usize) -> Self
 pub fn show_zero(self, visible: bool) -> Self
 pub fn child(self, child: impl IntoElement) -> Self

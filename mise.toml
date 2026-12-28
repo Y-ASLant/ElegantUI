@@ -52,6 +52,7 @@ description = "检查公开 API、弃用说明和禁用状态覆盖"
 run = [
   "python -B -X utf8 tools/test_api.py",
   "python -X utf8 tools/check_api.py",
+  "python -B -X utf8 tools/kit_parity.py --check",
 ]
 
 [tasks.perf]

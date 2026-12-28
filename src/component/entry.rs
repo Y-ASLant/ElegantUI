@@ -10,6 +10,8 @@ pub use gpui_kit::component::{input::TextareaState, searchable_list::SearchableV
 #[derive(IntoElement)]
 pub struct Textarea {
     state: Entity<TextareaState>,
+    input: kit_input::Textarea,
+    event: Option<Callback<InputEvent>>,
     label: Option<SharedString>,
     placeholder: SharedString,
     readonly: bool,
@@ -17,10 +19,13 @@ pub struct Textarea {
     pub(super) size: ControlSize,
     change: Option<Callback<SharedString>>,
 }
+editing_options!(Textarea, kit_input::Textarea);
 impl Textarea {
     pub fn new(state: &Entity<TextareaState>) -> Self {
         Self {
             state: state.clone(),
+            input: kit_input::Textarea::new(state),
+            event: None,
             label: None,
             placeholder: "".into(),
             readonly: false,
@@ -49,6 +54,15 @@ impl Textarea {
 impl RenderOnce for Textarea {
     fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
         field::watch_field(&self.state, self.change, w, cx);
+        if let Some(event) = self.event {
+            watch_event(
+                &self.state,
+                "input-events",
+                move |e, w, cx| event(e, w, cx),
+                w,
+                cx,
+            );
+        }
         let p = Palette::current(cx);
         let state = self.state.read(cx);
         let focused = !self.disabled && state.focus_handle(cx).is_focused(w);
@@ -84,7 +98,7 @@ impl RenderOnce for Textarea {
                         },
                     )
                     .child(
-                        kit_input::Textarea::new(&self.state)
+                        self.input
                             .appearance(false)
                             .bordered(false)
                             .disabled(self.disabled)
@@ -181,6 +195,9 @@ pub type ComboboxEvent = kit_combo::ComboboxEvent<SearchableVec<ComboItem>>;
 #[derive(IntoElement)]
 pub struct Combobox {
     state: Entity<ComboboxState>,
+    inner: kit_combo::Combobox<SearchableVec<ComboItem>>,
+    icon: Option<SharedString>,
+    clearable: bool,
     placeholder: SharedString,
     search: SharedString,
     empty: SharedString,
@@ -208,6 +225,9 @@ impl Combobox {
     pub fn new(state: &Entity<ComboboxState>) -> Self {
         Self {
             state: state.clone(),
+            inner: kit_combo::Combobox::new(state).highlight_matches(true),
+            icon: None,
+            clearable: false,
             placeholder: labels().select.into(),
             search: labels().search_options.into(),
             empty: labels().no_options.into(),
@@ -239,6 +259,34 @@ impl Combobox {
         self.menu_max_h = height;
         self
     }
+    pub fn menu_width(mut self, width: impl Into<Length>) -> Self {
+        self.inner = self.inner.menu_width(width);
+        self
+    }
+    pub fn highlight_matches(mut self, enabled: bool) -> Self {
+        self.inner = self.inner.highlight_matches(enabled);
+        self
+    }
+    pub fn check_icon(mut self, name: &str) -> Self {
+        self.inner = self.inner.check_icon(crate::theme::glyph(name));
+        self
+    }
+    pub fn icon(mut self, name: impl Into<SharedString>) -> Self {
+        self.icon = Some(name.into());
+        self
+    }
+    pub fn footer<E: IntoElement + 'static>(
+        mut self,
+        build: impl Fn(&mut Window, &mut App) -> E + 'static,
+    ) -> Self {
+        self.inner = self.inner.footer(build);
+        self
+    }
+    /// Show a clear action when a selection exists. Clearing emits an empty key slice.
+    pub fn clearable(mut self, enabled: bool) -> Self {
+        self.clearable = enabled;
+        self
+    }
     /// Receives committed item keys. In single-selection mode this slice has at most one value.
     pub fn on_change(
         mut self,
@@ -266,12 +314,12 @@ impl RenderOnce for Combobox {
         );
         let h = height(self.size);
         let state_id = self.state.entity_id();
+        let owner = self.state.downgrade();
         div().w_full().h(h).child(
-            kit_combo::Combobox::new(&self.state)
+            self.inner
                 .placeholder(self.placeholder)
                 .search_placeholder(self.search)
                 .disabled(self.disabled)
-                .highlight_matches(true)
                 .empty(move |_, cx| {
                     div()
                         .py_3()
@@ -339,7 +387,30 @@ impl RenderOnce for Combobox {
                                 .text_color(if selection.is_empty() { p.faint } else { p.ink })
                                 .child(title),
                         )
-                        .child(widgets::DisclosureArrow(trigger.is_open()))
+                        .when_else(
+                            self.clearable && !selection.is_empty(),
+                            |d| {
+                                let owner = owner.clone();
+                                d.child(
+                                    Button::new("clear-combobox")
+                                        .icon("DismissIcon")
+                                        .variant(Tone::Ghost)
+                                        .accessibility_label(labels().clear_selection)
+                                        .xsmall()
+                                        .disabled(trigger.is_disabled())
+                                        .on_click(move |_, _, cx| {
+                                            cx.stop_propagation();
+                                            let _ = owner.update(cx, |s, cx| s.clear_selection(cx));
+                                        }),
+                                )
+                            },
+                            |d| match &self.icon {
+                                Some(icon) => {
+                                    d.child(crate::icon(icon, p.muted).size(design::glyph::SMALL))
+                                }
+                                None => d.child(widgets::DisclosureArrow(trigger.is_open())),
+                            },
+                        )
                         .map(|face| {
                             field::interactive(
                                 state_id,

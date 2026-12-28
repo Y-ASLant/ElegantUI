@@ -122,6 +122,7 @@ pub(super) fn target(id: &str, area: Bounds<Pixels>) -> Point<Pixels> {
         "button" => (-25, 0),
         "otp_input" => (-24, -12),
         "vertical_slider" => (-56, -24),
+        "sync_switch" => (-16, 0),
         "progress_circle" => (34, 0),
         "segments" => (44, 0),
         "search_field" | "input_event" => (0, -14),

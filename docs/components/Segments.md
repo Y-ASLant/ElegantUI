@@ -8,7 +8,7 @@ Use stable keys. Give every icon-only Segment a localized accessibility_label. A
 
 在互斥选项之间切换，选中标记会跟随目标位置和宽度移动。
 
-[Gallery · segments](../../examples/gallery/samples.rs#L1775) · [API](../../API.md) · [Index](README.md)
+[Gallery · segments](../../examples/gallery/samples.rs#L1807) · [API](../../API.md) · [Index](README.md)
 
 Traits · `Sizable` · `Disableable` · `OnChange`
 

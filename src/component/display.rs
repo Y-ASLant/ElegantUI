@@ -2,6 +2,7 @@
 use super::*;
 use crate::design;
 use crate::i18n::labels;
+use crate::theme;
 use gpui_kit::component::{avatar, empty};
 
 #[derive(IntoElement)]

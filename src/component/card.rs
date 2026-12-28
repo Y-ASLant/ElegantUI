@@ -1,6 +1,7 @@
 use super::*;
 use crate::design;
 use crate::settings::body_indent;
+use crate::theme;
 
 #[derive(IntoElement)]
 pub struct SettingCard {

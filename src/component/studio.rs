@@ -3,6 +3,7 @@
 use super::*;
 use crate::design;
 use crate::i18n::labels;
+use crate::theme;
 pub use dock::{
     DockArea as DockState, DockAreaState, DockEvent, DockLayout, DockPlacement, PanelEvent,
 };

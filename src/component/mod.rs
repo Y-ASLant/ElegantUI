@@ -1,11 +1,126 @@
 //! Controls for any GPUI view. Stable IDs identify interactive elements. Values are
 //! owned by the caller and callbacks only request changes made by the user.
+//! The flat names use ElegantUI conventions. Submodules expose the original
+//! Kit types, e.g. [Button] and [button::Button] are two distinct builders.
 //! Use `cx.listener` in an ordinary Render implementation.
-use crate::{Palette, theme, widgets};
+use crate::{Palette, widgets};
 use gpui_kit::{prelude::FluentBuilder as _, *};
 use std::rc::Rc;
 
+#[derive(Default)]
+struct Interaction {
+    focus: Option<FocusHandle>,
+    tab_stop: Option<bool>,
+    tab_index: Option<isize>,
+    accessible: Option<SharedString>,
+    accessibility_id: Option<SharedString>,
+    tooltip: Option<SharedString>,
+    delay: Option<std::time::Duration>,
+}
+
+// Tab policy belongs to the actual control. A wrapper div would introduce a
+// second tab stop and break the radio group's arrow-key traversal.
+macro_rules! interaction_api {
+    ($control:ident, $base:ty) => {
+        impl $control {
+            pub fn track_focus(mut self, handle: &FocusHandle) -> Self {
+                self.interaction.focus = Some(handle.clone());
+                self
+            }
+            pub fn tab_index(mut self, index: isize) -> Self {
+                self.interaction.tab_index = Some(index);
+                self
+            }
+            pub fn tab_stop(mut self, enabled: bool) -> Self {
+                self.interaction.tab_stop = Some(enabled);
+                self
+            }
+            pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
+                self.interaction.accessible = Some(label.into());
+                self
+            }
+            pub fn accessibility_id(mut self, id: impl Into<SharedString>) -> Self {
+                self.interaction.accessibility_id = Some(id.into());
+                self
+            }
+            pub fn tooltip(mut self, tip: impl Into<SharedString>) -> Self {
+                self.interaction.tooltip = Some(tip.into());
+                self
+            }
+            pub fn tooltip_show_delay(mut self, delay: std::time::Duration) -> Self {
+                self.interaction.delay = Some(delay);
+                self
+            }
+            fn apply_interaction(
+                control: $base,
+                opts: Interaction,
+                fallback: SharedString,
+            ) -> $base {
+                let name = opts
+                    .accessible
+                    .filter(|s| !s.trim().is_empty())
+                    .unwrap_or_else(|| {
+                        if fallback.is_empty() {
+                            opts.tooltip.clone().unwrap_or_default()
+                        } else {
+                            fallback
+                        }
+                    });
+                control
+                    .accessibility_label(name)
+                    .when_some(opts.accessibility_id, |c, id| c.accessibility_id(id))
+                    .when_some(opts.focus, |c, handle| c.track_focus(&handle))
+                    .when_some(opts.tab_stop, |c, stop| c.tab_stop(stop))
+                    .when_some(opts.tab_index, |c, index| c.tab_index(index))
+                    .when_some(opts.tooltip, |c, tip| {
+                        c.tooltip(move |w, cx| widgets::tooltip(tip.clone(), w, cx))
+                    })
+                    .when_some(opts.delay, |c, delay| c.tooltip_show_delay(delay))
+            }
+        }
+    };
+}
 pub(crate) mod action;
+// The editing surface owns selection, IME, clipboard and tab traversal.
+// Forward configuration to that same surface, never to its decorative frame.
+macro_rules! editing_options {
+    ($control:ident, $native:ty) => {
+        impl $control {
+            /// Configure the underlying Kit editor without replacing its retained state.
+            pub fn configure_input(mut self, configure: impl FnOnce($native) -> $native) -> Self {
+                self.input = configure(self.input);
+                self
+            }
+            pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self {
+                self.configure_input(|input| input.accessibility_id(id))
+            }
+            pub fn tab_index(self, index: isize) -> Self {
+                self.configure_input(|input| input.tab_index(index))
+            }
+            /// Return true to consume the payload before Kit inserts clipboard text.
+            pub fn on_paste(
+                self,
+                handler: impl Fn(&ClipboardItem, &mut Window, &mut App) -> bool + 'static,
+            ) -> Self {
+                self.configure_input(|input| input.on_paste(handler))
+            }
+            pub fn context_menu(
+                self,
+                build: impl Fn(NativeMenu, &mut Window, &mut App) -> NativeMenu + 'static,
+            ) -> Self {
+                self.configure_input(|input| input.context_menu(build))
+            }
+            /// Observe Change, PressEnter, Focus and Blur without owning a subscription.
+            pub fn on_event(
+                mut self,
+                f: impl Fn(&InputEvent, &mut Window, &mut App) + 'static,
+            ) -> Self {
+                self.event = Some(Rc::new(f));
+                self
+            }
+        }
+    };
+}
 mod advanced_fields;
 mod editable;
 mod hierarchy;
@@ -19,10 +134,8 @@ pub use journey::{FileDropZone, Timeline, TimelineItem, Tour, TourStep};
 mod card;
 mod catalog;
 mod change;
-mod chart;
 mod choice;
 mod collection;
-mod command;
 mod commands;
 mod conversation;
 mod disclosure;
@@ -31,13 +144,19 @@ mod documents;
 mod entry;
 mod feedback;
 pub(crate) mod field;
-mod form;
+#[path = "chart.rs"]
+mod fluent_chart;
+#[path = "command.rs"]
+mod fluent_command;
+#[path = "form.rs"]
+mod fluent_form;
+#[path = "popover.rs"]
+mod fluent_popover;
 mod layers;
 mod navigation;
 mod notice;
 mod options;
 mod picker;
-mod popover;
 mod search;
 mod segments;
 mod studio;
@@ -56,8 +175,8 @@ pub use crate::{
     patterns::SectionRail,
     table::{CellValue, Column, MetricTable, Row, Sort},
 };
-pub use gpui_kit::component::input::{InputEvent, InputState};
-pub use gpui_kit::component::{Disableable, Sizable, Size as ControlSize};
+pub use gpui_kit::component::input::{InputContentType, InputEvent, InputState};
+pub use gpui_kit::component::{Disableable, Side, Sizable, Size as ControlSize};
 
 pub use catalog::*;
 pub use change::OnChange;
@@ -72,13 +191,11 @@ pub use studio::{
 
 pub use action::{Button, PreviewState, Switch};
 pub use card::SettingCard;
-pub use chart::{Candle, Chart, ChartKind, SankeyLink};
 pub use choice::Select;
 pub use collection::{
     List, ListEvent, ListItem, ListModel, ListState, Tree, TreeEntry, TreeEvent, TreeItem,
     TreeState, VirtualList, VirtualListScrollHandle,
 };
-pub use command::{Command, CommandItem, CommandState};
 pub use commands::{
     DropdownButton, HourCycle, TimeField, TimeFieldEvent, TimeFieldState, TimePrecision,
     TimeSegment,
@@ -94,15 +211,18 @@ pub use entry::{
 };
 pub use feedback::{Keycaps, Spinner, Status, StatusPill};
 pub use field::TextField;
-pub use form::{Form, FormField, Label};
+pub use fluent_chart::{Candle, Chart, ChartKind, SankeyLink};
+pub use fluent_command::{Command, CommandItem, CommandState};
+pub use fluent_form::{Form, FormField, Label};
+pub use fluent_popover::{Popover, PopoverState};
 pub(crate) use layers::install;
 pub use layers::{Dialog, Menu, Toast, dismiss_dialog, dismiss_menu, dismiss_toast};
 pub use notice::{Alert, Badge, Progress, Tag};
 pub use options::{Checkbox, Radio, RadioGroup, Slider, SliderEvent, SliderState, SliderValue};
 pub use picker::{
     ColorPicker, ColorPickerEvent, ColorPickerState, DatePicker, DatePickerEvent, DatePickerState,
+    DateRangePreset, DateRangePresetValue,
 };
-pub use popover::{Popover, PopoverState};
 pub use search::SearchField;
 pub use segments::{Segment, Segments};
 pub use toggle::{Toggle, ToggleGroup};
@@ -281,5 +401,5 @@ fn watch_event<T: EventEmitter<E> + 'static, E: 'static>(
 
 fn reveal(id: ElementId, view: Stateful<Div>, w: &mut Window, cx: &mut App) -> AnyElement {
     let t = crate::motion::entrance(id, crate::design::timing::CONTROL, w, cx);
-    view.opacity(theme::ease_out(t)).into_any_element()
+    view.opacity(crate::theme::ease_out(t)).into_any_element()
 }

@@ -28,6 +28,7 @@ impl Inspector {
                 }))
                 .into_any_element(),
             Switch => c::Switch::new(id)
+                .show_label(s.show_label)
                 .label(label)
                 .checked(s.checked)
                 .with_size(size)
@@ -66,6 +67,7 @@ impl Inspector {
                 .with_size(size)
                 .into_any_element(),
             Tag => c::Tag::new(id)
+                .when(s.outline, |t| t.outline())
                 .label(label)
                 .variant(status)
                 .with_size(size)
@@ -78,6 +80,7 @@ impl Inspector {
                 .with_size(size)
                 .into_any_element(),
             Alert => c::Alert::new(id, label)
+                .banner(s.banner)
                 .variant(status)
                 .with_size(size)
                 .into_any_element(),
@@ -87,6 +90,7 @@ impl Inspector {
                 .disabled(s.disabled)
                 .into_any_element(),
             Label => c::Label::new(label)
+                .masked(s.masked)
                 .with_size(size)
                 .disabled(s.disabled)
                 .into_any_element(),
@@ -123,12 +127,14 @@ impl Inspector {
                 .with_size(size)
                 .into_any_element(),
             Input => c::TextField::new(&self.input)
+                .invalid(s.invalid)
                 .readonly(s.readonly)
                 .placeholder(label)
                 .with_size(size)
                 .disabled(s.disabled)
                 .into_any_element(),
             Search => c::SearchField::new(&self.input)
+                .readonly(s.readonly)
                 .placeholder(label)
                 .with_size(size)
                 .disabled(s.disabled)

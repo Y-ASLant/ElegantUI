@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::design;
+use crate::theme;
 
 /// A segment of a breadcrumb path. Keys are independent of translated labels.
 pub struct BreadcrumbItem {
@@ -350,6 +351,14 @@ impl Clipboard {
     }
     pub fn tooltip(mut self, text: impl Into<SharedString>) -> Self {
         self.inner = self.inner.tooltip(text);
+        self
+    }
+    pub fn accessibility_id(mut self, id: impl Into<SharedString>) -> Self {
+        self.inner = self.inner.accessibility_id(id);
+        self
+    }
+    pub fn tooltip_show_delay(mut self, delay: std::time::Duration) -> Self {
+        self.inner = self.inner.tooltip_show_delay(delay);
         self
     }
     pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {

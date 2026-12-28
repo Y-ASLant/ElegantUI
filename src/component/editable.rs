@@ -1,6 +1,7 @@
 //! Virtual editable table. A rectangular paste is validated in full before commit.
 use super::*;
 use crate::design;
+use crate::theme;
 use std::sync::Arc;
 
 #[derive(Clone, Debug, PartialEq, Eq)]

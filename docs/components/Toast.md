@@ -8,7 +8,7 @@ Show through the root overlay. An action can dismiss or update the notice.
 
 点击触发不同类型的通知。悬停可暂停自动关闭。
 
-[Gallery · toast](../../examples/gallery/samples.rs#L1927) · [API](../../API.md) · [Index](README.md)
+[Gallery · toast](../../examples/gallery/samples.rs#L1959) · [API](../../API.md) · [Index](README.md)
 
 ## 构造与属性 · Construction and properties
 

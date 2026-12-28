@@ -132,28 +132,51 @@ def check_disabled(doc):
     print(f"Verified disabled states for {len(found)} public types")
 
 
-def rustdoc(root, profile, output):
+def rustdoc(root, profile, output, package="elegant-ui", *, compare_kit=False):
     env = os.environ.copy()
-    # Limit unstable JSON output to this crate and this subprocess.
-    env["RUSTC_BOOTSTRAP"] = "elegant_ui"
+    # Both passes of a Kit comparison must use the same compilation environment.
+    # Enable JSON only for the crates being documented and this subprocess.
+    crate = package.replace("-", "_")
+    env["RUSTC_BOOTSTRAP"] = "gpui_component,elegant_ui" if compare_kit else crate
     cargo = "cargo"
     if shutil.which("rustup"):
         def tool(name):
             return subprocess.check_output(["rustup", "which", name], cwd=ROOT, text=True).strip()
         cargo, env["RUSTC"], env["RUSTDOC"] = map(tool, ("cargo", "rustc", "rustdoc"))
-    subprocess.run([cargo, "rustdoc", "--locked", "--lib", "--target-dir", BUILD,
+    subprocess.run([cargo, "rustdoc", "--locked", "--lib", "-p", package, "--target-dir", BUILD,
                     *PROFILES[profile], "--", "-Z", "unstable-options", "--output-format", "json"],
                    cwd=root, env=env, check=True)
     # The two source trees share dependencies, never their rustdoc output.
-    (BUILD / "doc/elegant_ui.json").replace(output)
+    (BUILD / "doc" / f"{crate}.json").replace(output)
 
 
 def signatures(doc):
     """Resolve build-local rustdoc IDs before comparing callable and callback types."""
     index, paths = doc["index"], doc["paths"]
+    # A public type may live in a private module. Compare its actual public
+    # spelling, so renaming that module neither hides nor fabricates a change.
+    exports = {}
+    for module in index.values():
+        if module["crate_id"] or "module" not in module["inner"]:
+            continue
+        prefix = paths.get(str(module["id"]), {}).get("path")
+        if not prefix or module["visibility"] != "public":
+            continue
+        for child in module["inner"]["module"]["items"]:
+            item = index[str(child)]
+            use = item["inner"].get("use")
+            if not use or use["is_glob"] or item["visibility"] != "public":
+                continue
+            key = str(use["id"])
+            target = paths.get(key, {})
+            if target.get("crate_id") == 0 and target["path"][:len(prefix)] == prefix:
+                name = prefix + [use["name"]]
+                if len(name) < len(target["path"]):
+                    exports[key] = min(exports.get(key, name), name)
 
     def path(item_id):
-        return "::".join(paths.get(str(item_id), {}).get("path", []))
+        key = str(item_id)
+        return "::".join(exports.get(key, paths.get(key, {}).get("path", [])))
 
     def normalize(value):
         if isinstance(value, list):

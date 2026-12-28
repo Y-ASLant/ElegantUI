@@ -1,6 +1,7 @@
 //! Keyed segmented controls. The measurement cache belongs to this element only.
 use super::*;
 use crate::design;
+use crate::theme;
 use gpui_kit::base::ElementExt;
 use std::{
     cell::Cell,

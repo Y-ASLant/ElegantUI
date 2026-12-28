@@ -3,7 +3,7 @@ use super::*;
 use crate::design;
 use crate::i18n::labels;
 pub use color_picker::{ColorPickerEvent, ColorPickerState};
-pub use date_picker::{DatePickerEvent, DatePickerState};
+pub use date_picker::{DatePickerEvent, DatePickerState, DateRangePreset, DateRangePresetValue};
 use gpui_kit::component::{Colorize as _, color_picker, date_picker};
 
 mod palette;
@@ -39,6 +39,18 @@ impl DatePicker {
 
     pub fn number_of_months(mut self, count: usize) -> Self {
         self.picker = self.picker.number_of_months(count.max(1));
+        self
+    }
+    pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.picker = self.picker.accessibility_label(label);
+        self
+    }
+    pub fn accessibility_id(mut self, id: impl Into<SharedString>) -> Self {
+        self.picker = self.picker.accessibility_id(id);
+        self
+    }
+    pub fn presets(mut self, presets: impl IntoIterator<Item = DateRangePreset>) -> Self {
+        self.picker = self.picker.presets(presets.into_iter().collect());
         self
     }
 
@@ -115,6 +127,9 @@ pub struct ColorPicker {
     change: Option<Callback<ColorPickerEvent>>,
     featured: Option<Vec<Hsla>>,
     label: SharedString,
+    placeholder: Option<SharedString>,
+    accessibility_id: Option<SharedString>,
+    anchor: Anchor,
     pub(super) size: ControlSize,
     pub(super) disabled: bool,
 }
@@ -125,6 +140,9 @@ impl ColorPicker {
             change: None,
             featured: None,
             label: labels().choose_color.into(),
+            placeholder: None,
+            accessibility_id: None,
+            anchor: Anchor::TopLeft,
             size: ControlSize::Medium,
             disabled: false,
         }
@@ -135,6 +153,18 @@ impl ColorPicker {
     }
     pub fn label(mut self, label: impl Into<SharedString>) -> Self {
         self.label = label.into();
+        self
+    }
+    pub fn placeholder(mut self, text: impl Into<SharedString>) -> Self {
+        self.placeholder = Some(text.into());
+        self
+    }
+    pub fn accessibility_id(mut self, id: impl Into<SharedString>) -> Self {
+        self.accessibility_id = Some(id.into());
+        self
+    }
+    pub fn anchor(mut self, anchor: Anchor) -> Self {
+        self.anchor = anchor;
         self
     }
     /// Subscribe to user edits. Re-rendering replaces the callback without
@@ -164,7 +194,10 @@ impl RenderOnce for ColorPicker {
         let color = state.value();
         let open = state.is_open() && !self.disabled;
         let focus = state.focus_handle(cx);
-        let title = color.map_or_else(|| self.label.clone(), |c| c.to_hex().into());
+        let title = color.map_or_else(
+            || self.placeholder.unwrap_or_else(|| self.label.clone()),
+            |c| c.to_hex().into(),
+        );
         let swatch = h - px(6.);
         let trigger = div()
             .id((ElementId::View(self.state.entity_id()), "color-trigger"))
@@ -215,17 +248,18 @@ impl RenderOnce for ColorPicker {
             .track_focus(&focus)
             .focus_visible(move |s| s.shadow(widgets::keyboard_outline(p)))
             .accessibility_label(self.label)
+            .when_some(self.accessibility_id, |d, id| d.accessibility_id(id))
             .on_open_change(set_open.clone())
             .child(
                 base::Popover::new((id.clone(), "color-popup"))
-                    .anchor(Anchor::TopLeft)
+                    .anchor(self.anchor)
                     .offset(design::space::COMPACT)
                     .open(open)
                     .on_open_change(move |open, w, cx| set_open(*open, w, cx))
                     .trigger_with(move |_, _, _| trigger.into_any_element())
                     .content(move |_, w, cx| {
                         let panel = palette::panel(&self.state, self.featured, w, cx);
-                        let frame = popover::surface(px(288.), p, w).child(panel);
+                        let frame = fluent_popover::surface(px(288.), p, w).child(panel);
                         reveal((id, "color-panel").into(), frame, w, cx)
                     }),
             )

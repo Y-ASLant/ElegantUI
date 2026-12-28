@@ -2,6 +2,7 @@
 use super::*;
 use crate::design;
 use crate::i18n::labels;
+use crate::theme;
 pub use base::{TreeEntry, TreeEvent, TreeItem, TreeState, VirtualListScrollHandle};
 use gpui_kit::component::{IndexPath, Selectable, list as kit_list};
 pub use kit_list::ListEvent;

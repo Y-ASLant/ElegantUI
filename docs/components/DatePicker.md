@@ -18,6 +18,9 @@ Traits · `Sizable` · `Disableable` · `OnChange`
 pub fn new(state: &Entity<DatePickerState>) -> Self
 pub fn placeholder(self, label: impl Into<SharedString>) -> Self
 pub fn number_of_months(self, count: usize) -> Self
+pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self
+pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+pub fn presets(self, presets: impl IntoIterator<Item = DateRangePreset>) -> Self
 pub fn clearable(self, enabled: bool) -> Self
 ```
 

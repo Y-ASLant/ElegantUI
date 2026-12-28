@@ -11,6 +11,23 @@ pub(super) fn recipe(
     let selection = r#".selected(self.keys.clone()).on_change(cx.listener(|view,keys:&[SharedString],_,cx|{view.keys=keys.to_vec();cx.notify();}))"#;
     let items = r#".items([ChoiceNode::new("docs","文档"),ChoiceNode::new("icons","图标"),ChoiceNode::new("other","其他")])"#;
     let (fields,initial,widget)=match id {
+        "interval_input"=>("interval:Entity<InputState>",r#"interval:_cx.new(|cx|InputState::new(w,cx).default_value("15"))"#,
+            r#"TextField::new(&self.interval).label("刷新间隔").accessibility_id("refresh-minutes")
+                .prefix("每").suffix("分钟").placeholder("1–60")
+                .invalid(!self.interval.read(cx).value().is_empty() && !matches!(self.interval.read(cx).value().parse::<u16>(),Ok(1..=60)))
+                .on_change(cx.listener(|_,_,_,cx|cx.notify()))"#.into()),
+        "format_select"=>("format:SharedString",r#"format:"png".into()"#,
+            r#"Select::new("format-choice").label("导出格式").selected(self.format.clone())
+                .item("png","PNG 位图").item_disabled("pdf","PDF（不可用）",true)
+                .item("svg","SVG 矢量图").item("webp","WebP 位图").menu_width(px(208.)).menu_max_h(px(128.))
+                .on_change(cx.listener(|s,key:&SharedString,_,cx|{s.format=key.clone();cx.notify();}))"#.into()),
+        "review_popover"=>("open:bool","open:false",
+            r#"Popover::new("review").label("查看导出说明").icon("InfoIcon").offset(design::space::RELATED)
+                .open(self.open).overlay_closable(false).child("导出会保留原图。按 Esc 关闭说明。")
+                .on_change(cx.listener(|s,v:&bool,_,cx|{s.open=*v;cx.notify();}))"#.into()),
+        "sync_switch"=>("sync:bool","sync:false",
+            r#"Switch::new("sync").label("自动同步").label_side(Side::Right).tooltip("自动同步")
+                .color(p.success).checked(self.sync).on_change(cx.listener(|s,v:&bool,_,cx|{s.sync=*v;cx.notify();}))"#.into()),
         "button_group"=>("selected:usize","selected:0",
             r#"ButtonGroup::new("align").outline()
                 .children(["左对齐","居中","右对齐"].into_iter().enumerate().map(|(i,text)| GroupButton::new(i).label(text).selected(i==self.selected)))
@@ -56,6 +73,7 @@ pub(super) fn recipe(
     };
     let widget = format!("{widget}.with_size(ControlSize::{size:?}).disabled({disabled})");
     let widget = match id {
+        "interval_input" => format!("div().w_full().max_w(px(220.)).child({widget})"),
         "vertical_slider" => format!(
             r#"div().flex().items_center().gap_3().h(px(108.)).child({widget}).child(format!("剩余 {{:.0}}%",100.-self.usage.read(cx).value().end()))"#
         ),

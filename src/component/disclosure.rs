@@ -2,6 +2,7 @@
 use super::*;
 use crate::design;
 use crate::i18n::labels;
+use crate::theme;
 
 /// Both disclosures use the same quarter-turn and settle on a native glyph.
 pub(super) fn chevron(
@@ -39,6 +40,7 @@ impl RenderOnce for RowChevron {
 }
 
 pub struct AccordionItem {
+    glyph: Option<SharedString>,
     key: SharedString,
     label: SharedString,
     body: AnyElement,
@@ -52,10 +54,15 @@ impl AccordionItem {
     ) -> Self {
         Self {
             key: key.into(),
+            glyph: None,
             label: label.into(),
             body: body.into_any_element(),
             disabled: false,
         }
+    }
+    pub fn icon(mut self, name: impl Into<SharedString>) -> Self {
+        self.glyph = Some(name.into());
+        self
     }
     pub fn disabled(self, value: bool) -> Self {
         Disableable::disabled(self, value)
@@ -65,6 +72,7 @@ impl AccordionItem {
 /// Stable keys survive changes in order or translation. One panel may be open by default.
 #[derive(IntoElement)]
 pub struct Accordion {
+    bordered: bool,
     id: ElementId,
     items: Vec<AccordionItem>,
     expanded: Vec<SharedString>,
@@ -78,6 +86,7 @@ impl Accordion {
         Self {
             id: id.into(),
             items: vec![],
+            bordered: true,
             expanded: vec![],
             multiple: false,
             change: None,
@@ -92,6 +101,10 @@ impl Accordion {
     }
     pub fn item(mut self, item: AccordionItem) -> Self {
         self.items.push(item);
+        self
+    }
+    pub fn bordered(mut self, bordered: bool) -> Self {
+        self.bordered = bordered;
         self
     }
     pub fn multiple(mut self, multiple: bool) -> Self {
@@ -131,7 +144,7 @@ impl RenderOnce for Accordion {
             .flex()
             .flex_col()
             .rounded(radius)
-            .border(design::border_width())
+            .when(self.bordered, |d| d.border(design::border_width()))
             .border_color(p.stroke)
             .bg(p.layer)
             .overflow_hidden();
@@ -181,6 +194,9 @@ impl RenderOnce for Accordion {
                             .focus_visible(move |s| s.bg(p.hover_strong).border_color(p.ink))
                     },
                 )
+                .when_some(item.glyph, |d, name| {
+                    d.child(crate::icon(&name, p.muted).size(design::glyph::DEFAULT))
+                })
                 .child(div().flex_1().min_w_0().truncate().child(item.label))
                 .child(chevron(id.clone(), active, p, w, cx))
                 .on_change(move |open, _, w, cx| {

@@ -2,6 +2,7 @@
 use super::*;
 use crate::design;
 use crate::i18n::labels;
+use crate::theme;
 use crate::widgets::control_edge_for;
 use std::time::Instant;
 
@@ -65,6 +66,13 @@ impl Response {
         }
     }
     pub(super) fn bind<B: StatefulInteractiveElement>(self, button: B) -> B {
+        self.bind_hover(button, None)
+    }
+    fn bind_hover<B: StatefulInteractiveElement>(
+        self,
+        button: B,
+        hover: Option<Callback<bool>>,
+    ) -> B {
         let Some(pointer) = self.pointer else {
             return button;
         };
@@ -72,14 +80,17 @@ impl Response {
         let up = pointer.clone();
         let cancel = pointer.clone();
         button
-            .on_hover(move |over, _, cx| {
+            .on_hover(move |over, w, cx| {
                 pointer.update(cx, |state, cx| {
                     state.over = *over;
                     if !over {
                         state.pressed = false;
                     }
                     cx.notify();
-                })
+                });
+                if let Some(f) = &hover {
+                    f(over, w, cx);
+                }
             })
             .on_mouse_up_out(MouseButton::Left, move |_, _, cx| {
                 if cancel.read(cx).pressed {
@@ -154,13 +165,33 @@ pub struct Button {
     text: SharedString,
     glyph: Option<SharedString>,
     glyph_size: Option<Pixels>,
-    accessible: Option<SharedString>,
-    tooltip: Option<SharedString>,
+    interaction: Interaction,
+    on_hover: Option<Callback<bool>>,
+    toggled: Option<bool>,
+    pressed_style: Option<Box<StyleRefinement>>,
+    highlighted: bool,
+    outline: bool,
+    compact: bool,
+    caret: bool,
+    role: Option<Role>,
+    loading_icon: Option<SharedString>,
+    expanded: Option<bool>,
+    selected: Option<bool>,
     tone: Tone,
     pub(super) size: ControlSize,
     pub(super) disabled: bool,
     loading: bool,
     on_click: Option<Callback<ClickEvent>>,
+}
+interaction_api!(Button, base::Button);
+impl Selectable for Button {
+    fn selected(mut self, selected: bool) -> Self {
+        self.highlighted = selected;
+        self
+    }
+    fn is_selected(&self) -> bool {
+        self.highlighted
+    }
 }
 impl Button {
     pub fn new(id: impl Into<ElementId>) -> Self {
@@ -172,8 +203,18 @@ impl Button {
             accent: None,
             glyph: None,
             glyph_size: None,
-            accessible: None,
-            tooltip: None,
+            interaction: Interaction::default(),
+            on_hover: None,
+            toggled: None,
+            pressed_style: None,
+            highlighted: false,
+            outline: false,
+            compact: false,
+            caret: false,
+            role: None,
+            loading_icon: None,
+            expanded: None,
+            selected: None,
             tone: Tone::Plain,
             size: ControlSize::Medium,
             disabled: false,
@@ -193,12 +234,55 @@ impl Button {
         self.glyph_size = Some(size);
         self
     }
-    pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
-        self.accessible = Some(label.into());
+    pub fn on_hover(mut self, f: impl Fn(&bool, &mut Window, &mut App) + 'static) -> Self {
+        self.on_hover = Some(Rc::new(f));
         self
     }
-    pub fn tooltip(mut self, tip: impl Into<SharedString>) -> Self {
-        self.tooltip = Some(tip.into());
+    pub fn outline(mut self) -> Self {
+        self.outline = true;
+        self
+    }
+    pub fn active(mut self, style: impl FnOnce(StyleRefinement) -> StyleRefinement) -> Self {
+        self.pressed_style = Some(Box::new(style(StyleRefinement::default())));
+        self
+    }
+    pub fn rounded(self, radius: impl Into<button::ButtonRounded>) -> Self {
+        use button::ButtonRounded;
+        self.corner_radius(match radius.into() {
+            ButtonRounded::None => px(0.),
+            ButtonRounded::Small => design::radius::inset(),
+            ButtonRounded::Medium => design::radius::control(),
+            ButtonRounded::Large => design::radius::group(),
+            ButtonRounded::Size(value) => value,
+        })
+    }
+    /// Announce the pressed state. Use Selectable::selected to style it separately.
+    pub fn toggled(mut self, value: bool) -> Self {
+        self.toggled = Some(value);
+        self
+    }
+    pub fn compact(mut self) -> Self {
+        self.compact = true;
+        self
+    }
+    pub fn role(mut self, role: Role) -> Self {
+        self.role = Some(role);
+        self
+    }
+    pub fn dropdown_caret(mut self, show: bool) -> Self {
+        self.caret = show;
+        self
+    }
+    pub fn loading_icon(mut self, name: impl Into<SharedString>) -> Self {
+        self.loading_icon = Some(name.into());
+        self
+    }
+    pub fn aria_expanded(mut self, value: bool) -> Self {
+        self.expanded = Some(value);
+        self
+    }
+    pub fn aria_selected(mut self, value: bool) -> Self {
+        self.selected = Some(value);
         self
     }
     pub fn preview_state(mut self, value: PreviewState) -> Self {
@@ -251,8 +335,19 @@ impl Button {
     }
 
     pub(super) fn render_button(self, w: &mut Window, cx: &mut App) -> base::Button {
+        // Stopping the down event to isolate the button from a clickable
+        // ancestor also skips GPUI's automatic pointer focus.
+        let focus =
+            self.interaction.focus.clone().filter(|_| {
+                !self.disabled && !self.loading && self.preview != PreviewState::Disabled
+            });
         self.trigger(w, cx)
-            .on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .on_mouse_down(MouseButton::Left, move |_, w, cx| {
+                if let Some(handle) = &focus {
+                    handle.focus(w, cx);
+                }
+                cx.stop_propagation();
+            })
     }
 
     fn face(self, mut p: Palette, response: Option<Response>) -> base::Button {
@@ -264,8 +359,18 @@ impl Button {
             text,
             glyph,
             glyph_size,
-            accessible,
-            tooltip,
+            interaction,
+            on_hover,
+            toggled,
+            pressed_style,
+            highlighted,
+            outline,
+            compact,
+            caret,
+            role,
+            loading_icon,
+            expanded,
+            selected,
             tone,
             size,
             disabled,
@@ -278,7 +383,7 @@ impl Button {
             p.on_accent = theme::accent_ink(color, p.dark);
         }
         let height = height(size);
-        let small = height <= px(24.);
+        let small = height <= px(24.) || compact;
         let glyph_size = glyph_size.unwrap_or_else(|| crate::design::glyph::button(height));
         let clear = p.background.opacity(0.);
         let (bg, fg, border) = match tone {
@@ -287,13 +392,48 @@ impl Button {
             Tone::Danger => (p.danger, p.on_danger, clear),
             Tone::Ghost => (clear, p.ink, clear),
         };
-        let icon_only = text.is_empty() && (glyph.is_some() || loading);
+        let (bg, fg, border) = if outline {
+            let edge = match tone {
+                Tone::Accent => p.accent,
+                Tone::Danger => p.danger,
+                _ => p.stroke_strong,
+            };
+            (clear, p.ink, edge)
+        } else {
+            (bg, fg, border)
+        };
+        let bg = if highlighted {
+            bg.blend(p.accent.opacity(design::opacity::SELECTED))
+        } else {
+            bg
+        };
+        let icon_only = !caret && text.is_empty() && (glyph.is_some() || loading);
         let travel = response.as_ref().map_or(0., |r| r.press);
         #[cfg(feature = "ui-tests")]
         let selector = format!("button-{id}");
         #[cfg(feature = "ui-tests")]
         let label_selector = format!("button-label-{id}");
-        let button = base::Button::new(id);
+        let name = if !text.is_empty() {
+            text.clone()
+        } else if let Some(tip) = interaction
+            .tooltip
+            .as_ref()
+            .filter(|tip| !tip.trim().is_empty())
+        {
+            tip.clone()
+        } else if loading {
+            labels().loading.into()
+        } else {
+            crate::i18n::icon_label(glyph.as_deref())
+        };
+        let button = Self::apply_interaction(base::Button::new(id), interaction, name)
+            .when_some(role, |b, role| b.role(role))
+            .selected(highlighted)
+            .when_some(toggled, |b, on| {
+                b.aria_toggled(if on { Toggled::True } else { Toggled::False })
+            })
+            .when_some(expanded, |b, on| b.aria_expanded(on))
+            .when_some(selected, |b, on| b.aria_selected(on));
         #[cfg(feature = "ui-tests")]
         let button = button.debug_selector(|| selector);
         let radius = radius.unwrap_or_else(crate::design::radius::control);
@@ -331,6 +471,7 @@ impl Button {
                     return button;
                 }
                 let (over, down) = match tone {
+                    _ if outline => (p.hover, p.press),
                     Tone::Plain => (p.control_hover, p.press),
                     Tone::Ghost => (p.hover, p.press),
                     Tone::Accent | Tone::Danger => theme::action_fills(bg, fg),
@@ -350,7 +491,7 @@ impl Button {
                         over
                     };
                     response
-                        .bind(button)
+                        .bind_hover(button, on_hover)
                         .bg(theme::mix(theme::mix(bg, over, hover), down, press))
                         .text_color(theme::mix(fg, down_ink, press))
                         .when(tone == Tone::Plain, |b| {
@@ -368,26 +509,13 @@ impl Button {
                         .active(move |s| s.bg(down).text_color(down_ink))
                 }
             })
-            .when(tone == Tone::Plain, |b| {
+            .when_some(
+                pressed_style.filter(|_| !disabled && !loading),
+                |b, style| b.active(move |_| *style),
+            )
+            .when(tone == Tone::Plain && !outline, |b| {
                 b.child(control_edge_for(&p, radius, border_width))
             })
-            .accessibility_label(
-                accessible
-                    .filter(|label| !label.trim().is_empty())
-                    .unwrap_or_else(|| {
-                        if !text.is_empty() {
-                            text.clone()
-                        } else if let Some(label) =
-                            tooltip.as_ref().filter(|tip| !tip.trim().is_empty())
-                        {
-                            label.clone()
-                        } else if loading {
-                            labels().loading.into()
-                        } else {
-                            crate::i18n::icon_label(glyph.as_deref())
-                        }
-                    }),
-            )
             .when(loading, |b| {
                 // The About action replaces the refresh glyph in place. Keep the
                 // original icon slot so the label and button edges stay put.
@@ -404,11 +532,13 @@ impl Button {
                         .flex()
                         .items_center()
                         .justify_center()
-                        .child(
-                            Spinner::new("loading")
+                        .child(match loading_icon {
+                            Some(name) => crate::icon(&name, color).size(slot).into_any_element(),
+                            None => Spinner::new("loading")
                                 .color(color)
-                                .with_size(slot.min(crate::design::glyph::INLINE)),
-                        ),
+                                .with_size(slot.min(crate::design::glyph::INLINE))
+                                .into_any_element(),
+                        }),
                 )
             })
             .when_some(glyph.filter(|_| !loading), |b, name| {
@@ -424,14 +554,14 @@ impl Button {
                 #[cfg(feature = "ui-tests")]
                 let label = label.debug_selector(|| label_selector);
                 b.child(label.child(text))
+            })
+            .when(caret, |b| {
+                b.child(crate::icon("ChevronDown", fg).size(design::glyph::SMALL))
             });
         button
             .disabled(disabled || loading)
             .focus_visible(move |s| s.shadow(widgets::keyboard_outline(p)))
             .when(disabled, |b| b.opacity(crate::design::opacity::DISABLED))
-            .when_some(tooltip, |b, tip| {
-                b.tooltip(move |w, cx| widgets::tooltip(tip.clone(), w, cx))
-            })
             .when_some(on_click, |b, click| {
                 b.on_click(move |ev, w, cx| click(ev, w, cx))
             })
@@ -445,6 +575,9 @@ impl RenderOnce for Button {
 
 #[derive(IntoElement)]
 pub struct Switch {
+    interaction: Interaction,
+    color: Option<Hsla>,
+    label_side: Option<gpui_kit::component::Side>,
     id: ElementId,
     name: SharedString,
     value: bool,
@@ -453,11 +586,15 @@ pub struct Switch {
     pub(super) disabled: bool,
     on_change: Option<Callback<bool>>,
 }
+interaction_api!(Switch, base::Button);
 impl Switch {
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
             name: "".into(),
+            interaction: Interaction::default(),
+            color: None,
+            label_side: None,
             value: false,
             show_label: false,
             size: ControlSize::Medium,
@@ -477,13 +614,26 @@ impl Switch {
         self.show_label = show;
         self
     }
+    pub fn color(mut self, color: impl Into<Hsla>) -> Self {
+        self.color = Some(color.into());
+        self
+    }
+    /// Show the localized state on the logical start or end of the track.
+    pub fn label_side(mut self, side: gpui_kit::component::Side) -> Self {
+        self.show_label = true;
+        self.label_side = Some(side);
+        self
+    }
     pub fn on_change(mut self, f: impl Fn(&bool, &mut Window, &mut App) + 'static) -> Self {
         self.on_change = Some(Rc::new(f));
         self
     }
     pub(crate) fn build(self, window: &mut Window, cx: &mut App) -> AnyElement {
-        let p = Palette::current(cx);
+        let mut p = Palette::current(cx);
         let Self {
+            interaction,
+            color,
+            label_side,
             id,
             name,
             value,
@@ -492,6 +642,10 @@ impl Switch {
             on_change,
             show_label,
         } = self;
+        if let Some(color) = color {
+            p.accent = color;
+            p.on_accent = theme::accent_ink(color, p.dark);
+        }
         let scale = f32::from(height(size)) / 32.;
         let unit = |n| px(n * scale);
         let offset = crate::motion::transition(
@@ -514,10 +668,13 @@ impl Switch {
         );
         let slot = (unit(20.) - design::border_width() * 2.).max(px(0.));
         let button = response
-            .bind(base::Button::new(id))
+            .bind(Self::apply_interaction(
+                base::Button::new(id),
+                interaction,
+                name,
+            ))
             .focus_visible(move |s| s.shadow(widgets::keyboard_outline(p)))
             .role(Role::Switch)
-            .accessibility_label(name)
             .selected(value)
             .aria_toggled(if value { Toggled::True } else { Toggled::False })
             .relative()
@@ -561,7 +718,11 @@ impl Switch {
         if !show_label {
             return button.into_any_element();
         }
-        with_label(button.into_any_element(), value, p)
+        let after = label_side.is_some_and(|side| {
+            matches!(side, gpui_kit::component::Side::Right)
+                != base::LayoutDirection::global(cx).is_rtl()
+        });
+        labeled_switch(button.into_any_element(), value, p, after)
     }
 }
 impl RenderOnce for Switch {
@@ -570,8 +731,12 @@ impl RenderOnce for Switch {
     }
 }
 pub(crate) fn with_label(switch: AnyElement, value: bool, p: Palette) -> AnyElement {
+    labeled_switch(switch, value, p, false)
+}
+fn labeled_switch(switch: AnyElement, value: bool, p: Palette, after: bool) -> AnyElement {
     div()
         .flex()
+        .when(after, |d| d.flex_row_reverse())
         .items_center()
         .gap(crate::design::space::scaled(crate::design::space::RELATED))
         .flex_shrink_0()

@@ -18,6 +18,13 @@ Traits · `Sizable` · `Disableable` · `OnChange`
 pub fn new(id: impl Into<ElementId>) -> Self
 pub fn label(self, label: impl Into<SharedString>) -> Self
 pub fn checked(self, value: bool) -> Self
+pub fn track_focus(self, handle: &FocusHandle) -> Self
+pub fn tab_index(self, index: isize) -> Self
+pub fn tab_stop(self, enabled: bool) -> Self
+pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self
+pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+pub fn tooltip(self, tip: impl Into<SharedString>) -> Self
+pub fn tooltip_show_delay(self, delay: Duration) -> Self
 ```
 
 ## 事件 · Events

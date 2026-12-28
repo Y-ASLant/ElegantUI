@@ -17,6 +17,9 @@ Traits · `Sizable` · `Disableable`
 ```text
 pub fn new(text: impl Into<SharedString>) -> Self
 pub fn secondary(self, value: impl Into<SharedString>) -> Self
+pub fn id(self, id: impl Into<ElementId>) -> Self
+pub fn masked(self, masked: bool) -> Self
+pub fn highlights(self, query: impl Into<HighlightsMatch>) -> Self
 pub fn required(self, required: bool) -> Self
 pub fn selectable(self, selectable: bool) -> Self
 pub fn for_control(self, handle: &FocusHandle) -> Self

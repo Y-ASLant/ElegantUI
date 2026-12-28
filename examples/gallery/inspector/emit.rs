@@ -85,8 +85,16 @@ impl Props {
             let size = ["XSmall", "Small", "Medium", "Large"][self.size];
             code.push_str(&format!(".with_size(ControlSize::{size})"));
         }
-        if self.kind == Input && self.readonly {
+        if matches!(self.kind, Input | Search) && self.readonly {
             code.push_str(".readonly(true)");
+        }
+        match self.kind {
+            Input if self.invalid => code.push_str(".invalid(true)"),
+            Tag if self.outline => code.push_str(".outline()"),
+            Alert if self.banner => code.push_str(".banner(true)"),
+            Label if self.masked => code.push_str(".masked(true)"),
+            Switch if self.show_label => code.push_str(".show_label(true)"),
+            _ => {}
         }
         if self.kind.disabled() {
             code.push_str(&format!(".disabled({})", self.disabled));

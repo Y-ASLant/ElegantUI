@@ -3,6 +3,7 @@
 use super::*;
 use crate::design;
 use crate::i18n::labels;
+use crate::theme;
 use gpui_kit::component::{IndexPath, command as kit};
 pub use kit::CommandState;
 

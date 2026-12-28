@@ -8,7 +8,7 @@ Use stable item keys. Empty lists are disabled. The host commits the selected ke
 
 打开列表，用方向键移动、Enter 确认或 Esc 取消。
 
-[Gallery · select](../../examples/gallery/samples.rs#L1865) · [API](../../API.md) · [Index](README.md)
+[Gallery · select](../../examples/gallery/samples.rs#L1897) · [API](../../API.md) · [Index](README.md)
 
 Traits · `Sizable` · `Disableable` · `OnChange`
 
@@ -17,15 +17,23 @@ Traits · `Sizable` · `Disableable` · `OnChange`
 ```text
 pub fn new(id: impl Into<ElementId>) -> Self
 pub fn item( self, key: impl Into<SharedString>, label: impl Into<SharedString>, ) -> Self
+pub fn item_disabled( self, key: impl Into<SharedString>, label: impl Into<SharedString>, disabled: bool, ) -> Self
 pub fn items( self, items: impl IntoIterator<Item = impl Into<SharedString>>, ) -> Self
 pub fn label(self, label: impl Into<SharedString>) -> Self
 pub fn placeholder(self, label: impl Into<SharedString>) -> Self
 pub fn selected(self, key: impl Into<SharedString>) -> Self
 pub fn compact(self, compact: bool) -> Self
+pub fn menu_width(self, width: Pixels) -> Self
+pub fn menu_max_h(self, max_height: Pixels) -> Self
+pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+pub fn title_prefix(self, prefix: impl Into<SharedString>) -> Self
+pub fn icon(self, name: impl Into<SharedString>) -> Self
 ```
 
 ## 事件 · Events
 
 ```text
+pub fn on_clear( self, callback: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static, ) -> Self
+pub fn on_open_change( self, f: impl Fn(&bool, &mut Window, &mut App) + 'static, ) -> Self
 pub fn on_change( self, change: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
 ```

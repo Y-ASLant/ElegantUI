@@ -1,6 +1,7 @@
 //! Compact indicators and inline feedback using the same palette as window notices.
 use super::*;
 use crate::i18n::labels;
+use crate::theme;
 
 fn tone(status: Status, p: Palette) -> Hsla {
     match status {
@@ -15,6 +16,8 @@ fn tone(status: Status, p: Palette) -> Hsla {
 /// A numeric indicator or a dot, optionally attached to the top right of a child.
 #[derive(IntoElement)]
 pub struct Badge {
+    color: Option<Hsla>,
+    glyph: Option<SharedString>,
     count: Option<usize>,
     max: usize,
     show_zero: bool,
@@ -25,6 +28,8 @@ pub struct Badge {
 impl Default for Badge {
     fn default() -> Self {
         Self {
+            color: None,
+            glyph: None,
             count: None,
             max: 99,
             show_zero: false,
@@ -39,11 +44,22 @@ impl Badge {
         Self::default()
     }
     pub fn count(mut self, value: usize) -> Self {
+        self.glyph = None;
         self.count = Some(value);
         self
     }
     pub fn dot(mut self) -> Self {
+        self.glyph = None;
         self.count = None;
+        self
+    }
+    pub fn color(mut self, color: impl Into<Hsla>) -> Self {
+        self.color = Some(color.into());
+        self
+    }
+    pub fn icon(mut self, name: impl Into<SharedString>) -> Self {
+        self.count = None;
+        self.glyph = Some(name.into());
         self
     }
     pub fn max(mut self, max: usize) -> Self {
@@ -68,11 +84,15 @@ impl RenderOnce for Badge {
         let p = Palette::current(cx);
         let attached = self.child.is_some();
         let scale = (f32::from(height(self.size)) / 32.).clamp(0.8, 1.4);
-        let h = px(if self.count.is_some() { 18. } else { 8. }) * scale;
-        let fill = tone(self.status, p);
+        let h = px(if self.count.is_some() || self.glyph.is_some() {
+            18.
+        } else {
+            8.
+        }) * scale;
+        let fill = self.color.unwrap_or_else(|| tone(self.status, p));
         let ink = match self.status {
-            Status::Error => p.on_danger,
-            Status::Busy => p.on_accent,
+            Status::Error if self.color.is_none() => p.on_danger,
+            Status::Busy if self.color.is_none() => p.on_accent,
             _ => theme::legible_ink(fill, p.background),
         };
         let mark = div()
@@ -92,6 +112,10 @@ impl RenderOnce for Badge {
             .font_weight(theme::LABEL_WEIGHT)
             .text_color(ink)
             .bg(fill)
+            .when_some(self.glyph, |d, name| {
+                d.aria_label(crate::i18n::icon_label(Some(&name)))
+                    .child(crate::icon(&name, ink).size(h * 0.7))
+            })
             .when(attached, |d| d.absolute().top(-h * 0.45).right(-h * 0.6))
             .when_some(self.count, |d, count| {
                 d.px(crate::design::space::inside(
@@ -115,6 +139,9 @@ impl RenderOnce for Badge {
 
 #[derive(IntoElement)]
 pub struct Tag {
+    color: Option<Hsla>,
+    radius: Option<Pixels>,
+    outline: bool,
     id: ElementId,
     text: SharedString,
     status: Status,
@@ -129,6 +156,9 @@ impl Tag {
             text: "".into(),
             status: Status::Neutral,
             remove: None,
+            color: None,
+            radius: None,
+            outline: false,
             size: ControlSize::Medium,
             disabled: false,
         }
@@ -141,6 +171,21 @@ impl Tag {
         self.status = status;
         self
     }
+    pub fn color(mut self, color: impl Into<Hsla>) -> Self {
+        self.color = Some(color.into());
+        self
+    }
+    pub fn outline(mut self) -> Self {
+        self.outline = true;
+        self
+    }
+    pub fn rounded(mut self, radius: Pixels) -> Self {
+        self.radius = Some(radius.max(px(0.)));
+        self
+    }
+    pub fn rounded_full(self) -> Self {
+        self.rounded(px(f32::MAX))
+    }
     pub fn on_remove(
         mut self,
         remove: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
@@ -152,13 +197,14 @@ impl Tag {
 impl RenderOnce for Tag {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let p = Palette::current(cx);
-        let color = tone(self.status, p);
+        let color = self.color.unwrap_or_else(|| tone(self.status, p));
+        let neutral = self.color.is_none() && self.status == Status::Neutral;
         use crate::design::{self, radius, space};
         let h = (height(self.size) - space::ICON_TEXT).max(px(20.));
         let border = design::border_width();
         let inset =
             space::scaled(space::TIGHT).min(((h - design::glyph::SMALL) / 2. - border).max(px(0.)));
-        let outer = radius::control();
+        let outer = self.radius.unwrap_or_else(radius::control).min(h * 0.5);
         let name = crate::i18n::interpolate(labels().remove, &self.text);
         div()
             .id(self.id)
@@ -175,12 +221,16 @@ impl RenderOnce for Tag {
             .h(h)
             .rounded(outer)
             .border(border)
-            .border_color(if self.status == Status::Neutral {
+            .border_color(if self.outline {
+                color
+            } else if neutral {
                 p.stroke
             } else {
                 color.opacity(0.24)
             })
-            .bg(if self.status == Status::Neutral {
+            .bg(if self.outline {
+                transparent_black()
+            } else if neutral {
                 p.control_face
             } else {
                 color.opacity(0.11)
@@ -227,6 +277,9 @@ impl RenderOnce for Tag {
 /// An inline, caller-dismissed alert. It never takes focus or expires on a timer.
 #[derive(IntoElement)]
 pub struct Alert {
+    glyph: Option<SharedString>,
+    banner: bool,
+    visible: bool,
     id: ElementId,
     message: SharedString,
     title: Option<SharedString>,
@@ -240,6 +293,9 @@ impl Alert {
             id: id.into(),
             message: message.into(),
             title: None,
+            glyph: None,
+            banner: false,
+            visible: true,
             status: Status::Neutral,
             close: None,
             size: ControlSize::Medium,
@@ -253,6 +309,18 @@ impl Alert {
         self.status = status;
         self
     }
+    pub fn icon(mut self, name: impl Into<SharedString>) -> Self {
+        self.glyph = Some(name.into());
+        self
+    }
+    pub fn banner(mut self, banner: bool) -> Self {
+        self.banner = banner;
+        self
+    }
+    pub fn visible(mut self, visible: bool) -> Self {
+        self.visible = visible;
+        self
+    }
     pub fn on_close(
         mut self,
         close: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
@@ -264,17 +332,20 @@ impl Alert {
 impl RenderOnce for Alert {
     fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
         let p = Palette::current(cx);
+        if !self.visible {
+            return div().size(px(0.)).into_any_element();
+        }
         let color = if self.status == Status::Neutral {
             p.accent
         } else {
             tone(self.status, p)
         };
         let compact = self.title.is_none();
-        let glyph = match self.status {
+        let glyph = self.glyph.as_deref().unwrap_or(match self.status {
             Status::Success => "CheckIcon",
             Status::Error | Status::Warning => "WarningIcon",
             _ => "InfoIcon",
-        };
+        });
         let pad = (height(self.size) * 0.25).clamp(px(5.), px(12.));
         let id = self.id;
         let alert = div()
@@ -292,8 +363,14 @@ impl RenderOnce for Alert {
             } else {
                 crate::design::space::scaled(crate::design::space::CONTROL)
             })
-            .rounded(crate::design::radius::surface())
-            .border(crate::design::border_width())
+            .when_else(
+                self.banner,
+                |d| d.border_b(crate::design::border_width()),
+                |d| {
+                    d.rounded(crate::design::radius::surface())
+                        .border(crate::design::border_width())
+                },
+            )
             .border_color(p.stroke)
             .bg(p
                 .layer
@@ -307,7 +384,7 @@ impl RenderOnce for Alert {
                     .items_center()
                     .h(crate::design::enlarged(crate::design::glyph::SETTING))
                     .flex_shrink_0()
-                    .child(if self.status == Status::Busy {
+                    .child(if self.status == Status::Busy && self.glyph.is_none() {
                         Spinner::new("alert-busy")
                             .with_size(crate::design::enlarged(crate::design::glyph::DEFAULT))
                             .color(color)
@@ -353,6 +430,8 @@ impl RenderOnce for Alert {
 /// Value is a percentage (0 to 100), as in GPUI Base.
 #[derive(IntoElement)]
 pub struct Progress {
+    color: Option<Hsla>,
+    accessibility_id: Option<SharedString>,
     id: ElementId,
     label: SharedString,
     value: f32,
@@ -367,6 +446,8 @@ impl Progress {
             label: labels().progress.into(),
             value: 0.,
             indeterminate: false,
+            color: None,
+            accessibility_id: None,
             status: Status::Busy,
             size: ControlSize::Medium,
         }
@@ -383,6 +464,14 @@ impl Progress {
         };
         self
     }
+    pub fn color(mut self, color: impl Into<Hsla>) -> Self {
+        self.color = Some(color.into());
+        self
+    }
+    pub fn accessibility_id(mut self, id: impl Into<SharedString>) -> Self {
+        self.accessibility_id = Some(id.into());
+        self
+    }
     pub fn indeterminate(mut self, enabled: bool) -> Self {
         self.indeterminate = enabled;
         self
@@ -395,7 +484,7 @@ impl Progress {
 impl RenderOnce for Progress {
     fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
         let p = Palette::current(cx);
-        let color = tone(self.status, p);
+        let color = self.color.unwrap_or_else(|| tone(self.status, p));
         let h = match self.size {
             ControlSize::XSmall | ControlSize::Small => px(2.),
             ControlSize::Medium => px(3.),
@@ -426,6 +515,7 @@ impl RenderOnce for Progress {
             .value(self.value)
             .indeterminate(indeterminate)
             .accessibility_label(self.label)
+            .when_some(self.accessibility_id, |d, id| d.accessibility_id(id))
             .w_full()
             .h(h)
             .flex_shrink_0()

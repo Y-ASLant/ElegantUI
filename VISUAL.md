@@ -14,10 +14,10 @@ cargo run --locked --features ui-tests --example gallery -- --check-cards
 
 - 第一条使用 GPUI 测试时钟。使用 `--check-cards`、`--motion-tour`、`--inspect-tour`、`--record-snapshots` 或 `--check-snapshots` 时会跳过本地用户设置，避免已保存的字体、主题和显卡偏好改变基准。测试覆盖绘制后的菜单和模态框尺寸、入场时关闭、级联方向、键盘焦点、拖动、滚轮改向、触控板接管和减少动效。重复切换主题、窗口尺寸与缩放时会检查标题栏和预览位置。
 - 第二条在实窗打开每个示例，检查预览 ID、尺寸和入场帧数，向预览发送悬停事件，记录后续绘制次数。静态控件允许没有后续动画。巡检不点击会执行操作的按钮。
-- 第三条逐个打开“配置组件”面板，并切换边框属性。每项都检查 Rust 代码是否改变、画面是否有绘制结果。输出保存在 `target/visual/inspector`，其中有 212 个 Rust 文件、检查清单和代表性窗口截图。单独运行 `./tools/check-codegen.ps1` 校验生成代码的编译。
-- 第四条通过 GPUI 从渲染目标读回 212 个预览。浅色、深色各跑 100%、125%、150%、200%，共 1,696 张，另存 8 张状态标签悬停图。比例由 GPUI 窗口设置，不修改系统显示设置。需可用的桌面与图形设备，渲染目标至少为 1120 × 560 物理像素。提前关闭窗口的运行无效，确认终端打印 `SNAPSHOTS 1696 passed`。
+- 第三条逐个打开“配置组件”面板，并切换边框属性。每项都检查 Rust 代码是否改变、画面是否有绘制结果。输出保存在 `target/visual/inspector`，其中有 216 个 Rust 文件、检查清单和代表性窗口截图。单独运行 `./tools/check-codegen.ps1` 校验生成代码的编译。
+- 第四条通过 GPUI 从渲染目标读回 216 个预览。浅色、深色各跑 100%、125%、150%、200%，共 1,728 张，另存 8 张状态标签悬停图。比例由 GPUI 窗口设置，不修改系统显示设置。需可用的桌面与图形设备，渲染目标至少为 1120 × 560 物理像素。提前关闭窗口的运行无效，确认终端打印 `SNAPSHOTS 1728 passed`。
 
-- 第五条在实窗绘制 212 张浅色网格卡片和 212 张深色列表卡片。网格按最小卡宽 258 px 绘制，列表采用 820 px 窗口下的可用宽度。程序检查预览内容、源码和收藏图标的可见性与间隔，并依次悬停两个按钮，核对反馈区域的四边。原图保存在 `target/visual/grid/` 和 `target/visual/list/`，面包屑、分组框与异常项的悬停截图保存在 `target/visual/card-actions/`，索引与异常记录写入 `target/visual/cards.json`。卡片检查不修改详情页基准。
+- 第五条在实窗绘制 216 张浅色网格卡片和 216 张深色列表卡片。网格按最小卡宽 258 px 绘制，列表采用 820 px 窗口下的可用宽度。程序检查预览内容、源码和收藏图标的可见性与间隔，并依次悬停两个按钮，核对反馈区域的四边。原图保存在 `target/visual/grid/` 和 `target/visual/list/`，面包屑、分组框与异常项的悬停截图保存在 `target/visual/card-actions/`，索引与异常记录写入 `target/visual/cards.json`。卡片检查不修改详情页基准。
 
 ### 冷启动、持续动画与空闲测量
 
@@ -102,8 +102,8 @@ cargo run --locked --release --features ui-tests --example gallery -- --check-st
 
 ### 覆盖范围和回归检查
 
-- [示例清单](tests/visual/entries.txt) 中每项都接受六种环境渲染和虚拟窗口输入回放。目前共 212 个示例。回放检查悬停、释放或模型值变化，具体断言见 [motion_audit.rs](examples/gallery/motion_audit.rs)。`target/visual/states/interactions.json` 记录各阶段的绘制变化和模型断言。纯文字变化可能不会改变绘制矩形。
-- [控件清单](tests/visual/control-states.txt) 为 70 个示例另列 244 次基准及独立状态渲染。两类渲染合计 1,516 次。子项禁用和整组禁用分别验证。控制台、图表等组合示例按实际交互验证，不能以六种环境计作六种控件状态。
+- [示例清单](tests/visual/entries.txt) 中每项都接受六种环境渲染和虚拟窗口输入回放。目前共 216 个示例。回放检查悬停、释放或模型值变化，具体断言见 [motion_audit.rs](examples/gallery/motion_audit.rs)。`target/visual/states/interactions.json` 记录各阶段的绘制变化和模型断言。纯文字变化可能不会改变绘制矩形。
+- [控件清单](tests/visual/control-states.txt) 为 74 个示例另列 265 次基准及独立状态渲染。两类渲染合计 1,561 次。子项禁用和整组禁用分别验证。控制台、图表等组合示例按实际交互验证，不能以六种环境计作六种控件状态。
 - 新增状态时先改 [构造与状态应用](examples/gallery/inspector/states.rs)。运行下面的虚拟测试，比较 `target/visual/control-states.txt` 和已提交的清单，复核每个变化后更新清单。CI 还会对照 PR 目标或推送前的原清单，防止同时删掉测试和预期。
 - 虚拟窗口逐项核对实际挂载与非空布局。Windows CI 另以软件 Direct3D 执行实窗采样并上传矩阵。实窗运行需要可用的桌面会话。
 

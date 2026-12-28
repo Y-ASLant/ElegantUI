@@ -18,6 +18,7 @@ pub(crate) struct Labels<'a> {
     pub copy: &'a str,
     pub paste: &'a str,
     pub select_all: &'a str,
+    pub clear_selection: &'a str,
     pub cut: &'a str,
     pub on: &'a str,
     pub off: &'a str,

@@ -210,3 +210,7 @@ input_group
 otp_input
 vertical_slider
 progress_circle
+interval_input
+format_select
+review_popover
+sync_switch

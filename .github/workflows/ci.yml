@@ -48,6 +48,8 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: python -X utf8 tools/check_api.py "--base=$env:BASE_SHA"
+      - name: Verify native Kit module identity and method inventory
+        run: python -B -X utf8 tools/kit_parity.py --check
 
   checks:
     name: Windows · ${{ matrix.profile }}

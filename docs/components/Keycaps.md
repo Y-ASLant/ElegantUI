@@ -8,7 +8,7 @@ Pass one string per key. Inactive and flash styling are optional.
 
 用独立键帽展示组合键。按下这组快捷键可以聚焦画廊搜索。
 
-[Gallery · keycaps](../../examples/gallery/samples.rs#L1913) · [API](../../API.md) · [Index](README.md)
+[Gallery · keycaps](../../examples/gallery/samples.rs#L1945) · [API](../../API.md) · [Index](README.md)
 
 Traits · `Sizable`
 

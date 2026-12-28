@@ -2,6 +2,7 @@
 use super::*;
 use crate::design;
 use crate::i18n::labels;
+use crate::theme;
 
 pub use base::{HourCycle, TimeFieldEvent, TimeFieldState, TimePrecision, TimeSegment};
 
@@ -103,6 +104,7 @@ impl RenderOnce for TimeField {
 #[derive(IntoElement)]
 pub struct DropdownButton {
     id: ElementId,
+    menu_label: Option<SharedString>,
     text: SharedString,
     icon: Option<SharedString>,
     tone: Tone,
@@ -116,6 +118,7 @@ impl DropdownButton {
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
+            menu_label: None,
             text: "".into(),
             icon: None,
             tone: Tone::Plain,
@@ -132,6 +135,10 @@ impl DropdownButton {
     }
     pub fn icon(mut self, icon: impl Into<SharedString>) -> Self {
         self.icon = Some(icon.into());
+        self
+    }
+    pub fn menu_accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.menu_label = Some(label.into());
         self
     }
     pub fn variant(mut self, tone: Tone) -> Self {
@@ -174,7 +181,9 @@ impl RenderOnce for DropdownButton {
                 .show_at(at.get(), w, cx);
         });
         let keyboard = show.clone();
-        let name = crate::i18n::interpolate(labels().options_for, &self.text);
+        let name = self
+            .menu_label
+            .unwrap_or_else(|| crate::i18n::interpolate(labels().options_for, &self.text).into());
         let has_icon = self.icon.is_some();
         let button = Button::new((self.id.clone(), "action"))
             .label(self.text)

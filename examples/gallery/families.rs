@@ -4,6 +4,11 @@ use elegant_ui::prelude::*;
 use kit::AnyElement;
 
 pub(super) struct State {
+    pub interval: Entity<InputState>,
+    pub format: SharedString,
+    pub select_open: bool,
+    pub help: bool,
+    pub sync: bool,
     pub alignment: usize,
     pub pinned: bool,
     pub styles: [bool; 3],
@@ -18,6 +23,20 @@ impl State {
     pub fn apply(&mut self, id: &str, case: &str, w: &mut Window, cx: &mut App) {
         let selected = case == "selected";
         match id {
+            "interval_input" => self.interval.update(cx, |field, cx| {
+                field.set_value(
+                    match case {
+                        "invalid" => "0",
+                        "empty" => "",
+                        _ => "15",
+                    },
+                    w,
+                    cx,
+                )
+            }),
+            "format_select" => self.format = if selected { "svg" } else { "png" }.into(),
+            "review_popover" => self.help = case == "expanded",
+            "sync_switch" => self.sync = selected,
             "button_group" => self.alignment = usize::from(selected),
             "toggle_button" => self.pinned = selected,
             "toggle_group" => self.styles = [true, selected, selected],
@@ -53,6 +72,11 @@ impl State {
 
     pub fn new(w: &mut Window, cx: &mut Context<View>) -> Self {
         Self {
+            interval: cx.new(|cx| InputState::new(w, cx).default_value("15")),
+            format: "png".into(),
+            select_open: false,
+            help: false,
+            sync: false,
             alignment: 0,
             pinned: false,
             styles: [true, false, false],
@@ -255,5 +279,87 @@ pub(super) fn progress_circle(ui: &View, _: &mut Window, cx: &mut Context<View>)
                     cx.notify();
                 })),
         )
+        .into_any_element()
+}
+
+pub(super) fn interval_input(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
+    let (size, disabled) = suite_options(ui, ControlSize::Medium);
+    let model = &ui.model().families.interval;
+    let text = model.read(cx).value();
+    let invalid = !text.is_empty() && !matches!(text.parse::<u16>(), Ok(1..=60));
+    div()
+        .w_full()
+        .max_w(px(220.))
+        .child(
+            TextField::new(model)
+                .label("刷新间隔")
+                .accessibility_id("refresh-minutes")
+                .prefix("每")
+                .suffix("分钟")
+                .placeholder("1–60")
+                .invalid(invalid)
+                .with_size(size)
+                .disabled(disabled)
+                .on_change(cx.listener(|_, _, _, cx| cx.notify())),
+        )
+        .into_any_element()
+}
+
+pub(super) fn format_select(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
+    let (size, disabled) = suite_options(ui, ControlSize::Medium);
+    Select::new("format-choice")
+        .label("导出格式")
+        .selected(ui.model().families.format.clone())
+        .item("png", "PNG 位图")
+        .item_disabled("pdf", "PDF（不可用）", true)
+        .item("svg", "SVG 矢量图")
+        .item("webp", "WebP 位图")
+        .menu_width(px(208.))
+        .menu_max_h(px(128.))
+        .with_size(size)
+        .disabled(disabled)
+        .on_open_change(cx.listener(|ui, open: &bool, _, cx| {
+            ui.model_mut().families.select_open = *open;
+            cx.notify();
+        }))
+        .on_change(cx.listener(|ui, key: &SharedString, _, cx| {
+            ui.model_mut().families.format = key.clone();
+            cx.notify();
+        }))
+        .into_any_element()
+}
+
+pub(super) fn review_popover(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
+    let (size, disabled) = suite_options(ui, ControlSize::Medium);
+    Popover::new("review")
+        .label("查看导出说明")
+        .icon("InfoIcon")
+        .offset(design::space::RELATED)
+        .overlay_closable(false)
+        .open(ui.model().families.help)
+        .content(|_, _, _| "导出会保留原图。按 Esc 关闭说明。")
+        .with_size(size)
+        .disabled(disabled)
+        .on_change(cx.listener(|ui, open: &bool, _, cx| {
+            ui.model_mut().families.help = *open;
+            cx.notify();
+        }))
+        .into_any_element()
+}
+
+pub(super) fn sync_switch(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
+    let (size, disabled) = suite_options(ui, ControlSize::Medium);
+    Switch::new("sync")
+        .label("自动同步")
+        .label_side(Side::Right)
+        .tooltip("自动同步")
+        .color(ui.palette().success)
+        .checked(ui.model().families.sync)
+        .with_size(size)
+        .disabled(disabled)
+        .on_change(cx.listener(|ui, next: &bool, _, cx| {
+            ui.model_mut().families.sync = *next;
+            cx.notify();
+        }))
         .into_any_element()
 }

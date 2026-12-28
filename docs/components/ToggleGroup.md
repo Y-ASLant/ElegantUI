@@ -8,7 +8,7 @@ The host owns a bool per Toggle. OnChange reports all flags in child order. Use 
 
 分别切换粗体、斜体和下划线，可以同时启用多项。
 
-[Gallery · toggle_group](../../examples/gallery/families.rs#L114) · [API](../../API.md) · [Index](README.md)
+[Gallery · toggle_group](../../examples/gallery/families.rs#L138) · [API](../../API.md) · [Index](README.md)
 
 Traits · `Sizable` · `Disableable` · `OnChange`
 

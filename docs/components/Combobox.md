@@ -21,6 +21,12 @@ pub fn placeholder(self, text: impl Into<SharedString>) -> Self
 pub fn search_placeholder(self, text: impl Into<SharedString>) -> Self
 pub fn empty_text(self, text: impl Into<SharedString>) -> Self
 pub fn menu_max_h(self, height: Pixels) -> Self
+pub fn menu_width(self, width: impl Into<Length>) -> Self
+pub fn highlight_matches(self, enabled: bool) -> Self
+pub fn check_icon(self, name: &str) -> Self
+pub fn icon(self, name: impl Into<SharedString>) -> Self
+pub fn footer<E: IntoElement + 'static>( self, build: impl Fn(&mut Window, &mut App) -> E + 'static, ) -> Self
+pub fn clearable(self, enabled: bool) -> Self
 ```
 
 ## 事件 · Events

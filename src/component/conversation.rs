@@ -2,6 +2,7 @@
 //! to the host. All state changes are requested through callbacks.
 use super::*;
 use crate::design;
+use crate::theme;
 
 /// A file card with optional preview, retry and remove actions.
 ///

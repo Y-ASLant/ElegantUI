@@ -5,6 +5,9 @@ pub(in super::super) fn cases(entry: &Entry) -> Vec<&'static str> {
     let kind = Kind::for_id(entry.id);
     if entry.module == "families" {
         return match entry.id {
+            "interval_input" => vec!["control", "disabled", "empty", "invalid"],
+            "format_select" | "sync_switch" => vec!["control", "disabled", "selected"],
+            "review_popover" => vec!["control", "disabled", "expanded"],
             "button_group" | "toggle_group" | "toggle_button" => {
                 vec!["control", "disabled", "selected"]
             }
@@ -62,7 +65,15 @@ pub(in super::super) fn cases(entry: &Entry) -> Vec<&'static str> {
         result.push("focus");
     }
     if kind == Input {
-        result.push("readonly");
+        result.push("invalid");
+    }
+    match kind {
+        Input | Search => result.push("readonly"),
+        Tag => result.push("outline"),
+        Alert => result.push("banner"),
+        Label => result.push("masked"),
+        Switch => result.push("labeled"),
+        _ => {}
     }
     if kind.text() {
         result.push("long");
@@ -84,6 +95,11 @@ pub(in super::super) fn apply(
     s.busy = case == "busy";
     s.disabled = case == "disabled";
     s.readonly = case == "readonly";
+    s.invalid = case == "invalid";
+    s.outline = case == "outline";
+    s.banner = case == "banner";
+    s.masked = case == "masked";
+    s.show_label = case == "labeled";
     s.checked = case != "unchecked";
     s.button_state = match case {
         "hover" => 1,

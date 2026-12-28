@@ -17,11 +17,21 @@ pub use gpui_kit::component::input::{
     InputGroupInput, InputGroupText, InputGroupTextarea, OtpEvent, OtpState,
 };
 pub use gpui_kit::component::progress::ProgressCircle;
+pub use gpui_kit::component::{Placement, WindowExt};
+
+// Keep the complete module paths available alongside the Fluent builders.
+// Re-export the modules themselves so delegate bounds, event types and
+// platform-specific implementations remain identical to the locked Kit.
+#[doc(no_inline)]
 pub use gpui_kit::component::{
-    Placement, WindowExt, attachment, bubble, calendar, clipboard, description_list, group_box,
-    hover_card, live_region, marker, message, message_scroller, native_menu, notification, plot,
-    questionnaire, searchable_list, separator, setting, sheet, shimmer, speech, status_bar, tab,
-    table, toolbar, tooltip,
+    accordion, alert, animation, attachment, avatar, badge, breadcrumb, bubble, button, calendar,
+    carousel, chart, checkbox, clipboard, collapsible, color_picker, combobox, command,
+    date_picker, description_list, dialog, diff, dock, empty, form, global_state, grid_layout,
+    group_box, highlighter, history, hover_card, input, kbd, label, link, list, live_region,
+    marker, menu, message, message_scroller, native_menu, notification, pagination, plot, popover,
+    progress, questionnaire, radio, rating, resizable, scroll, searchable_list, select, separator,
+    setting, sheet, shimmer, sidebar, skeleton, slider, speech, spinner, status_bar, stepper,
+    switch, tab, table, tag, text, theme, time_field, toolbar, tooltip, tree,
 };
 pub use group_box::{GroupBox, GroupBoxVariant, GroupBoxVariants};
 pub use hover_card::{HoverCard, HoverCardState};

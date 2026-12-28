@@ -1,5 +1,6 @@
 //! Local files, activity timelines, and an anchored, controlled product tour.
 use super::*;
+use crate::theme;
 use crate::{design, i18n::labels};
 use std::{cell::Cell, path::PathBuf};
 

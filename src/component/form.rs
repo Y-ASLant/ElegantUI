@@ -1,12 +1,16 @@
 //! Labels and form layout, with application-owned values and validation.
 use super::*;
 use crate::design;
+use crate::theme;
 use gpui_kit::component::{form as kit_form, label as kit_label};
 pub use kit_form::Field as FormField;
 type Submit = Rc<dyn Fn(&mut Window, &mut App)>;
 
 #[derive(IntoElement)]
 pub struct Label {
+    id: Option<ElementId>,
+    masked: bool,
+    highlights: Option<kit_label::HighlightsMatch>,
     text: SharedString,
     secondary: Option<SharedString>,
     target: Option<FocusHandle>,
@@ -18,6 +22,9 @@ pub struct Label {
 impl Label {
     pub fn new(text: impl Into<SharedString>) -> Self {
         Self {
+            id: None,
+            masked: false,
+            highlights: None,
             text: text.into(),
             secondary: None,
             target: None,
@@ -29,6 +36,18 @@ impl Label {
     }
     pub fn secondary(mut self, value: impl Into<SharedString>) -> Self {
         self.secondary = Some(value.into());
+        self
+    }
+    pub fn id(mut self, id: impl Into<ElementId>) -> Self {
+        self.id = Some(id.into());
+        self
+    }
+    pub fn masked(mut self, masked: bool) -> Self {
+        self.masked = masked;
+        self
+    }
+    pub fn highlights(mut self, query: impl Into<kit_label::HighlightsMatch>) -> Self {
+        self.highlights = Some(query.into());
         self
     }
     pub fn required(mut self, required: bool) -> Self {
@@ -51,29 +70,37 @@ impl RenderOnce for Label {
         // Only labels that forward clicks are interactive. Selectable text
         // keeps its native selection cursor and the form's tab order.
         let clickable = self.target.is_some() && !self.disabled && !self.selectable;
-        let id = ElementId::from(self.text.clone());
+        let id = self
+            .id
+            .unwrap_or_else(|| ElementId::from(self.text.clone()));
         let response = action::Response::sample(&id, !clickable, w, cx);
         let ink = theme::mix(p.ink, p.accent, (0.7 * response.hover).max(response.press));
         let font = design::typography::control_label(self.size);
-        let label = if self.selectable && !self.disabled {
-            let text = match &self.secondary {
-                Some(secondary) => format!("{} {secondary}", self.text).into(),
-                None => self.text.clone(),
+        let label =
+            if self.selectable && !self.disabled && !self.masked && self.highlights.is_none() {
+                let text = match &self.secondary {
+                    Some(secondary) => format!("{} {secondary}", self.text).into(),
+                    None => self.text.clone(),
+                };
+                div()
+                    .text_size(font)
+                    .text_color(p.ink)
+                    .line_height(theme::line_height())
+                    .child(base::SelectableText::new("label-text", text))
+                    .into_any_element()
+            } else {
+                kit_label::Label::new(self.text)
+                    .masked(self.masked)
+                    .selectable(self.selectable && !self.disabled && !self.masked)
+                    .when_some(self.highlights.filter(|_| !self.masked), |l, matches| {
+                        l.highlights(matches)
+                    })
+                    .text_size(font)
+                    .text_color(ink)
+                    .line_height(theme::line_height())
+                    .when_some(self.secondary, |l, text| l.secondary(text))
+                    .into_any_element()
             };
-            div()
-                .text_size(font)
-                .text_color(p.ink)
-                .line_height(theme::line_height())
-                .child(base::SelectableText::new("label-text", text))
-                .into_any_element()
-        } else {
-            kit_label::Label::new(self.text)
-                .text_size(font)
-                .text_color(ink)
-                .line_height(theme::line_height())
-                .when_some(self.secondary, |l, text| l.secondary(text))
-                .into_any_element()
-        };
         response
             .bind(div().id(id))
             .when(clickable, |d| d.cursor_pointer())
@@ -116,6 +143,18 @@ impl Form {
             .inner
             .label_layout(Axis::Horizontal)
             .label_width(label_width);
+        self
+    }
+    pub fn label_layout(mut self, axis: Axis) -> Self {
+        self.inner = self.inner.label_layout(axis);
+        self
+    }
+    pub fn label_width(mut self, width: Pixels) -> Self {
+        self.inner = self.inner.label_width(width);
+        self
+    }
+    pub fn children(mut self, fields: impl IntoIterator<Item = FormField>) -> Self {
+        self.inner = self.inner.children(fields);
         self
     }
     pub fn columns(mut self, count: usize) -> Self {

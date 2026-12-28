@@ -1,9 +1,9 @@
 profiles light dark hc-light hc-dark zoom rtl
 button control hover pressed focus disabled busy long
-switch control disabled checked unchecked long
+switch control disabled checked unchecked labeled long
 segments control disabled selected long item-disabled
-input control disabled focus readonly long
-search_field control disabled focus long
+input control disabled focus invalid readonly long
+search_field control disabled focus readonly long
 pill control error long
 editor control disabled
 command control item-disabled
@@ -21,12 +21,12 @@ radio control disabled checked unchecked long
 slider control disabled min max
 combobox control disabled long
 textarea control disabled long
-label control disabled long
+label control disabled masked long
 badge control error long
-alert control error long
+alert control error banner long
 progress control busy long
 popover control disabled long
-tag control disabled error long
+tag control disabled error outline long
 select control disabled selected long
 icon_buttons control hover pressed focus disabled busy long
 keycaps control long
@@ -35,7 +35,7 @@ loading control busy
 tones control hover pressed focus disabled busy long
 small control hover pressed focus disabled busy long
 disabled control hover pressed focus disabled busy long
-toggle control disabled checked unchecked long
+toggle control disabled checked unchecked labeled long
 stepper control disabled
 recorder control disabled
 status control error long
@@ -44,7 +44,7 @@ date_range control disabled long
 color control disabled
 sizes control hover pressed focus disabled busy long
 keyed control disabled selected long
-input_event control disabled focus readonly long
+input_event control disabled focus invalid readonly long
 loading_button control hover pressed focus disabled busy long
 breadcrumb control disabled long item-disabled
 link control disabled long
@@ -69,3 +69,7 @@ input_group control disabled empty
 otp_input control disabled partial masked
 vertical_slider control disabled min max
 progress_circle control min max busy
+interval_input control disabled empty invalid
+format_select control disabled selected
+review_popover control disabled expanded
+sync_switch control disabled selected

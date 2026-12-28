@@ -1723,6 +1723,38 @@ pub(super) const ENTRIES: &[Entry] = &[
         "ProgressCircle",
         "每次推进 20%，到达 100% 后可重置。"
     ),
+    example!(
+        families,
+        interval_input,
+        Form,
+        "带单位的输入框",
+        "TextField · Prefix & Suffix",
+        "输入 1 到 60 之间的刷新间隔。超出范围时显示错误边框，前后缀不写入数值。"
+    ),
+    example!(
+        families,
+        format_select,
+        Form,
+        "可用格式选择",
+        "Select · Disabled Options",
+        "展开后按 S 定位 SVG，回车提交。方向键跳过不可用的 PDF，Esc 取消。"
+    ),
+    example!(
+        families,
+        review_popover,
+        Layers,
+        "常驻说明浮层",
+        "Popover · Dismissal",
+        "点击查看导出说明。点击外部不会关闭，按 Esc 或再次点击按钮收起。"
+    ),
+    example!(
+        families,
+        sync_switch,
+        Form,
+        "状态文字与颜色",
+        "Switch · Label Side",
+        "点击开关模拟自动同步。状态文字跟随界面阅读方向，悬停查看说明。"
+    ),
 ];
 
 fn button(_: &View, _: &mut Window, _: &mut Context<View>) -> AnyElement {

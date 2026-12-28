@@ -174,8 +174,31 @@ impl Inspector {
             }));
         }
         if s.kind == Input {
+            grid = grid.child(check("invalid", "校验失败", s.invalid, |s, v| {
+                s.invalid = v
+            }));
+        }
+        if matches!(s.kind, Input | Search) {
             grid = grid.child(check("readonly", "只读", s.readonly, |s, v| {
                 s.readonly = v
+            }));
+        }
+        if s.kind == Tag {
+            grid = grid.child(check("outline", "仅描边", s.outline, |s, v| {
+                s.outline = v
+            }));
+        }
+        if s.kind == Alert {
+            grid = grid.child(check("banner", "横幅", s.banner, |s, v| s.banner = v));
+        }
+        if s.kind == Label {
+            grid = grid.child(check("masked", "遮盖文字", s.masked, |s, v| {
+                s.masked = v
+            }));
+        }
+        if s.kind == Switch {
+            grid = grid.child(check("show-label", "显示状态", s.show_label, |s, v| {
+                s.show_label = v
             }));
         }
         if s.kind.toggle() {

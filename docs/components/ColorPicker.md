@@ -18,6 +18,9 @@ Traits · `Sizable` · `Disableable` · `OnChange`
 pub fn new(state: &Entity<ColorPickerState>) -> Self
 pub fn featured_colors(self, colors: Vec<Hsla>) -> Self
 pub fn label(self, label: impl Into<SharedString>) -> Self
+pub fn placeholder(self, text: impl Into<SharedString>) -> Self
+pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+pub fn anchor(self, anchor: Anchor) -> Self
 ```
 
 ## 事件 · Events

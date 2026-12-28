@@ -17,6 +17,9 @@ Traits · `Sizable`
 ```text
 pub fn new(id: impl Into<ElementId>) -> Self
 pub fn horizontal(self, label_width: Pixels) -> Self
+pub fn label_layout(self, axis: Axis) -> Self
+pub fn label_width(self, width: Pixels) -> Self
+pub fn children(self, fields: impl IntoIterator<Item = FormField>) -> Self
 pub fn columns(self, count: usize) -> Self
 pub fn child(self, field: FormField) -> Self
 pub fn field( self, label: impl Into<SharedString>, control: impl IntoElement, ) -> Self

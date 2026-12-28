@@ -17,6 +17,7 @@ Traits · `Sizable` · `Disableable` · `OnChange`
 ```text
 pub fn new(state: &Entity<SliderState>) -> Self
 pub fn horizontal(self) -> Self
+pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
 pub fn vertical(self) -> Self
 pub fn reverse(self) -> Self
 pub fn tab_stop(self, enabled: bool) -> Self

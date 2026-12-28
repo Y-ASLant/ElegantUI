@@ -2,6 +2,7 @@
 //! disabled colors to each item, including individually disabled children.
 use super::*;
 use crate::design;
+use crate::theme;
 use gpui_kit::component::button as kit_button;
 
 /// A controlled button that keeps its pressed state until the next activation.

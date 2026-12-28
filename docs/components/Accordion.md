@@ -18,6 +18,7 @@ Traits · `Sizable` · `Disableable` · `OnChange`
 pub fn new(id: impl Into<ElementId>) -> Self
 pub fn items(self, items: impl IntoIterator<Item = AccordionItem>) -> Self
 pub fn item(self, item: AccordionItem) -> Self
+pub fn bordered(self, bordered: bool) -> Self
 pub fn multiple(self, multiple: bool) -> Self
 pub fn expanded( self, keys: impl IntoIterator<Item = impl Into<SharedString>>, ) -> Self
 ```

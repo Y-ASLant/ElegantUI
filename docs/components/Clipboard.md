@@ -20,6 +20,8 @@ pub fn label(self, label: impl Into<SharedString>) -> Self
 pub fn value(self, value: impl Into<SharedString>) -> Self
 pub fn value_fn( self, f: impl Fn(&mut Window, &mut App) -> SharedString + 'static, ) -> Self
 pub fn tooltip(self, text: impl Into<SharedString>) -> Self
+pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+pub fn tooltip_show_delay(self, delay: Duration) -> Self
 pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self
 ```
 

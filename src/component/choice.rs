@@ -2,6 +2,8 @@
 use super::*;
 use crate::design;
 use crate::i18n::labels;
+use crate::theme;
+use gpui_kit::base::A11yDisabledExt as _;
 use std::{cell::Cell, time::Instant};
 
 struct Popup {
@@ -50,6 +52,7 @@ impl Popup {
 struct Choice {
     key: SharedString,
     label: SharedString,
+    disabled: bool,
 }
 
 /// Supply a distinct key for each option. Reordering or translating the labels does
@@ -61,6 +64,13 @@ pub struct Select {
     placeholder: SharedString,
     items: Vec<Choice>,
     selected: Option<SharedString>,
+    menu_width: Option<Pixels>,
+    menu_max_h: Option<Pixels>,
+    accessibility_id: Option<SharedString>,
+    title_prefix: Option<SharedString>,
+    clear: Option<Callback<ClickEvent>>,
+    icon: Option<SharedString>,
+    open_change: Option<Callback<bool>>,
     compact: bool,
     pub(super) size: ControlSize,
     pub(super) disabled: bool,
@@ -74,16 +84,33 @@ impl Select {
             placeholder: labels().select.into(),
             items: vec![],
             selected: None,
+            menu_width: None,
+            menu_max_h: None,
+            accessibility_id: None,
+            title_prefix: None,
+            clear: None,
+            icon: None,
+            open_change: None,
             compact: false,
             size: ControlSize::Medium,
             disabled: false,
             on_change: None,
         }
     }
-    pub fn item(mut self, key: impl Into<SharedString>, label: impl Into<SharedString>) -> Self {
+    pub fn item(self, key: impl Into<SharedString>, label: impl Into<SharedString>) -> Self {
+        self.item_disabled(key, label, false)
+    }
+    /// Unavailable rows remain visible, but keyboard and pointer activation skip them.
+    pub fn item_disabled(
+        mut self,
+        key: impl Into<SharedString>,
+        label: impl Into<SharedString>,
+        disabled: bool,
+    ) -> Self {
         self.items.push(Choice {
             key: key.into(),
             label: label.into(),
+            disabled,
         });
         self
     }
@@ -93,6 +120,7 @@ impl Select {
             self.items.push(Choice {
                 key: label.clone(),
                 label,
+                disabled: false,
             });
         }
         self
@@ -113,6 +141,39 @@ impl Select {
         self.compact = compact;
         self
     }
+    pub fn menu_width(mut self, width: Pixels) -> Self {
+        self.menu_width = Some(width.max(px(1.)));
+        self
+    }
+    pub fn menu_max_h(mut self, max_height: Pixels) -> Self {
+        self.menu_max_h = Some(max_height.max(px(1.)));
+        self
+    }
+    pub fn accessibility_id(mut self, id: impl Into<SharedString>) -> Self {
+        self.accessibility_id = Some(id.into());
+        self
+    }
+    pub fn title_prefix(mut self, prefix: impl Into<SharedString>) -> Self {
+        self.title_prefix = Some(prefix.into());
+        self
+    }
+    /// Request clearing the selected key. No sentinel key is emitted through on_change.
+    pub fn on_clear(
+        mut self,
+        callback: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.clear = Some(Rc::new(callback));
+        self
+    }
+    pub fn icon(mut self, name: impl Into<SharedString>) -> Self {
+        self.icon = Some(name.into());
+        self
+    }
+    /// User-driven open and dismiss transitions, independent of value changes.
+    pub fn on_open_change(mut self, f: impl Fn(&bool, &mut Window, &mut App) + 'static) -> Self {
+        self.open_change = Some(Rc::new(f));
+        self
+    }
     pub fn on_change(
         mut self,
         change: impl Fn(&SharedString, &mut Window, &mut App) + 'static,
@@ -128,6 +189,9 @@ struct List {
     items: Rc<[Choice]>,
     selected: Option<SharedString>,
     change: Option<Callback<SharedString>>,
+    open_change: Option<Callback<bool>>,
+    menu_width: Option<Pixels>,
+    menu_max_h: Option<Pixels>,
 }
 impl List {
     fn active(&self, cx: &App) -> usize {
@@ -136,10 +200,16 @@ impl List {
             .active
             .as_ref()
             .or(self.selected.as_ref())
-            .and_then(|key| self.items.iter().position(|i| &i.key == key))
+            .and_then(|key| self.items.iter().position(|i| !i.disabled && &i.key == key))
+            .or_else(|| self.items.iter().position(|item| !item.disabled))
             .unwrap_or(0)
     }
     fn open(&self, visible: bool, w: &mut Window, cx: &mut App) {
+        if visible == self.state.read(cx).opened.is_some()
+            || (visible && self.items.iter().all(|item| item.disabled))
+        {
+            return;
+        }
         let index = self.active(cx);
         self.state.update(cx, |popup, cx| {
             if visible && !self.items.is_empty() {
@@ -152,9 +222,12 @@ impl List {
                 popup.close(cx);
             }
         });
+        if let Some(f) = &self.open_change {
+            f(&visible, w, cx);
+        }
     }
     fn choose(&self, index: usize, w: &mut Window, cx: &mut App) {
-        let Some(item) = self.items.get(index) else {
+        let Some(item) = self.items.get(index).filter(|item| !item.disabled) else {
             return;
         };
         self.state.read(cx).focus.clone().focus(w, cx);
@@ -165,17 +238,19 @@ impl List {
             change(&item.key, w, cx);
         }
     }
-    fn key(&self, key: &str, w: &mut Window, cx: &mut App) {
+    fn key(&self, event: &KeyDownEvent, w: &mut Window, cx: &mut App) {
         if self.state.read(cx).opened.is_none() || self.items.is_empty() {
             return;
         }
         let i = self.active(cx);
-        let last = self.items.len() - 1;
+        let enabled = |index: &usize| !self.items[*index].disabled;
+        let n = self.items.len();
+        let key = event.keystroke.key.as_str();
         let next = match key {
-            "home" => 0,
-            "end" => last,
-            "up" => i.saturating_sub(1),
-            "down" => (i + 1).min(last),
+            "home" => (0..n).find(enabled),
+            "end" => (0..n).rev().find(enabled),
+            "up" => (0..i).rev().find(enabled),
+            "down" => (i + 1..n).find(enabled),
             "escape" => {
                 self.open(false, w, cx);
                 cx.stop_propagation();
@@ -185,8 +260,20 @@ impl List {
                 self.open(false, w, cx);
                 return;
             }
+            _ if !event.keystroke.modifiers.modified() && key.chars().count() == 1 => {
+                let prefix = crate::search_fold::fold(key);
+                (1..=n)
+                    .map(|step| (i + step) % n)
+                    .filter(enabled)
+                    .find(|&index| {
+                        let item = &self.items[index];
+                        crate::search_fold::fold(&item.label).starts_with(&prefix)
+                            || crate::search_fold::fold(&item.key).starts_with(&prefix)
+                    })
+            }
             _ => return,
-        };
+        }
+        .unwrap_or(i);
         self.state.update(cx, |s, cx| {
             s.active = Some(self.items[next].key.clone());
             s.scroll.scroll_to_item(next, ScrollStrategy::Nearest);
@@ -222,20 +309,29 @@ impl List {
         let room_below = vp.height - bounds.bottom() - px(12.);
         let frame = (layout.inset + layout.border) * 2.;
         let wanted = layout.height(self.items.len());
-        let above = room_below < wanted && room_above > room_below;
-        let h = wanted
+        let capped = wanted.min(
+            self.menu_max_h
+                .unwrap_or_else(|| layout.height(9))
+                .max(layout.height(1)),
+        );
+        let above = room_below < capped && room_above > room_below;
+        let h = capped
             .min(if above { room_above } else { room_below })
-            .min(layout.height(9))
             .max(px(12.));
         let gutter = if wanted > h {
             px(crate::scrollbar::SIZE)
         } else {
             px(0.)
         };
-        let width = bounds
-            .size
-            .width
-            .max(label_width + layout.padding * 2. + frame + gutter)
+        let width = self
+            .menu_width
+            .unwrap_or_else(|| {
+                bounds
+                    .size
+                    .width
+                    .max(label_width + layout.padding * 2. + frame + gutter)
+            })
+            .max(frame + gutter + layout.padding * 2.)
             .min((vp.width - px(16.)).max(px(1.)));
         let anchor = if layout.rtl {
             bounds.right() - width
@@ -276,7 +372,8 @@ impl List {
                                 .debug_selector(move || format!("choice-face-{i}"))
                                 .child(div().min_w_0().truncate().child(choice.label.clone())),
                         )
-                        .when(interactive, |d| {
+                        .when(choice.disabled, |d| d.opacity(design::opacity::DISABLED))
+                        .when(interactive && !choice.disabled, |d| {
                             d.on_mouse_move(move |_, _, cx| {
                                 if cursor.read(cx).active.as_ref() != Some(&key) {
                                     cursor.update(cx, |s, cx| {
@@ -287,6 +384,7 @@ impl List {
                             })
                             .on_click(move |_, w, cx| owner.choose(i, w, cx))
                         })
+                        .a11y_disabled(choice.disabled)
                 })
                 .collect()
         })
@@ -357,14 +455,18 @@ impl RenderOnce for Select {
             leaving: None,
             scroll: Default::default(),
         });
-        let disabled = self.disabled || self.items.is_empty();
+        let disabled = self.disabled || self.items.iter().all(|item| item.disabled);
         let selected = self
             .items
             .iter()
             .find(|i| Some(&i.key) == self.selected.as_ref());
         let text = selected
-            .map(|i| i.label.clone())
-            .unwrap_or(self.placeholder);
+            .map(|i| match &self.title_prefix {
+                Some(prefix) => format!("{prefix}{}", i.label).into(),
+                None => i.label.clone(),
+            })
+            .unwrap_or(self.placeholder.clone());
+        let clear = self.clear.filter(|_| selected.is_some());
         let color = if selected.is_none() { p.muted } else { p.ink };
         // Reserve the widest option without building one hidden element per row.
         // A large virtual list has a stable viewport instead of shaping every label.
@@ -374,16 +476,24 @@ impl RenderOnce for Select {
             self.items
                 .iter()
                 .map(|i| &i.label)
-                .chain(std::iter::once(&text))
+                .chain(std::iter::once(
+                    selected.map_or(&self.placeholder, |item| &item.label),
+                ))
                 .map(|s| theme::text_width(s, design::typography::body(), w, cx).ceil())
                 .max()
                 .unwrap_or_default()
         };
+        let prefix_width = self.title_prefix.as_ref().map_or(px(0.), |text| {
+            theme::text_width(text, design::typography::body(), w, cx).ceil()
+        });
         let list = List {
             state: state.clone(),
             items: self.items.into(),
             selected: self.selected,
             change: self.on_change,
+            open_change: self.open_change,
+            menu_width: self.menu_width,
+            menu_max_h: self.menu_max_h,
         };
         let open = !disabled && state.read(cx).opened.is_some();
         if disabled && state.read(cx).opened.is_some() {
@@ -409,6 +519,7 @@ impl RenderOnce for Select {
         let trigger = list.clone();
         let keyboard = list.clone();
         let confirm = list.clone();
+        let clear_list = list.clone();
         let focus = state.read(cx).focus.clone();
         let name = if self.label.is_empty() {
             text.clone()
@@ -417,13 +528,14 @@ impl RenderOnce for Select {
         };
         div()
             .id((self.id.clone(), "select-shell"))
-            .capture_key_down(move |ev, w, cx| keyboard.key(&ev.keystroke.key, w, cx))
+            .capture_key_down(move |ev, w, cx| keyboard.key(ev, w, cx))
             .child(
                 base::Select::new(self.id)
                     .focus_handle(&focus)
                     .open(open)
                     .disabled(disabled)
                     .accessibility_label(name)
+                    .when_some(self.accessibility_id, |s, id| s.accessibility_id(id))
                     .accessibility_value(text.clone())
                     .on_open_change(move |open, w, cx| list.open(open, w, cx))
                     .on_confirm(move |w, cx| confirm.choose(confirm.active(cx), w, cx))
@@ -459,6 +571,7 @@ impl RenderOnce for Select {
                                         .pr(crate::design::space::scaled(design::space::FIELD))
                                         .gap(crate::design::space::scaled(design::space::FIELD))
                                         .w(label_width
+                                            + prefix_width
                                             + design::space::inside(design::space::CONTROL)
                                             + design::space::scaled(design::space::FIELD) * 2.
                                             + design::glyph::SMALL
@@ -479,7 +592,25 @@ impl RenderOnce for Select {
                                 )
                             })
                             .child(div().min_w_0().truncate().child(text))
-                            .child(widgets::DisclosureArrow(open))
+                            .map(|d| match (clear, self.icon) {
+                                (Some(f), _) => d.child(
+                                    Button::new("clear-choice")
+                                        .xsmall()
+                                        .icon("DismissIcon")
+                                        .variant(Tone::Ghost)
+                                        .accessibility_label(labels().clear_selection)
+                                        .disabled(disabled)
+                                        .on_click(move |ev, w, cx| {
+                                            cx.stop_propagation();
+                                            clear_list.open(false, w, cx);
+                                            f(ev, w, cx);
+                                        }),
+                                ),
+                                (_, Some(icon)) => {
+                                    d.child(crate::icon(&icon, color).size(design::glyph::SMALL))
+                                }
+                                _ => d.child(widgets::DisclosureArrow(open)),
+                            })
                             .child(
                                 canvas(
                                     move |b, _, cx| state.read(cx).bounds.set(b.dilate(px(1.))),

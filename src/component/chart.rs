@@ -2,6 +2,7 @@
 //! pointer picking, hover tooltips, path caches and entrance animation.
 use super::*;
 use crate::i18n::labels;
+use crate::theme;
 use gpui_kit::component::chart as kit;
 pub use gpui_kit::component::plot::shape::SankeyLink;
 

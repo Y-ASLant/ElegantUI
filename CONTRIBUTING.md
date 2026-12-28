@@ -59,6 +59,8 @@
 
 ## API 兼容性检查
 
+同步 GPUI Kit 时执行 `python -B -X utf8 tools/kit_parity.py`。脚本用同一工具链分别读取锁定的组件包和本项目的 Rustdoc JSON，校验原生模块的完整来源路径并生成 [属性和事件对照](docs/kit-parity.md)。CI 运行 `--check`，缺少模块、来源不符或清单过期都会失败。公开的扁平类型通过重导出路径比较，移动私有实现后仍需通过签名及兼容性反例。行为变更同时更新 [交互测试](tests/kit_parity.rs)。
+
 需要完整 Git 历史、Python 3.11+、Rust stable 和 [cargo-semver-checks](https://github.com/obi1kenobi/cargo-semver-checks)。首次安装后运行以下命令。
 
 ```powershell

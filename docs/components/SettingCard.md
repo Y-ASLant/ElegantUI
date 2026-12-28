@@ -8,7 +8,7 @@ A title is required. Description, error, controls and body are optional slots.
 
 将标题、说明和控件组合成一行，窄屏下自动换行。
 
-[Gallery · setting](../../examples/gallery/samples.rs#L2056) · [API](../../API.md) · [Index](README.md)
+[Gallery · setting](../../examples/gallery/samples.rs#L2088) · [API](../../API.md) · [Index](README.md)
 
 ## 构造与属性 · Construction and properties
 
