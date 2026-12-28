@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! Featured processes: the programs kept in view while working on them, such
 //! as the app under development and the tools beside it. The list is kept
 //! apart from the search box: entries are added one at a time (by name in

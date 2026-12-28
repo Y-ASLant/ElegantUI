@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! How a monitor writes its percents, degrees and rates from their figures,
 //! as a `ValueFormat` says (the taskbar monitor's), and the average of a
 //! reading's latest values for a format that asks for one. At the default

@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! Whether a context menu is open. Apart from `menus`, so that the shared
 //! controls can ask without depending on it.
 use gpui_kit::{App, Global, WeakFocusHandle, Window, WindowId};

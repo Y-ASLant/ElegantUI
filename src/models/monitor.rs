@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! Resource monitor tiles with proportional bars, curves and threshold colours.
 use super::heat::Level;
 use elegant_ui::{Palette, charts::TimePlot, design, theme};

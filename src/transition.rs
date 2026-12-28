@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! How the page moves between states: a range switch's wait for its points
 //! and cross-fade (`Crossfade`), the newest bucket drawn on while following
 //! (`Reveal`), and an overlay coming in or going (`OverlayFade`).

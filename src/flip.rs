@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! FLIP reordering (First, Last, Invert, Play): an item laid out at a new
 //! place is drawn back where it was and glides to where it now is. Layout and
 //! hit testing stay at the new place; only the drawing moves.

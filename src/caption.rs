@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! The title row's end: 46 px native hit targets spanning the full
 //! title bar height, aligned with the adjacent search field and actions,
 //! with the client area on the left reserved for application controls.

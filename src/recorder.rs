@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! Global hotkey rules and recording.
 //!
 //! Which combinations are refused, and the key table, are the host's

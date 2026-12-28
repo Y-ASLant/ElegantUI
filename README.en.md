@@ -95,4 +95,4 @@ cargo run --release --locked --features ui-tests --example gallery -- --check-fr
 
 The last four commands need a graphical desktop. They isolate the run from the user's preferences. The screenshot baselines cover two color schemes and four simulated scale factors. A native display change or a screen reader still requires verification on the target OS.
 
-Licensed under [AGPL-3.0-or-later](LICENSE). See the [notices](NOTICE.md) for source and attribution.
+Licensed under [MIT](LICENSE). See the [notices](NOTICE.md) for source and attribution.

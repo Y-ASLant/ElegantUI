@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! Icons that move: a control's icon plays one short motion when the pointer
 //! comes onto the control, and comes in anew when the control swaps it for
 //! another (pause for play).

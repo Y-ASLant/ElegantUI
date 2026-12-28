@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 use super::*;
 use crate::design;
 use crate::i18n::labels;

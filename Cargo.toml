@@ -2,7 +2,7 @@
 name = "elegant-ui"
 version = "0.1.0"
 edition = "2024"
-license = "AGPL-3.0-or-later"
+license = "MIT"
 description = "Fluent-style desktop components, application themes and interactive examples for GPUI Kit"
 readme = "README.md"
 documentation = "https://docs.rs/elegant-ui"

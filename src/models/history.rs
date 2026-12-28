@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! What the history page draws from: readings in buckets aligned to absolute
 //! time (so a sliding window moves the curve without cutting it anew), kept
 //! and merged as newer answers arrive, and the clock arithmetic around them.

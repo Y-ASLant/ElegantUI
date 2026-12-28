@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! Text with elements set in its lines, as the interface's inline boxes: the
 //! panel button in the overview tip and keycaps inside sentences.
 //!

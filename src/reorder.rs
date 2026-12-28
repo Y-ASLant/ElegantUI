@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! Dragging an item of a list to another place, as the components page and
 //! the taskbar monitor's panel arrange the monitors' readings: blocks
 //! stacked top to bottom at their own heights, or items flowing in lines (a

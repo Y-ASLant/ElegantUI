@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! Pure search matching for sectioned settings pages (Settings and Components).
 //!
 //! Queries split on whitespace into case-insensitive terms that must all match

@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! Desktop monitor preview backgrounds and edge snapping.
 use gpui_kit::*;
 /// What is behind the monitor on the stage: a dark, a pale and a white

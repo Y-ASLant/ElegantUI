@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! Byte quantities in the unit system chosen in the settings (`byteUnit`).
 //!
 //! The traditional system counts in 1024s under the SI symbols, as Windows

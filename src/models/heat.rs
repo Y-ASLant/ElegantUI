@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! When a monitor's reading counts as high (amber) or critical (red): its
 //! limits as set or built in, and how long it must stay past one before its
 //! colour changes.

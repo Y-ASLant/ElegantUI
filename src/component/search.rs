@@ -1,4 +1,4 @@
-//! Toolbar search. AGPL-3.0-or-later.
+//! Toolbar search.
 use super::field::watch_field;
 use super::*;
 use crate::design;

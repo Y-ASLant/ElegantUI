@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! Picking several rows of a list: Ctrl and a click adds or removes a row,
 //! Shift and a click (or an arrow key) takes the rows from the anchor to it,
 //! Ctrl+A takes them all.

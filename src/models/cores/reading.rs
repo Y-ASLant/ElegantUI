@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! What processes are kept to, as the process list and the details read it:
 //! the cores left by both means, their order, what the members of an app
 //! share, and the small strip that shows them in a cell.

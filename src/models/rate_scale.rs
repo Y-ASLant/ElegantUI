@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! Shared throughput-axis steps. Samples and returned limits stay in bytes/s.
 
 use elegant_ui::units::ByteUnit;

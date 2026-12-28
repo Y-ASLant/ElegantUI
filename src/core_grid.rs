@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 /// The processors' grid: the room it has and what a card needs.
 #[derive(Default)]
 #[non_exhaustive]

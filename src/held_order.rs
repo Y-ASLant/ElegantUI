@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! The places the items of a flat list keep while its order is held: the
 //! history page's list of the running processes, under the pointer. New
 //! items follow those listed. The process list, with its headings and nested

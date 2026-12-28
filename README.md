@@ -168,4 +168,4 @@ cargo run --locked --example gallery -- --index | Set-Content -Encoding utf8 GAL
 
 ## 来源与许可
 
-本仓库采用 [AGPL-3.0-or-later](LICENSE)。来源、修改范围和第三方声明见 [NOTICE](NOTICE.md)。
+本仓库采用 [MIT](LICENSE)。来源、修改范围和第三方声明见 [NOTICE](NOTICE.md)。

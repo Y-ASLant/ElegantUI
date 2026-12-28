@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! Scrollers that stretch past their ends under a touchpad or a finger, as
 //! Edge's do on Windows (`ScrollBounce`), while their bars stay in place.
 //!

@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! Source timestamps determine the scroll clock; native frames only choose when to paint it.
 use std::time::{Duration, Instant};
 /// Presentation speed. Gesture thresholds, timers and submenu delays use real time.

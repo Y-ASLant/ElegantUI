@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! The kernel time layer's fade (`Desktop::kernel_layer`): a few steps of
 //! opacity rather than a level for every frame, since each step draws the
 //! textures of every graph showing the layer again.

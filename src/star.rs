@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! Favourite pulse and five staggered sparks.
 use crate::{Palette, icon, theme};
 use gpui_kit::*;

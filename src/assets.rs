@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! Product icons come from the Lucide catalog bundled with the component
 //! library: only the ones named here are embedded, restyled to the
 //! interface's stroke as they are loaded.

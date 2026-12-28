@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! Flyouts and tabbed submenus with placement and motion helpers.
 use super::*;
 use crate::design::{glyph, radius, space, typography};

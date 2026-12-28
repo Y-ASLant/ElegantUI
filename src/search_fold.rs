@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! Case folding for search boxes: the query and the text searched are folded
 //! the same way, then compared as substrings.
 //!

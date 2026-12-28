@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! The frames of the settings cards (a setting, a feature with its state,
 //! the outline of a card pointed out from elsewhere) and the controls they
 //! share: toggles that run a command, segmented choices, inline text boxes.

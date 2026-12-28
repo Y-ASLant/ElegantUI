@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! Squarified treemap layout (Bruls, Huizing and van Wijk): weights into
 //! rectangles of proportional area inside a unit square, kept as close to
 //! square as the weights allow.

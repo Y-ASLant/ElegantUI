@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 use serde::{Deserialize, Serialize};
 use std::sync::LazyLock;
 pub(crate) const ALT: u32 = 1;

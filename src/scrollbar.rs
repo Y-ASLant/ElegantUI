@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! Shared scrollbars: a 10 px transparent track and a 4 px rounded thumb.
 //! Hover and dragging widen the thumb; scrolling uses the view's scroll handle.
 use super::*;

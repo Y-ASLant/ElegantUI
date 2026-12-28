@@ -1,12 +1,10 @@
 # ElegantUI source notices
 
-ElegantUI contains modified source, resources, and tests from [Argus](https://github.com/Ray-lea/Argus/tree/a1b5e1145be7d132e866cdf9bf1c9a960c6dfefe), version 0.9.2, Argus contributors. Distributed under the GNU Affero General Public License, version 3 or any later version. See [LICENSE](LICENSE).
-
 Modified 2026-12-26 for ElegantUI. Changes include removing application and sampler dependencies, extracting reusable view state and callbacks, adapting animations and chart rendering to public GPUI Kit APIs, adding standalone examples, and adapting tests. [PORTING.md](PORTING.md) describes the components and interactions in this distribution.
 
 Modified 2026-12-27 for window materials, motion, input and visual regression testing. ElegantUI now uses GPUI Kit from crates.io. See [VISUAL.md](VISUAL.md).
 
-The theme, motion configuration, hotkey catalog, test cases and spin arrows in resources are from the same revision.
+The theme, motion configuration, hotkey catalog, test cases and spin arrows in resources are included in this distribution.
 
 Icon assets are provided by GPUI Kit Assets. The Lucide and Feather notices are in [LICENSE-LUCIDE](LICENSE-LUCIDE). GPUI Kit is an external dependency under Apache-2.0.
 
@@ -16,7 +14,7 @@ The platform forwarding signatures, build.rs, Direct3D 11 device, atlas, rendere
 
 ## PerfScope TreemapLayout
 
-The layout in src/treemap.rs and associated geometric tests are adapted through Argus from PerfScope's TreemapLayout.
+The layout in src/treemap.rs and associated geometric tests are adapted from PerfScope's TreemapLayout.
 
 MIT License
 

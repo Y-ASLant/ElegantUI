@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! The layout's geometric contract: area proportional to weight, no
 //! overlaps, nothing outside the unit square, slivers dropped.
 //!

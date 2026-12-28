@@ -1,4 +1,3 @@
-// Adapted from Argus by Argus contributors, modified for ElegantUI. AGPL-3.0-or-later.
 //! The processor as a choice of cores: what kinds of cores and caches it is
 //! made of, the choices that go by them, and the selection the core picker
 //! edits. Logical processors go by their number here, counted from 0 across
