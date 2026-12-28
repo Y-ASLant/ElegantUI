@@ -4,7 +4,7 @@
 
 ## 使用与默认行为 · Usage and defaults
 
-Search is enabled by the state helper. Subscribe to committed keys separately from free text.
+Search is enabled by the state helper. A custom render_trigger owns its contents, including the clear button. Listen for committed keys separately from free text.
 
 按名称或英文标识搜索城市。用方向键选择，回车确认，Esc 关闭。
 
@@ -15,6 +15,10 @@ Traits · `Sizable` · `Disableable` · `OnChange`
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn appearance(self, visible: bool) -> Self
+pub fn cleanable(self, enabled: bool) -> Self
+pub fn empty<E: IntoElement + 'static>( self, draw: impl Fn(&mut Window, &App) -> E + 'static, ) -> Self
+pub fn render_trigger<E: IntoElement + 'static>( self, draw: impl Fn(&ComboboxTriggerContext<'_, SearchableVec<ComboItem>>, &mut Window, &mut App) -> E + 'static, ) -> Self
 pub fn state( items: impl IntoIterator<Item = ComboItem>, w: &mut Window, cx: &mut Context<'_, ComboboxState>, ) -> ComboboxState
 pub fn new(state: &Entity<ComboboxState>) -> Self
 pub fn placeholder(self, text: impl Into<SharedString>) -> Self

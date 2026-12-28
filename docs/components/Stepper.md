@@ -4,7 +4,7 @@
 
 ## 使用与默认行为 · Usage and defaults
 
-Pass inclusive limits and an initial integer to the state. The default step is one.
+Pass inclusive limits and an initial integer. The default step is one. Use StepIndicator for a sequence of workflow steps.
 
 长按箭头连续调整，或使用上下键和 Page Up、Page Down。
 

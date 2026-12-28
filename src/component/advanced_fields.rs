@@ -139,6 +139,8 @@ impl RenderOnce for MaskedInput {
 
 #[derive(IntoElement)]
 pub struct NumberInput {
+    input: kit_input::NumberInput,
+    appearance: bool,
     state: Entity<InputState>,
     unit: SharedString,
     label: SharedString,
@@ -147,6 +149,25 @@ pub struct NumberInput {
     pub(super) disabled: bool,
 }
 impl NumberInput {
+    kit_options!(input;
+        placeholder(text:impl Into<SharedString>),
+        prefix(content:impl IntoElement),
+        accessibility_id(id:impl Into<SharedString>),
+        stepper(enabled:bool),
+    );
+    pub fn suffix(mut self, content: impl IntoElement) -> Self {
+        self.unit = "".into();
+        self.input = self.input.suffix(content);
+        self
+    }
+    pub fn appearance(mut self, visible: bool) -> Self {
+        self.appearance = visible;
+        self
+    }
+    pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self {
+        self.label(label)
+    }
+
     pub fn state(
         range: std::ops::RangeInclusive<f64>,
         step: f64,
@@ -176,6 +197,8 @@ impl NumberInput {
         Self {
             state: state.clone(),
             unit: "".into(),
+            input: kit_input::NumberInput::new(state),
+            appearance: true,
             label: "".into(),
             change: None,
             size: ControlSize::Medium,
@@ -215,12 +238,12 @@ impl RenderOnce for NumberInput {
             .relative()
             .h(height(self.size))
             .child(
-                field::surface(p, focused)
+                field::frame_surface(p, focused, self.appearance, true)
                     .size_full()
                     .flex()
                     .items_center()
                     .child(
-                        kit_input::NumberInput::new(&self.state)
+                        self.input
                             .appearance(false)
                             .with_size(self.size)
                             .accessibility_label(self.label)
@@ -230,10 +253,18 @@ impl RenderOnce for NumberInput {
                             }),
                     )
                     .map(|face| {
-                        field::interactive(self.state.entity_id(), !self.disabled && !focused, face)
+                        field::interactive(
+                            self.state.entity_id(),
+                            self.appearance && !self.disabled && !focused,
+                            face,
+                        )
                     }),
             )
-            .child(field::focus_line(self.state.entity_id(), p.accent, focused))
+            .child(field::focus_line(
+                self.state.entity_id(),
+                p.accent,
+                self.appearance && focused,
+            ))
     }
 }
 

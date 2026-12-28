@@ -15,6 +15,10 @@ pub struct Toggle {
 }
 
 impl Toggle {
+    pub fn on_click(self, f: impl Fn(&bool, &mut Window, &mut App) + 'static) -> Self {
+        self.on_change(f)
+    }
+
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             inner: kit_button::Toggle::new(id),
@@ -96,6 +100,10 @@ pub struct ToggleGroup {
 }
 
 impl ToggleGroup {
+    pub fn on_click(self, f: impl Fn(&[bool], &mut Window, &mut App) + 'static) -> Self {
+        self.on_change(f)
+    }
+
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             inner: kit_button::ToggleGroup::new(id),

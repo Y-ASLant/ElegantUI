@@ -87,6 +87,8 @@ impl Render for Preferences {
 
 ## 探索画廊
 
+运行 `cargo run --locked --example export_review` 体验[导出预览](examples/export_review.rs)。在格式框输入「位图」筛选 PNG 和 WebP，选择缩放倍数后点击「检查设置」。取消会保留选择，确认才更新预设。示例只操作窗口内的状态。
+
 [Gallery](GALLERY.md) 按 14 类组织 216 个交互示例，另有 143 个可搜索的图标名称。示例数量包括控件变体和组合案例。[组件对照表](GPUI_KIT.md) 按官方模块列出封装、直接复用的类型及各自的示例入口。
 
 | 想体验的功能 | 推荐入口 |

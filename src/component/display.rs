@@ -7,6 +7,7 @@ use gpui_kit::component::{avatar, empty};
 
 #[derive(IntoElement)]
 pub struct Avatar {
+    placeholder: Option<gpui_kit::component::Icon>,
     id: ElementId,
     name: SharedString,
     source: Option<ImageSource>,
@@ -16,10 +17,16 @@ pub struct Avatar {
     pub(super) size: ControlSize,
 }
 impl Avatar {
+    pub fn placeholder(mut self, icon: impl Into<gpui_kit::component::Icon>) -> Self {
+        self.placeholder = Some(icon.into());
+        self
+    }
+
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
             name: "".into(),
+            placeholder: None,
             source: None,
             status: None,
             click: None,
@@ -50,7 +57,10 @@ impl RenderOnce for Avatar {
         let size = height(self.size);
         let portrait = avatar::Avatar::new()
             .with_size(size)
-            .placeholder(crate::icon("UserIcon", p.muted).size(size * 0.55))
+            .placeholder(
+                self.placeholder
+                    .unwrap_or_else(|| crate::icon("UserIcon", p.muted).size(size * 0.55)),
+            )
             .when(!self.name.trim().is_empty(), |a| a.name(self.name.clone()))
             .when_some(self.source, |a, src| a.src(src));
         let face = div()
@@ -108,6 +118,8 @@ impl RenderOnce for Avatar {
 /// A reusable zero-results view. The optional action belongs to the host.
 #[derive(IntoElement)]
 pub struct Empty {
+    header: Option<empty::EmptyHeader>,
+    content: Option<empty::EmptyContent>,
     id: ElementId,
     title: SharedString,
     description: Option<SharedString>,
@@ -116,10 +128,21 @@ pub struct Empty {
     pub(super) size: ControlSize,
 }
 impl Empty {
+    pub fn header(mut self, header: empty::EmptyHeader) -> Self {
+        self.header = Some(header);
+        self
+    }
+    pub fn content(mut self, content: empty::EmptyContent) -> Self {
+        self.content = Some(content);
+        self
+    }
+
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
             title: labels().empty.into(),
+            header: None,
+            content: None,
             description: None,
             glyph: None,
             action: None,
@@ -152,23 +175,30 @@ impl RenderOnce for Empty {
                 .gap(design::space::inside(design::space::ICON_TEXT))
                 .p_0()
                 .text_color(p.ink)
-                .when_some(self.glyph, |d, name| {
-                    d.child(crate::icon(&name, p.faint).size(h * 0.8))
-                })
-                .child(
-                    div()
-                        .text_size(design::typography::label())
-                        .font_weight(theme::LABEL_WEIGHT)
-                        .child(self.title),
+                .when_else(
+                    self.header.is_some(),
+                    |d| d.children(self.header),
+                    |d| {
+                        d.when_some(self.glyph, |d, name| {
+                            d.child(crate::icon(&name, p.faint).size(h * 0.8))
+                        })
+                        .child(
+                            div()
+                                .text_size(design::typography::label())
+                                .font_weight(theme::LABEL_WEIGHT)
+                                .child(self.title),
+                        )
+                        .when_some(self.description, |d, text| {
+                            d.child(
+                                div()
+                                    .text_size(design::typography::caption())
+                                    .text_color(p.muted)
+                                    .child(text),
+                            )
+                        })
+                    },
                 )
-                .when_some(self.description, |d, text| {
-                    d.child(
-                        div()
-                            .text_size(design::typography::caption())
-                            .text_color(p.muted)
-                            .child(text),
-                    )
-                })
+                .children(self.content)
                 .children(self.action),
         )
     }
@@ -177,6 +207,7 @@ impl RenderOnce for Empty {
 /// Static under reduced motion. A single canvas drives all visible placeholder lines.
 #[derive(IntoElement)]
 pub struct Skeleton {
+    secondary: bool,
     id: ElementId,
     lines: usize,
     avatar: bool,
@@ -185,10 +216,15 @@ pub struct Skeleton {
     pub(super) size: ControlSize,
 }
 impl Skeleton {
+    pub fn secondary(mut self) -> Self {
+        self.secondary = true;
+        self
+    }
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
             lines: 1,
+            secondary: false,
             avatar: false,
             loading: true,
             content: None,
@@ -251,6 +287,7 @@ impl RenderOnce for Skeleton {
                         let alpha = clock.elapsed(w, cx).map_or(0.13, |elapsed| {
                             0.13 + 0.035 * (elapsed.as_secs_f32() * std::f32::consts::PI).cos()
                         });
+                        let alpha = if self.secondary { alpha * 0.55 } else { alpha };
                         let mut left = b.left();
                         if self.avatar {
                             let side = avatar.min(b.size.width);

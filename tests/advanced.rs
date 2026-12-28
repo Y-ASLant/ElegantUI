@@ -35,9 +35,35 @@ impl Render for Demo {
                     s.last = text.clone();
                 }))
                 .into_any_element(),
-            Page::Diff => Diff::new(&self.diff).soft_wrap(true).into_any_element(),
+            Page::Diff => Diff::new(&self.diff)
+                .soft_wrap(true)
+                .header_visible(true)
+                .header_suffix(|_, _, _| {
+                    div()
+                        .debug_selector(|| "diff-suffix".into())
+                        .child("Review")
+                })
+                .change_background(true)
+                .sticky_header(true)
+                .into_any_element(),
             Page::Command => Command::new(&self.command)
+                .header(|_, _, _| {
+                    div()
+                        .debug_selector(|| "command-header".into())
+                        .child("Actions")
+                })
+                .footer(|_, _, _| {
+                    div()
+                        .debug_selector(|| "command-footer".into())
+                        .child("Enter")
+                })
+                .empty(|_, _, _| {
+                    div()
+                        .debug_selector(|| "command-empty".into())
+                        .child("No results")
+                })
                 .item(CommandItem::new("ignore", "Alpha").disabled(true))
+                .separator()
                 .group(
                     "Tools",
                     [
@@ -225,6 +251,24 @@ fn command_highlight_never_executes_and_confirm_fires_once() {
 }
 
 #[test]
+fn command_slots_render_and_empty_results_have_no_action() {
+    let mut app = TestAppContext::single();
+    let (view, cx) = setup(&mut app, Page::Command);
+    cx.update(|w, cx| {
+        view.read(cx).command.clone().update(cx, |s, cx| {
+            s.set_query("absent", w, cx);
+            s.focus(w, cx);
+        })
+    });
+    draw(cx);
+    for slot in ["command-header", "command-footer", "command-empty"] {
+        assert!(cx.debug_bounds(slot).is_some(), "{slot}");
+    }
+    cx.simulate_keystrokes("enter");
+    cx.update(|_, cx| assert_eq!(view.read(cx).changes, 0));
+}
+
+#[test]
 fn command_confirmation_preserves_group_key_after_filtering() {
     let mut app = TestAppContext::single();
     let (view, cx) = setup(&mut app, Page::Command);
@@ -243,6 +287,7 @@ fn command_confirmation_preserves_group_key_after_filtering() {
 fn diff_switches_sides_and_returns_modified_selection() {
     let mut app = TestAppContext::single();
     let (view, cx) = setup(&mut app, Page::Diff);
+    assert!(cx.debug_bounds("diff-suffix").is_some());
     cx.update(|_, cx| {
         view.read(cx).diff.clone().update(cx, |s, cx| {
             s.set_mode(DiffMode::Split, cx);

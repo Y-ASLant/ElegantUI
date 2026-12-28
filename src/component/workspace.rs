@@ -200,6 +200,8 @@ impl kit_sidebar::SidebarItem for Menu {
 
 #[derive(IntoElement)]
 pub struct Sidebar {
+    side: Side,
+    collapsible: kit_sidebar::SidebarCollapsible,
     id: ElementId,
     width: Pixels,
     items: Vec<SidebarItem>,
@@ -211,11 +213,28 @@ pub struct Sidebar {
     pub(super) size: ControlSize,
 }
 impl Sidebar {
+    pub fn side(mut self, side: Side) -> Self {
+        self.side = side;
+        self
+    }
+    pub fn collapsible(mut self, mode: impl Into<kit_sidebar::SidebarCollapsible>) -> Self {
+        self.collapsible = mode.into();
+        self
+    }
+    pub fn child(self, item: SidebarItem) -> Self {
+        self.item(item)
+    }
+    pub fn children(self, items: impl IntoIterator<Item = SidebarItem>) -> Self {
+        self.items(items)
+    }
+
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
             items: vec![],
             width: px(196.),
+            side: Side::Left,
+            collapsible: Default::default(),
             selected: None,
             collapsed: false,
             change: None,
@@ -266,7 +285,7 @@ impl RenderOnce for Sidebar {
             change: self.change,
             palette: p,
             height: height(self.size) + design::space::COMPACT,
-            collapsed: self.collapsed,
+            collapsed: self.collapsed && self.collapsible == kit_sidebar::SidebarCollapsible::Icon,
             anchor: Rc::default(),
         };
         let collapsed_row = style
@@ -286,6 +305,8 @@ impl RenderOnce for Sidebar {
             accent: p.accent,
         };
         kit_sidebar::Sidebar::new(self.id)
+            .side(self.side)
+            .collapsible(self.collapsible)
             .collapsed(self.collapsed)
             .w(self.width)
             .bg(p.layer)

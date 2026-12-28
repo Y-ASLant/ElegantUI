@@ -17,7 +17,9 @@ pub(super) fn recipe(
                 .invalid(!self.interval.read(cx).value().is_empty() && !matches!(self.interval.read(cx).value().parse::<u16>(),Ok(1..=60)))
                 .on_change(cx.listener(|_,_,_,cx|cx.notify()))"#.into()),
         "format_select"=>("format:SharedString",r#"format:"png".into()"#,
-            r#"Select::new("format-choice").label("导出格式").selected(self.format.clone())
+            r#"Select::new("format-choice").label("导出格式")
+                .search_placeholder("搜索格式").highlight_matches(true)
+                .empty(|_,cx|div().text_color(Palette::current(cx).muted).child("无匹配格式")).selected(self.format.clone())
                 .item("png","PNG 位图").item_disabled("pdf","PDF（不可用）",true)
                 .item("svg","SVG 矢量图").item("webp","WebP 位图").menu_width(px(208.)).menu_max_h(px(128.))
                 .on_change(cx.listener(|s,key:&SharedString,_,cx|{s.format=key.clone();cx.notify();}))"#.into()),

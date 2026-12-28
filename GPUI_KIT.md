@@ -14,16 +14,46 @@
 
 例如，导入 `use elegant_ui::component::{Button, button::Button as KitButton};` 后可以在同一视图使用两种按钮。按钮组的子项为 `KitButton`，也可用别名 `GroupButton`。使用命名导入可以避免 `component::*` 与应用自己的 `theme`、`input` 等模块重名。
 
+### 同名类型如何选
+
+[导出预览](examples/export_review.rs) 将步骤、单选组、带搜索的选择框和确认弹窗放在同一窗口。运行 `cargo run --locked --example export_review`。下列五组分别校验实际的 Kit 类型路径，原有数值、列表和表格 API 保持可用。
+
+| 用途 | Kit 模块 | 扁平入口 | 相关入口 |
+| --- | --- | --- | --- |
+| 流程步骤 | `stepper::Stepper` | `StepIndicator`、`StepperItem` | 数字增减用 `Stepper` |
+| 受控单选组 | `radio::RadioGroup` | `RadioButtonGroup`，子项用 `GroupRadio` | 基础交互用 `RadioGroup` |
+| 搜索选择状态 | `searchable_list::SearchableListState` | `SearchableSelectionState` | 虚拟列表的委托状态用 `SearchableListState` |
+| 组合式表格 | `table::Table` | `Table`、`TableHead`、`TableRow`、`TableCell` 等 | 大数据委托用 `DataTable` |
+| 数据列选项 | `table::Column` | `TableColumn` | 指标表用 `Column` |
+
 ### 行为对照
 
 | 任务 | Fluent 入口 | 回归验证 |
 | --- | --- | --- |
 | 输入间隔 | [带单位输入](examples/gallery/families.rs#L285) 的前后缀与可编辑文本分开。输入错误时显示校验边框 | 检查输入值、重复渲染后的 Change 次数和 Enter 通知 |
-| 选择格式 | [可用格式选择](examples/gallery/families.rs#L308) 用稳定键，禁用项保留在菜单中。可搜索多选使用 `Combobox` | 鼠标禁用项、方向键跳过、首字符定位、Esc 取消、清除与展开次数 |
-| 说明浮层 | [常驻说明](examples/gallery/families.rs#L332) 关闭外部点击收起，保留 Esc | 检查点击外部后内容保留、Esc 后消失 |
-| 同步开关 | [状态文字与颜色](examples/gallery/families.rs#L350) 保留布尔回调，按阅读方向放置开关文字 | 输入回放断言模型更新，状态矩阵验证选中与禁用效果 |
+| 选择格式 | [可用格式选择](examples/gallery/families.rs#L308) 用 `search_placeholder` 启用键名和标签筛选，重新打开清空查询。默认保留首字符定位。多选使用 `Combobox` | 鼠标禁用项、方向键跳过、首字符定位、Esc 取消、清除与展开次数 |
+| 搜索命令 | [命令面板](examples/gallery/advanced.rs#L290) 支持标题、页脚、空结果插槽和分隔线。`on_change` 报告高亮键，`on_confirm` 执行命令 | [回放](tests/advanced.rs) 检查空结果、过滤后的分组键和一次确认 |
+| 路径与展开 | `BreadcrumbItem::on_click` 优先于路径的统一回调。手风琴的 `expanded` 覆盖单项 `open` | 同时检查 `on_toggle_click` 的显示索引和 `on_change` 的稳定键，跳过禁用项 |
+| 应用预设 | `Dialog::trigger` 包住没有自身操作的按钮，`on_ok` 或 `on_cancel` 返回 false 保留弹窗 | [整窗回放](examples/export_review.rs) 检查筛选、取消、重新打开和应用。专项测试还覆盖拒绝关闭、焦点与嵌套 |
+| 说明浮层 | [常驻说明](examples/gallery/families.rs#L339) 关闭外部点击收起，保留 Esc | 检查点击外部后内容保留、Esc 后消失 |
+| 同步开关 | [状态文字与颜色](examples/gallery/families.rs#L357) 保留布尔回调，按阅读方向放置开关文字 | 输入回放断言模型更新，状态矩阵验证选中与禁用效果 |
 
 [专项测试](tests/kit_parity.rs) 在虚拟窗口中验证以上交互。[矩阵说明](VISUAL.md#控件状态矩阵) 区分了像素验证、交互回放和需实机检查的行为。引用同一原生模块能保证类型相同，不能证明每个 Fluent 封装的所有行为都与原生版本相同。
+
+### 配置与回调约定
+
+- `Select::cleanable` 控制清除按钮的可见性。用 `on_clear` 清除宿主键，清除不会伪造一次选择。自定义 `Combobox::render_trigger` 时由触发器绘制清除操作。
+- `TextField`、`Textarea` 可直接设置 `token`、`on_token_hover`、`on_token_click` 和边框。实体持有文本与选区。数字输入的前缀、后缀和步进器独立配置。
+- `Dialog::show` 的基本面板和 `sheet()` 沿用 Fluent 宿主。设置 `centered`、`keyboard`、`content`、`on_ok` 等 Kit 模态选项后使用 Kit 对话框栈，优先于侧边面板样式。按钮由 `footer` 提供。Enter 先交给当前焦点控件。
+- `DropdownButton` 可以用 `items` 和 `on_change` 接收稳定键。若指定 `button` 或 `dropdown_menu`，使用 Kit 的拆分按钮和菜单回调，请在菜单构造器中定义条目。自定义 `Popover` 触发器支持箭头、边界和触发器样式。
+- `ListItem`、`BreadcrumbItem` 的行级闭包接受 `cx.listener`，捕获的数据需满足 `Send + Sync`。列表后缀每帧构建。仅在界面线程上持有的状态可以放到视图实体中。进度环 `Spinner::ease` 接受可跨线程共享且可安全展开的缓动函数。
+- `Diff` 的标题、标记、批注和行内装饰共享同一个 `DiffState`。用 `on_line_hover` 获取悬停行，用 `on_text_click` 决定是否消费文本点击。`TextView` 支持自定义 Markdown 块、插件、代码块与表格操作。
+
+### 如何复核差异
+
+上一版对照表共列出 274 个「类型与方法名」差异。其中 214 项由 Fluent 新增同名入口，11 项由 `Disableable`、`Sizable` 提供，49 项属于上面的五组类型映射。使用 `elegant_ui::prelude::*` 会同时导入这两个 trait。对于需要原始签名的场景，可直接使用各模块的同名类型。
+
+在仓库根目录运行 `python -B tools/kit_parity.py --check`，CI 会核对 75 个模块、51 个独立封装的公开方法名和 5 个对应原类型。更新报告无法绕过缺失入口检查。方法名相同不保证签名、默认值或所有交互相同。运行 `cargo test --locked --features ui-tests --test kit_parity --test advanced --example export_review` 验证上表中的具体行为。
 
 ## 同一模块中的组合控件
 
@@ -78,7 +108,7 @@
 | [`speech`](https://docs.rs/gpui-component/1.1.0/gpui_component/speech/) | `SpeechButton`、`SpeechState` | [语音输入](examples/gallery/communication.rs#L286) | 音频源和识别器均可注入，Gallery 使用模拟输入。 |
 | [`status_bar`](https://docs.rs/gpui-component/1.1.0/gpui_component/status_bar/) | `StatusBar` | [状态栏](examples/gallery/general.rs#L236) | 左右区域可放置任意控件。 |
 | [`tab`](https://docs.rs/gpui-component/1.1.0/gpui_component/tab/) | `TabBar`、`Tab` | [标签栏](examples/gallery/integrations.rs#L393) | 支持点击切换和拖动重排。 |
-| [`table`](https://docs.rs/gpui-component/1.1.0/gpui_component/table/) | `DataTable`、`TableDelegate` | [通用数据表](examples/gallery/integrations.rs#L517) | 委托负责单元格、排序和可访问文本，列类型为 TableColumn。 |
+| [`table`](https://docs.rs/gpui-component/1.1.0/gpui_component/table/) | `Table`、`TableColumn`、`DataTable`、`TableDelegate` | [通用数据表](examples/gallery/integrations.rs#L517) | 委托负责单元格、排序和可访问文本，列类型为 TableColumn。 |
 | [`toolbar`](https://docs.rs/gpui-component/1.1.0/gpui_component/toolbar/) | `Toolbar`、`ToolbarGroup` | [分组工具栏](examples/gallery/integrations.rs#L549) | 按组组织操作并统一尺寸。 |
 | [`tooltip`](https://docs.rs/gpui-component/1.1.0/gpui_component/tooltip/) | `Tooltip` | [自定义提示](examples/gallery/integrations.rs#L592) | 支持自定义内容和按键提示。 |
 
@@ -91,19 +121,19 @@
 | [`avatar`](https://docs.rs/gpui-component/1.1.0/gpui_component/avatar/) | `Avatar` | [头像](examples/gallery/controls.rs#L112) |
 | [`badge`](https://docs.rs/gpui-component/1.1.0/gpui_component/badge/) | `Badge` | [徽标](examples/gallery/essentials.rs#L248) |
 | [`button`](https://docs.rs/gpui-component/1.1.0/gpui_component/button/) | `Button`、`DropdownButton` | [按钮](examples/gallery/samples.rs#L1760) |
-| [`carousel`](https://docs.rs/gpui-component/1.1.0/gpui_component/carousel/) | `Carousel` | [轮播](examples/gallery/advanced.rs#L568) |
-| [`chart`](https://docs.rs/gpui-component/1.1.0/gpui_component/chart/) | `Chart` | [通用图表](examples/gallery/advanced.rs#L467) |
+| [`carousel`](https://docs.rs/gpui-component/1.1.0/gpui_component/carousel/) | `Carousel` | [轮播](examples/gallery/advanced.rs#L581) |
+| [`chart`](https://docs.rs/gpui-component/1.1.0/gpui_component/chart/) | `Chart` | [通用图表](examples/gallery/advanced.rs#L480) |
 | [`checkbox`](https://docs.rs/gpui-component/1.1.0/gpui_component/checkbox/) | `Checkbox` | [复选框](examples/gallery/essentials.rs#L71) |
 | [`color_picker`](https://docs.rs/gpui-component/1.1.0/gpui_component/color_picker/) | `ColorPicker` | [颜色选择器](examples/gallery/patterns.rs#L193) |
 | [`combobox`](https://docs.rs/gpui-component/1.1.0/gpui_component/combobox/) | `Combobox` | [可搜索选择框](examples/gallery/essentials.rs#L147) |
-| [`command`](https://docs.rs/gpui-component/1.1.0/gpui_component/command/) | `Command` | [命令面板](examples/gallery/advanced.rs#L287) |
+| [`command`](https://docs.rs/gpui-component/1.1.0/gpui_component/command/) | `Command` | [命令面板](examples/gallery/advanced.rs#L290) |
 | [`date_picker`](https://docs.rs/gpui-component/1.1.0/gpui_component/date_picker/) | `DatePicker` | [日期选择](examples/gallery/patterns.rs#L167) |
 | [`dialog`](https://docs.rs/gpui-component/1.1.0/gpui_component/dialog/) | `Dialog` | [窗口对话框](examples/gallery/api.rs#L185) |
 | [`diff`](https://docs.rs/gpui-component/1.1.0/gpui_component/diff/) | `Diff` | [代码差异](examples/gallery/advanced.rs#L226) |
 | [`dock`](https://docs.rs/gpui-component/1.1.0/gpui_component/dock/) | `Dock` | [停靠面板](examples/gallery/advanced.rs#L129) |
 | [`empty`](https://docs.rs/gpui-component/1.1.0/gpui_component/empty/) | `Empty` | [空状态](examples/gallery/controls.rs#L220) |
 | [`form`](https://docs.rs/gpui-component/1.1.0/gpui_component/form/) | `Form`、`FormField` | [表单](examples/gallery/essentials.rs#L187) |
-| [`grid_layout`](https://docs.rs/gpui-component/1.1.0/gpui_component/grid_layout/) | `GridLayout` | [自由网格](examples/gallery/advanced.rs#L369) |
+| [`grid_layout`](https://docs.rs/gpui-component/1.1.0/gpui_component/grid_layout/) | `GridLayout` | [自由网格](examples/gallery/advanced.rs#L382) |
 | [`input`](https://docs.rs/gpui-component/1.1.0/gpui_component/input/) | `TextField`、`Textarea`、`Editor` | [输入框](examples/gallery/samples.rs#L1821) |
 | [`kbd`](https://docs.rs/gpui-component/1.1.0/gpui_component/kbd/) | `Keycaps` | [快捷键](examples/gallery/samples.rs#L1945) |
 | [`label`](https://docs.rs/gpui-component/1.1.0/gpui_component/label/) | `Label` | [字段标签](examples/gallery/essentials.rs#L225) |
@@ -112,7 +142,7 @@
 | [`pagination`](https://docs.rs/gpui-component/1.1.0/gpui_component/pagination/) | `Pagination` | [分页](examples/gallery/controls.rs#L149) |
 | [`popover`](https://docs.rs/gpui-component/1.1.0/gpui_component/popover/) | `Popover` | [浮层](examples/gallery/essentials.rs#L366) |
 | [`progress`](https://docs.rs/gpui-component/1.1.0/gpui_component/progress/) | `Progress` | [进度条](examples/gallery/essentials.rs#L309) |
-| [`radio`](https://docs.rs/gpui-component/1.1.0/gpui_component/radio/) | `Radio`、`RadioGroup` | [单选框](examples/gallery/essentials.rs#L99) |
+| [`radio`](https://docs.rs/gpui-component/1.1.0/gpui_component/radio/) | `Radio`、`RadioGroup`、`RadioButtonGroup` | [单选框](examples/gallery/essentials.rs#L99) |
 | [`resizable`](https://docs.rs/gpui-component/1.1.0/gpui_component/resizable/) | `Resizable` | [可调面板](examples/gallery/controls.rs#L365) |
 | [`scroll`](https://docs.rs/gpui-component/1.1.0/gpui_component/scroll/) | `scrollbar::scrollbar` | [滚动滑块](examples/gallery/inputs.rs#L409) |
 | [`select`](https://docs.rs/gpui-component/1.1.0/gpui_component/select/) | `Select` | [下拉选择](examples/gallery/samples.rs#L1897) |
@@ -120,10 +150,10 @@
 | [`skeleton`](https://docs.rs/gpui-component/1.1.0/gpui_component/skeleton/) | `Skeleton` | [骨架屏](examples/gallery/controls.rs#L255) |
 | [`slider`](https://docs.rs/gpui-component/1.1.0/gpui_component/slider/) | `Slider` | [滑块](examples/gallery/essentials.rs#L124) |
 | [`spinner`](https://docs.rs/gpui-component/1.1.0/gpui_component/spinner/) | `Spinner` | [加载指示器](examples/gallery/samples.rs#L2048) |
-| [`stepper`](https://docs.rs/gpui-component/1.1.0/gpui_component/stepper/) | `Stepper` | [数字步进](examples/gallery/inputs.rs#L143) |
+| [`stepper`](https://docs.rs/gpui-component/1.1.0/gpui_component/stepper/) | `StepIndicator`、`Stepper` | [流程步骤](examples/export_review.rs)、[数字步进](examples/gallery/inputs.rs#L143) |
 | [`switch`](https://docs.rs/gpui-component/1.1.0/gpui_component/switch/) | `Switch` | [开关](examples/gallery/samples.rs#L1781) |
 | [`tag`](https://docs.rs/gpui-component/1.1.0/gpui_component/tag/) | `Tag` | [标签](examples/gallery/essentials.rs#L404) |
-| [`text`](https://docs.rs/gpui-component/1.1.0/gpui_component/text/) | `TextView` | [富文本](examples/gallery/advanced.rs#L432) |
+| [`text`](https://docs.rs/gpui-component/1.1.0/gpui_component/text/) | `TextView` | [富文本](examples/gallery/advanced.rs#L445) |
 | [`time_field`](https://docs.rs/gpui-component/1.1.0/gpui_component/time_field/) | `TimeField` | [时间输入](examples/gallery/controls.rs#L194) |
 | [`tree`](https://docs.rs/gpui-component/1.1.0/gpui_component/tree/) | `Tree` | [树形控件](examples/gallery/controls.rs#L413) |
 

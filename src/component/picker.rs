@@ -11,6 +11,7 @@ mod palette;
 /// The same trigger works for a single date or a range.
 #[derive(IntoElement)]
 pub struct DatePicker {
+    appearance: bool,
     state: Entity<DatePickerState>,
     change: Option<Callback<DatePickerEvent>>,
     picker: date_picker::DatePicker,
@@ -19,11 +20,20 @@ pub struct DatePicker {
     pub(super) disabled: bool,
 }
 impl DatePicker {
+    pub fn appearance(mut self, visible: bool) -> Self {
+        self.appearance = visible;
+        self
+    }
+    pub fn cleanable(self, enabled: bool) -> Self {
+        self.clearable(enabled)
+    }
+
     pub fn new(state: &Entity<DatePickerState>) -> Self {
         Self {
             state: state.clone(),
             change: None,
             picker: date_picker::DatePicker::new(state),
+            appearance: true,
             label: None,
             size: ControlSize::Medium,
             disabled: false,
@@ -100,7 +110,7 @@ impl RenderOnce for DatePicker {
             .when_some(self.label, |d, label| d.aria_label(label))
             .when(self.disabled, |d| d.opacity(design::opacity::DISABLED))
             .child(
-                field::surface(p, focused)
+                field::frame_surface(p, focused, self.appearance, true)
                     .size_full()
                     .flex()
                     .items_center()
@@ -113,16 +123,25 @@ impl RenderOnce for DatePicker {
                             .text_size(design::typography::body()),
                     )
                     .map(|face| {
-                        field::interactive(self.state.entity_id(), !self.disabled && !focused, face)
+                        field::interactive(
+                            self.state.entity_id(),
+                            self.appearance && !self.disabled && !focused,
+                            face,
+                        )
                     }),
             )
-            .child(field::focus_line(self.state.entity_id(), p.accent, focused))
+            .child(field::focus_line(
+                self.state.entity_id(),
+                p.accent,
+                self.appearance && focused,
+            ))
     }
 }
 
 /// A swatch and the current hexadecimal reading share the palette trigger.
 #[derive(IntoElement)]
 pub struct ColorPicker {
+    glyph: Option<SharedString>,
     state: Entity<ColorPickerState>,
     change: Option<Callback<ColorPickerEvent>>,
     featured: Option<Vec<Hsla>>,
@@ -134,11 +153,20 @@ pub struct ColorPicker {
     pub(super) disabled: bool,
 }
 impl ColorPicker {
+    pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self {
+        self.label(label)
+    }
+    pub fn icon(mut self, name: impl Into<SharedString>) -> Self {
+        self.glyph = Some(name.into());
+        self
+    }
+
     pub fn new(state: &Entity<ColorPickerState>) -> Self {
         Self {
             state: state.clone(),
             change: None,
             featured: None,
+            glyph: None,
             label: labels().choose_color.into(),
             placeholder: None,
             accessibility_id: None,
@@ -227,7 +255,10 @@ impl RenderOnce for ColorPicker {
                     .border_color(color.map_or(p.stroke, |c| c.darken(0.3)))
                     .bg(color.unwrap_or(p.control_face)),
             )
-            .child(title);
+            .child(title)
+            .when_some(self.glyph, |d, name| {
+                d.child(crate::icon(&name, p.muted).size(design::glyph::SMALL))
+            });
         if self.disabled {
             return trigger
                 .opacity(design::opacity::DISABLED)

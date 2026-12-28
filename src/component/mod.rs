@@ -7,6 +7,19 @@ use crate::{Palette, widgets};
 use gpui_kit::{prelude::FluentBuilder as _, *};
 use std::rc::Rc;
 
+// Only use this for one-to-one options on a retained Kit builder. Methods
+// that translate state, callbacks or defaults belong in the control itself.
+macro_rules! kit_options {
+    ($field:ident; $($method:ident($arg:ident: $ty:ty)),+ $(,)?) => {
+        $(
+            pub fn $method(mut self, $arg: $ty) -> Self {
+                self.$field = self.$field.$method($arg);
+                self
+            }
+        )+
+    };
+}
+
 #[derive(Default)]
 struct Interaction {
     focus: Option<FocusHandle>,
@@ -94,6 +107,12 @@ macro_rules! editing_options {
             pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self {
                 self.configure_input(|input| input.accessibility_id(id))
             }
+            pub fn aria_label(self, label: impl Into<SharedString>) -> Self {
+                self.label(label)
+            }
+            pub fn role(self, role: impl Into<gpui_kit::component::RoleOverride>) -> Self {
+                self.configure_input(|input| input.role(role))
+            }
             pub fn tab_index(self, index: isize) -> Self {
                 self.configure_input(|input| input.tab_index(index))
             }
@@ -117,6 +136,30 @@ macro_rules! editing_options {
             ) -> Self {
                 self.event = Some(Rc::new(f));
                 self
+            }
+        }
+    };
+}
+macro_rules! token_options {
+    ($control:ident) => {
+        impl $control {
+            pub fn token<E: IntoElement>(
+                self,
+                draw: impl Fn(&input::InlineTokenContext, &mut Window, &mut App) -> E + 'static,
+            ) -> Self {
+                self.configure_input(|input| input.token(draw))
+            }
+            pub fn on_token_click(
+                self,
+                f: impl Fn(&input::InlineTokenClickEvent, &mut Window, &mut App) + 'static,
+            ) -> Self {
+                self.configure_input(|input| input.on_token_click(f))
+            }
+            pub fn on_token_hover(
+                self,
+                f: impl Fn(&input::InlineTokenHoverEvent, &mut Window, &mut App) + 'static,
+            ) -> Self {
+                self.configure_input(|input| input.on_token_hover(f))
             }
         }
     };

@@ -139,6 +139,7 @@ impl RenderOnce for Badge {
 
 #[derive(IntoElement)]
 pub struct Tag {
+    kit_variant: Option<tag::TagVariant>,
     color: Option<Hsla>,
     radius: Option<Pixels>,
     outline: bool,
@@ -150,12 +151,43 @@ pub struct Tag {
     pub(super) disabled: bool,
 }
 impl Tag {
+    pub fn primary(id: impl Into<ElementId>) -> Self {
+        Self::new(id).with_variant(tag::TagVariant::Primary)
+    }
+    pub fn secondary(id: impl Into<ElementId>) -> Self {
+        Self::new(id).with_variant(tag::TagVariant::Secondary)
+    }
+    pub fn success(id: impl Into<ElementId>) -> Self {
+        Self::new(id).with_variant(tag::TagVariant::Success)
+    }
+    pub fn warning(id: impl Into<ElementId>) -> Self {
+        Self::new(id).with_variant(tag::TagVariant::Warning)
+    }
+    pub fn info(id: impl Into<ElementId>) -> Self {
+        Self::new(id).with_variant(tag::TagVariant::Info)
+    }
+    pub fn danger(id: impl Into<ElementId>) -> Self {
+        Self::new(id).with_variant(tag::TagVariant::Danger)
+    }
+    pub fn custom(id: impl Into<ElementId>, color: Hsla, foreground: Hsla, border: Hsla) -> Self {
+        Self::new(id).with_variant(tag::TagVariant::Custom {
+            color,
+            foreground,
+            border,
+        })
+    }
+    pub fn with_variant(mut self, variant: tag::TagVariant) -> Self {
+        self.kit_variant = Some(variant);
+        self
+    }
+
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
             text: "".into(),
             status: Status::Neutral,
             remove: None,
+            kit_variant: None,
             color: None,
             radius: None,
             outline: false,
@@ -168,10 +200,12 @@ impl Tag {
         self
     }
     pub fn variant(mut self, status: Status) -> Self {
+        self.kit_variant = None;
         self.status = status;
         self
     }
     pub fn color(mut self, color: impl Into<Hsla>) -> Self {
+        self.kit_variant = None;
         self.color = Some(color.into());
         self
     }
@@ -206,6 +240,28 @@ impl RenderOnce for Tag {
             space::scaled(space::TIGHT).min(((h - design::glyph::SMALL) / 2. - border).max(px(0.)));
         let outer = self.radius.unwrap_or_else(radius::control).min(h * 0.5);
         let name = crate::i18n::interpolate(labels().remove, &self.text);
+        let colors = self.kit_variant.map(|variant| {
+            use gpui_kit::component::ActiveTheme as _;
+            use tag::TagVariant::*;
+            let t = cx.theme();
+            match variant {
+                Primary => (p.accent, p.on_accent, p.accent),
+                Secondary => (p.control_face, p.ink, p.stroke),
+                Danger => (p.danger, p.on_danger, p.danger),
+                Success => (p.success, theme::legible_ink(p.success, p.ink), p.success),
+                Warning => (p.warning, theme::legible_ink(p.warning, p.ink), p.warning),
+                Info => (t.info, t.info_foreground, t.info),
+                Color(c) => {
+                    let bg = c.scale(if p.dark { 950 } else { 50 });
+                    (bg, theme::legible_ink(bg, p.ink), c.scale(500))
+                }
+                Custom {
+                    color,
+                    foreground,
+                    border,
+                } => (color, foreground, border),
+            }
+        });
         div()
             .id(self.id)
             .flex()
@@ -236,6 +292,10 @@ impl RenderOnce for Tag {
                 color.opacity(0.11)
             })
             .text_color(p.ink)
+            .when_some(colors, |d, (bg, fg, edge)| {
+                d.border_color(edge)
+                    .when(!self.outline, |d| d.bg(bg).text_color(fg))
+            })
             .text_size(crate::design::typography::caption())
             .when(self.disabled, |d| {
                 d.opacity(crate::design::opacity::DISABLED)
@@ -288,6 +348,27 @@ pub struct Alert {
     pub(super) size: ControlSize,
 }
 impl Alert {
+    pub fn with_variant(self, variant: alert::AlertVariant) -> Self {
+        self.variant(match variant {
+            alert::AlertVariant::Default | alert::AlertVariant::Info => Status::Neutral,
+            alert::AlertVariant::Warning => Status::Warning,
+            alert::AlertVariant::Error => Status::Error,
+            alert::AlertVariant::Success => Status::Success,
+        })
+    }
+    pub fn info(id: impl Into<ElementId>, text: impl Into<SharedString>) -> Self {
+        Self::new(id, text).variant(Status::Neutral)
+    }
+    pub fn warning(id: impl Into<ElementId>, text: impl Into<SharedString>) -> Self {
+        Self::new(id, text).variant(Status::Warning)
+    }
+    pub fn error(id: impl Into<ElementId>, text: impl Into<SharedString>) -> Self {
+        Self::new(id, text).variant(Status::Error)
+    }
+    pub fn success(id: impl Into<ElementId>, text: impl Into<SharedString>) -> Self {
+        Self::new(id, text).variant(Status::Success)
+    }
+
     pub fn new(id: impl Into<ElementId>, message: impl Into<SharedString>) -> Self {
         Self {
             id: id.into(),
@@ -440,6 +521,13 @@ pub struct Progress {
     pub(super) size: ControlSize,
 }
 impl Progress {
+    pub fn loading(self, value: bool) -> Self {
+        self.indeterminate(value)
+    }
+    pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self {
+        self.label(label)
+    }
+
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),

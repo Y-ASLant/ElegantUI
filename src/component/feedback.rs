@@ -1,19 +1,66 @@
 //! Compact values and visible-only animation.
 use super::*;
 use std::time::Duration;
+use std::{
+    panic::{RefUnwindSafe, UnwindSafe},
+    sync::Arc,
+};
 
 #[derive(IntoElement)]
 pub struct Keycaps {
+    appearance: bool,
+    outline: bool,
+    binding: Option<Kbd>,
     keys: Vec<SharedString>,
     off: bool,
     flash: f32,
     pub(super) size: ControlSize,
 }
 impl Keycaps {
+    pub fn label(text: impl Into<SharedString>) -> Self {
+        Self::new([text])
+    }
+    pub fn appearance(mut self, enabled: bool) -> Self {
+        self.appearance = enabled;
+        self
+    }
+    pub fn outline(mut self) -> Self {
+        self.outline = true;
+        self
+    }
+    pub fn format(stroke: &Keystroke) -> String {
+        Kbd::format(stroke)
+    }
+    fn binding(key: Kbd) -> Self {
+        let mut caps = Self::new(Vec::<SharedString>::new());
+        caps.binding = Some(key);
+        caps
+    }
+    pub fn binding_for_action(
+        action: &dyn Action,
+        context: Option<&str>,
+        w: &Window,
+    ) -> Option<Self> {
+        Kbd::binding_for_action(action, context, w).map(Self::binding)
+    }
+    pub fn binding_for_action_in(
+        action: &dyn Action,
+        focus: &FocusHandle,
+        w: &Window,
+    ) -> Option<Self> {
+        Kbd::binding_for_action_in(action, focus, w).map(Self::binding)
+    }
+    pub fn global_binding_for_action(action: &dyn Action, w: &Window) -> Option<Self> {
+        Kbd::global_binding_for_action(action, w).map(Self::binding)
+    }
+
     pub fn new(keys: impl IntoIterator<Item = impl Into<SharedString>>) -> Self {
         Self {
             keys: keys.into_iter().map(Into::into).collect(),
             off: false,
+            appearance: true,
+            outline: false,
+            binding: None,
             flash: 0.,
             size: ControlSize::Medium,
         }
@@ -29,10 +76,20 @@ impl Keycaps {
     pub(crate) fn build(self, p: Palette) -> AnyElement {
         let Self {
             keys,
+            appearance,
+            outline,
+            binding,
             off,
             flash,
             size,
         } = self;
+        if let Some(key) = binding {
+            return key
+                .appearance(appearance)
+                .when(outline, |k| k.outline())
+                .when(off, |k| k.opacity(crate::design::opacity::DISABLED))
+                .into_any_element();
+        }
         let tint = move |rest: Hsla| {
             if flash > 0. {
                 rest.blend(p.accent.opacity(flash))
@@ -48,12 +105,13 @@ impl Keycaps {
                 div()
                     .px(crate::design::space::scaled(crate::design::space::RELATED))
                     .py(crate::design::space::scaled(crate::design::space::TIGHT))
-                    .border_1()
-                    .border_b_2()
+                    .when(appearance, |d| {
+                        d.border_1().when(!outline, |d| d.border_b_2())
+                    })
                     .when(off, |d| d.border_dashed())
                     .border_color(tint(p.stroke_strong))
                     .rounded(crate::design::radius::control())
-                    .bg(p.control_face)
+                    .when(appearance && !outline, |d| d.bg(p.control_face))
                     .text_size(crate::design::typography::compact_label(
                         size,
                         crate::design::typography::caption(),
@@ -156,22 +214,40 @@ impl RenderOnce for StatusPill {
     }
 }
 
+type Ease = Arc<dyn Fn(f32) -> f32 + Send + Sync + UnwindSafe + RefUnwindSafe>;
+
 /// An indeterminate progress ring. Offscreen, stopped and reduced-motion
 /// instances do not ask GPUI for frames.
 #[derive(IntoElement)]
 pub struct Spinner {
+    icon: Option<gpui_kit::component::Icon>,
+    easing: Option<Ease>,
     id: ElementId,
     pub(super) size: ControlSize,
     color: Option<Hsla>,
     running: bool,
 }
 impl Spinner {
+    pub fn icon(mut self, icon: impl Into<gpui_kit::component::Icon>) -> Self {
+        self.icon = Some(icon.into());
+        self
+    }
+    pub fn ease(
+        mut self,
+        f: impl Fn(f32) -> f32 + Send + Sync + UnwindSafe + RefUnwindSafe + 'static,
+    ) -> Self {
+        self.easing = Some(Arc::new(f));
+        self
+    }
+
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
             size: ControlSize::Medium,
             color: None,
             running: true,
+            icon: None,
+            easing: None,
         }
     }
     pub fn color(mut self, color: Hsla) -> Self {
@@ -198,6 +274,23 @@ impl RenderOnce for Spinner {
             ControlSize::Size(s) => f32::from(s).max(6.),
             other => f32::from(height(other)) * 0.625,
         };
+        if let Some(icon) = self.icon {
+            if !self.running || cx.reduce_motion() {
+                return icon
+                    .size(px(size))
+                    .text_color(color)
+                    .when(!self.running, |i| {
+                        i.opacity(crate::design::opacity::DISABLED)
+                    })
+                    .into_any_element();
+            }
+            return spinner::Spinner::new()
+                .icon(icon)
+                .color(color)
+                .with_size(px(size))
+                .when_some(self.easing, |s, f| s.ease(move |t| f(t)))
+                .into_any_element();
+        }
         let clock = crate::motion::LoopClock::new(&self.id, self.running, w, cx);
         div()
             .id(self.id)
@@ -233,7 +326,15 @@ impl RenderOnce for Spinner {
                             gpui_kit::BorderStyle::Solid,
                         ));
                         let radius = half - stroke * 0.5;
-                        let (sin, cos) = arc_start(elapsed).sin_cos();
+                        let angle = self.easing.as_ref().map_or_else(
+                            || arc_start(elapsed),
+                            |ease| {
+                                let phase = (elapsed.as_secs_f64() / SPIN_PERIOD.as_secs_f64())
+                                    .fract() as f32;
+                                (ease(phase).clamp(0., 1.) - 0.25) * std::f32::consts::TAU
+                            },
+                        );
+                        let (sin, cos) = angle.sin_cos();
                         let mut arc = PathBuilder::stroke(stroke);
                         arc.move_to(center + point(radius * cos, radius * sin));
                         arc.arc_to(
@@ -250,6 +351,7 @@ impl RenderOnce for Spinner {
                 )
                 .size_full(),
             )
+            .into_any_element()
     }
 }
 

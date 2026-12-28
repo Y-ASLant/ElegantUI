@@ -6,16 +6,16 @@ input control disabled focus invalid readonly long
 search_field control disabled focus readonly long
 pill control error long
 editor control disabled
-command control item-disabled
+command control item-disabled header no-search
 accordion control disabled expanded long item-disabled
 avatar control disabled long
-pagination control disabled first last
+pagination control disabled first last compact
 dropdown_button control disabled long
 time_field control disabled invalid
 empty_state control long
 skeleton control busy
 side_menu control item-disabled selected collapsed
-list_view control item-disabled
+list_view control item-disabled suffix selected
 checkbox control disabled checked unchecked mixed long
 radio control disabled checked unchecked long
 slider control disabled min max
@@ -27,7 +27,7 @@ alert control error banner long
 progress control busy long
 popover control disabled long
 tag control disabled error outline long
-select control disabled selected long
+select control disabled selected long plain
 icon_buttons control hover pressed focus disabled busy long
 keycaps control long
 keys_inline control long
@@ -43,7 +43,7 @@ date control disabled long
 date_range control disabled long
 color control disabled
 sizes control hover pressed focus disabled busy long
-keyed control disabled selected long
+keyed control disabled selected long plain
 input_event control disabled focus invalid readonly long
 loading_button control hover pressed focus disabled busy long
 breadcrumb control disabled long item-disabled

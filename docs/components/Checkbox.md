@@ -25,11 +25,13 @@ pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self
 pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
 pub fn tooltip(self, tip: impl Into<SharedString>) -> Self
 pub fn tooltip_show_delay(self, delay: Duration) -> Self
+pub fn role(self, role: Role) -> Self
 pub fn indeterminate(self, mixed: bool) -> Self
 ```
 
 ## 事件 · Events
 
 ```text
+pub fn on_click( self, f: impl Fn(&bool, &mut Window, &mut App) + 'static, ) -> Self
 pub fn on_change( self, callback: impl Fn(&bool, &mut Window, &mut App) + 'static, ) -> Self
 ```

@@ -19,6 +19,16 @@ pub use gpui_kit::component::input::{
 pub use gpui_kit::component::progress::ProgressCircle;
 pub use gpui_kit::component::{Placement, WindowExt};
 
+// These are distinct controls, not alternative names for the numeric
+// Stepper, the metric table's Column or the ListState of a searchable list.
+pub use kbd::Kbd;
+pub use radio::{Radio as GroupRadio, RadioGroup as RadioButtonGroup};
+pub use searchable_list::SearchableListState as SearchableSelectionState;
+pub use stepper::{Stepper as StepIndicator, StepperItem};
+pub use table::{
+    Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow,
+};
+
 // Keep the complete module paths available alongside the Fluent builders.
 // Re-export the modules themselves so delegate bounds, event types and
 // platform-specific implementations remain identical to the locked Kit.

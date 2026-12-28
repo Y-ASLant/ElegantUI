@@ -15,6 +15,8 @@ Traits · `Sizable` · `OnChange`
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn context_menu( self, build: impl Fn(usize, &TreeEntry, PopupMenu, &mut Window, &mut Context<'_, PopupMenu>) -> PopupMenu + 'static, ) -> Self
+pub fn scroll_bounce(self, enabled: bool) -> Self
 pub fn new(state: &Entity<TreeState>) -> Self
 ```
 

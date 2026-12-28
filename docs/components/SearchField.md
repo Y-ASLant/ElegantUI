@@ -15,8 +15,11 @@ Traits · `Sizable` · `Disableable` · `OnChange`
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn token<E: IntoElement>( self, draw: impl Fn(&InlineTokenContext, &mut Window, &mut App) -> E + 'static, ) -> Self
 pub fn configure_input(self, configure: impl FnOnce(Input) -> Input) -> Self
 pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+pub fn aria_label(self, label: impl Into<SharedString>) -> Self
+pub fn role(self, role: impl Into<RoleOverride>) -> Self
 pub fn tab_index(self, index: isize) -> Self
 pub fn context_menu( self, build: impl Fn(NativeMenu, &mut Window, &mut App) -> NativeMenu + 'static, ) -> Self
 pub fn new(state: &Entity<InputState>) -> Self
@@ -30,6 +33,8 @@ pub fn readonly(self, readonly: bool) -> Self
 ## 事件 · Events
 
 ```text
+pub fn on_token_click( self, f: impl Fn(&InlineTokenClickEvent, &mut Window, &mut App) + 'static, ) -> Self
+pub fn on_token_hover( self, f: impl Fn(&InlineTokenHoverEvent, &mut Window, &mut App) + 'static, ) -> Self
 pub fn on_paste( self, handler: impl Fn(&ClipboardItem, &mut Window, &mut App) -> bool + 'static, ) -> Self
 pub fn on_event( self, f: impl Fn(&InputEvent, &mut Window, &mut App) + 'static, ) -> Self
 pub fn on_change( self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self

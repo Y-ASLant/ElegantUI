@@ -250,6 +250,7 @@ impl RenderOnce for GridLayout {
 /// A manually controlled sequence. The kit owns gestures, looping and arrow navigation.
 #[derive(IntoElement)]
 pub struct Carousel {
+    accessibility_id: Option<SharedString>,
     id: ElementId,
     state: Entity<CarouselState>,
     slides: Vec<AnyElement>,
@@ -257,12 +258,21 @@ pub struct Carousel {
     change: Option<Callback<usize>>,
 }
 impl Carousel {
+    pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self {
+        self.label(label)
+    }
+    pub fn accessibility_id(mut self, id: impl Into<SharedString>) -> Self {
+        self.accessibility_id = Some(id.into());
+        self
+    }
+
     pub fn new(id: impl Into<ElementId>, state: &Entity<CarouselState>) -> Self {
         Self {
             id: id.into(),
             state: state.clone(),
             label: labels().carousel.into(),
             slides: vec![],
+            accessibility_id: None,
             change: None,
         }
     }
@@ -386,6 +396,7 @@ impl RenderOnce for Carousel {
             }))
             .child(next);
         slides::Carousel::new(self.id, &self.state)
+            .when_some(self.accessibility_id, |v, id| v.accessibility_id(id))
             .accessibility_label(self.label)
             .size_full()
             .min_h_0()

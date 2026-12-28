@@ -15,6 +15,13 @@ Traits · `Sizable` · `Disableable` · `OnChange`
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn placeholder(self, text: impl Into<SharedString>) -> Self
+pub fn prefix(self, content: impl IntoElement) -> Self
+pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+pub fn stepper(self, enabled: bool) -> Self
+pub fn suffix(self, content: impl IntoElement) -> Self
+pub fn appearance(self, visible: bool) -> Self
+pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self
 pub fn state( range: RangeInclusive<f64>, step: f64, decimals: usize, w: &mut Window, cx: &mut Context<'_, InputState>, ) -> InputState
 pub fn new(state: &Entity<InputState>) -> Self
 pub fn unit(self, unit: impl Into<SharedString>) -> Self

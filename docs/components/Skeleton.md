@@ -15,6 +15,7 @@ Traits · `Sizable`
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn secondary(self) -> Self
 pub fn new(id: impl Into<ElementId>) -> Self
 pub fn lines(self, count: usize) -> Self
 pub fn avatar(self, visible: bool) -> Self

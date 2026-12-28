@@ -8,6 +8,10 @@ pub use base::PopoverState;
 /// viewport fitting, nested popups and Escape.
 #[derive(IntoElement)]
 pub struct Popover {
+    custom: Option<Trigger>,
+    style: Option<StyleRefinement>,
+    arrow: bool,
+    appearance: bool,
     id: ElementId,
     label: SharedString,
     glyph: Option<SharedString>,
@@ -25,10 +29,34 @@ pub struct Popover {
     pub(super) disabled: bool,
     pub(super) size: ControlSize,
 }
+type Trigger = Box<dyn FnOnce(Option<popover::Popover>) -> AnyElement>;
 type Content =
     Box<dyn FnOnce(&mut PopoverState, &mut Window, &mut Context<PopoverState>) -> AnyElement>;
 
 impl Popover {
+    pub fn trigger<T: Selectable + Disableable + IntoElement + 'static>(
+        mut self,
+        trigger: T,
+    ) -> Self {
+        self.custom = Some(Box::new(move |popup| match popup {
+            Some(popup) => popup.trigger(trigger).into_any_element(),
+            None => trigger.disabled(true).into_any_element(),
+        }));
+        self
+    }
+    pub fn trigger_style(mut self, style: StyleRefinement) -> Self {
+        self.style = Some(style);
+        self
+    }
+    pub fn arrow(mut self, enabled: bool) -> Self {
+        self.arrow = enabled;
+        self
+    }
+    pub fn appearance(mut self, visible: bool) -> Self {
+        self.appearance = visible;
+        self
+    }
+
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
@@ -45,6 +73,10 @@ impl Popover {
             open: None,
             change: None,
             content: None,
+            custom: None,
+            style: None,
+            arrow: false,
+            appearance: true,
             disabled: false,
             size: ControlSize::Medium,
         }
@@ -129,7 +161,43 @@ impl RenderOnce for Popover {
             .disabled(self.disabled)
             .trigger(w, cx);
         if self.disabled {
-            return trigger.into_any_element();
+            return match self.custom {
+                Some(draw) => draw(None),
+                None => trigger.into_any_element(),
+            };
+        }
+        if self.custom.is_some() || self.arrow || self.style.is_some() || !self.appearance {
+            // Kit resolves arrow geometry against the final, clamped surface.
+            // The content slot belongs to this RenderOnce pass only.
+            let popup = popover::Popover::new(id)
+                .anchor(self.anchor)
+                .w(self
+                    .width
+                    .min(w.viewport_size().width - px(16.))
+                    .max(px(1.)))
+                .offset(self.offset)
+                .mouse_button(self.button)
+                .default_open(self.default_open)
+                .overlay_closable(self.overlay_closable)
+                .arrow(self.arrow)
+                .appearance(self.appearance)
+                .when_some(self.style, |d, style| d.trigger_style(style))
+                .when_some(self.boundary, |d, b| d.boundary(b))
+                .when_some(self.focus, |d, focus| d.track_focus(&focus))
+                .when_some(self.open, |d, open| d.open(open))
+                .when_some(self.change, |d, f| {
+                    d.on_open_change(move |open, w, cx| f(open, w, cx))
+                })
+                .when_some(self.content, |d, render| {
+                    let render = std::cell::RefCell::new(Some(render));
+                    d.content(move |state, w, cx| {
+                        div().children(render.borrow_mut().take().map(|f| f(state, w, cx)))
+                    })
+                });
+            return match self.custom {
+                Some(draw) => draw(Some(popup)),
+                None => popup.trigger(trigger).into_any_element(),
+            };
         }
         base::Popover::new(id.clone())
             .anchor(self.anchor)

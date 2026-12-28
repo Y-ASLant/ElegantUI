@@ -122,6 +122,7 @@ impl RenderOnce for Label {
 /// A grid of GPUI Kit fields. Set validation errors on each FormField in the owner.
 #[derive(IntoElement)]
 pub struct Form {
+    label_size: Option<Rems>,
     id: ElementId,
     inner: kit_form::Form,
     submit: Option<(SharedString, Submit)>,
@@ -129,10 +130,22 @@ pub struct Form {
     pub(super) size: ControlSize,
 }
 impl Form {
+    pub fn vertical(id: impl Into<ElementId>) -> Self {
+        Self::new(id).label_layout(Axis::Vertical)
+    }
+    pub fn layout(self, layout: Axis) -> Self {
+        self.label_layout(layout)
+    }
+    pub fn label_text_size(mut self, size: Rems) -> Self {
+        self.label_size = Some(size);
+        self
+    }
+
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
             inner: kit_form::Form::new(),
+            label_size: None,
             submit: None,
             footer: None,
             size: ControlSize::Medium,
@@ -188,9 +201,9 @@ impl RenderOnce for Form {
         let mut form = self
             .inner
             .with_size(self.size)
-            .label_text_size(rems(
-                f32::from(design::typography::body()) / f32::from(w.rem_size()),
-            ))
+            .label_text_size(self.label_size.unwrap_or_else(|| {
+                rems(f32::from(design::typography::body()) / f32::from(w.rem_size()))
+            }))
             .text_color(p.ink)
             .text_size(design::typography::body())
             .line_height(theme::line_height());

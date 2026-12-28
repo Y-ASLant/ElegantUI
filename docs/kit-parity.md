@@ -2,7 +2,9 @@
 
 从 Windows 默认构建的 gpui-component 1.1.0 与 ElegantUI 0.1.0 Rustdoc 生成。共核对 75 个公开模块的来源路径。
 
-表中的原生类型保留 Kit 的属性、委托、键盘和事件实现。子模块、外部类型与扩展 trait 通过对应模块访问。方法表统计组件包内类型的公开固有方法及 trait 声明，单列 on_ 回调。不同签名、别名和等价行为需要单独验证，名称差集只用于导航。
+表中的原生类型保留 Kit 的属性、委托、键盘和事件实现。子模块、外部类型与扩展 trait 通过对应模块访问。方法表统计组件包内类型的公开固有方法及 trait 声明，单列 on_ 回调。
+
+对登记的 56 个入口强制校验，包含 51 个独立封装和 5 个用途不同、按原类型核对的入口。独立封装必须覆盖原生方法名，表中标出通过 trait 提供的方法。签名、默认值和交互行为需另行验证。
 
 交互契约及测试说明见 [GPUI_KIT.md](../GPUI_KIT.md)。使用 `python -B tools/kit_parity.py` 更新，追加 `--check` 只做校验。
 
@@ -90,8 +92,8 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Accordion` | `bordered` `disabled` `item` `multiple` `new` | `on_toggle_click` | `Accordion` 独立封装。原生独有方法名 `disabled` `on_toggle_click`。封装独有方法名 `expanded` `items` `on_change` |
-| `AccordionItem` | `content_style` `disabled` `hover` `icon` `new` `open` `title` `title_style` | — | `AccordionItem` 独立封装。原生独有方法名 `content_style` `hover` `open` `title` `title_style`。封装独有方法名 — |
+| `Accordion` | `bordered` `disabled` `item` `multiple` `new` | `on_toggle_click` | [`Accordion`](components/Accordion.md) 独立封装。通过 `Disableable::disabled` 提供。封装独有方法名 `expanded` `items` `on_change` |
+| `AccordionItem` | `content_style` `disabled` `hover` `icon` `new` `open` `title` `title_style` | — | [`AccordionItem`](components/AccordionItem.md) 独立封装。封装独有方法名 — |
 
 ## alert
 
@@ -99,7 +101,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Alert` | `banner` `error` `icon` `info` `new` `success` `title` `visible` `warning` `with_variant` | `on_close` | `Alert` 独立封装。原生独有方法名 `error` `info` `success` `warning` `with_variant`。封装独有方法名 `variant` |
+| `Alert` | `banner` `error` `icon` `info` `new` `success` `title` `visible` `warning` `with_variant` | `on_close` | [`Alert`](components/Alert.md) 独立封装。封装独有方法名 `variant` |
 
 ## animation
 
@@ -113,7 +115,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Attachment` | `actions` `axis` `content` `id` `media` `new` `progress` `status` `tooltip` | `on_click` `on_remove` `on_retry` | `Attachment` 独立封装。原生独有方法名 `actions` `axis` `content` `id` `tooltip`。封装独有方法名 `description` `label` |
+| `Attachment` | `actions` `axis` `content` `id` `media` `new` `progress` `status` `tooltip` | `on_click` `on_remove` `on_retry` | [`Attachment`](components/Attachment.md) 独立封装。封装独有方法名 `description` `label` |
 | `AttachmentActions` | `new` | — | 使用模块路径 |
 | `AttachmentContent` | `description` `new` `title` | — | 使用模块路径 |
 | `AttachmentDescription` | `new` `status` | — | 使用模块路径 |
@@ -128,7 +130,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Avatar` | `name` `new` `placeholder` `src` | — | `Avatar` 独立封装。原生独有方法名 `placeholder`。封装独有方法名 `on_click` `status` |
+| `Avatar` | `name` `new` `placeholder` `src` | — | [`Avatar`](components/Avatar.md) 独立封装。封装独有方法名 `on_click` `status` |
 | `AvatarGroup` | `child` `children` `ellipsis` `limit` `new` | — | 使用模块路径 |
 
 ## badge
@@ -137,7 +139,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Badge` | `color` `count` `dot` `icon` `max` `new` | — | `Badge` 独立封装。原生独有方法名 —。封装独有方法名 `child` `show_zero` `variant` |
+| `Badge` | `color` `count` `dot` `icon` `max` `new` | — | [`Badge`](components/Badge.md) 独立封装。封装独有方法名 `child` `show_zero` `variant` |
 
 ## breadcrumb
 
@@ -145,8 +147,8 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Breadcrumb` | `child` `children` `id` `new` | — | `Breadcrumb` 独立封装。原生独有方法名 `child` `children` `id`。封装独有方法名 `item` `items` `on_change` |
-| `BreadcrumbItem` | `disabled` `new` | `on_click` | `BreadcrumbItem` 独立封装。原生独有方法名 `disabled` `on_click`。封装独有方法名 — |
+| `Breadcrumb` | `child` `children` `id` `new` | — | [`Breadcrumb`](components/Breadcrumb.md) 独立封装。封装独有方法名 `item` `items` `on_change` |
+| `BreadcrumbItem` | `disabled` `new` | `on_click` | [`BreadcrumbItem`](components/BreadcrumbItem.md) 独立封装。通过 `Disableable::disabled` 提供。封装独有方法名 — |
 
 ## bubble
 
@@ -165,14 +167,14 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Button` | `accessibility_id` `accessibility_label` `active` `aria_expanded` `aria_selected` `compact` `dropdown_caret` `icon` `label` `loading` `loading_icon` `new` `outline` `role` `rounded` `tab_index` `tab_stop` `toggled` `tooltip` `tooltip_placement` `tooltip_show_delay` `tooltip_with_action` `track_focus` | `on_click` `on_hover` | `Button` 独立封装。原生独有方法名 `tooltip_placement` `tooltip_with_action`。封装独有方法名 `accent` `corner_radius` `icon_size` `preview_state` `variant` |
+| `Button` | `accessibility_id` `accessibility_label` `active` `aria_expanded` `aria_selected` `compact` `dropdown_caret` `icon` `label` `loading` `loading_icon` `new` `outline` `role` `rounded` `tab_index` `tab_stop` `toggled` `tooltip` `tooltip_placement` `tooltip_show_delay` `tooltip_with_action` `track_focus` | `on_click` `on_hover` | [`Button`](components/Button.md) 独立封装。封装独有方法名 `accent` `corner_radius` `icon_size` `preview_state` `variant` |
 | `ButtonCustomVariant` | `active` `color` `foreground` `hover` `hover_foreground` `new` `shadow` | — | 使用模块路径 |
 | `ButtonGroup` | `child` `children` `compact` `layout` `multiple` `new` `outline` | `on_click` | `ButtonGroup` 原类型 |
 | `ButtonVariant` | `is_ghost` `is_link` `is_text` | — | 使用模块路径 |
 | `ButtonVariants` | `custom` `danger` `ghost` `info` `link` `primary` `secondary` `success` `text` `warning` `with_variant` | — | 使用模块路径 |
-| `DropdownButton` | `button` `dropdown_menu` `dropdown_menu_with_anchor` `menu_accessibility_label` `new` `outline` | — | `DropdownButton` 独立封装。原生独有方法名 `button` `dropdown_menu` `dropdown_menu_with_anchor` `outline`。封装独有方法名 `icon` `item` `items` `label` `on_change` `on_click` `variant` |
-| `Toggle` | `checked` `icon` `label` `new` `tooltip` `tooltip_show_delay` | `on_click` | `Toggle` 独立封装。原生独有方法名 `on_click`。封装独有方法名 `on_change` |
-| `ToggleGroup` | `accessibility_id` `accessibility_label` `child` `children` `new` `segmented` `single` | `on_click` | `ToggleGroup` 独立封装。原生独有方法名 `on_click`。封装独有方法名 `on_change` |
+| `DropdownButton` | `button` `dropdown_menu` `dropdown_menu_with_anchor` `menu_accessibility_label` `new` `outline` | — | [`DropdownButton`](components/DropdownButton.md) 独立封装。封装独有方法名 `icon` `item` `items` `label` `on_change` `on_click` `variant` |
+| `Toggle` | `checked` `icon` `label` `new` `tooltip` `tooltip_show_delay` | `on_click` | [`Toggle`](components/Toggle.md) 独立封装。封装独有方法名 `on_change` |
+| `ToggleGroup` | `accessibility_id` `accessibility_label` `child` `children` `new` `segmented` `single` | `on_click` | [`ToggleGroup`](components/ToggleGroup.md) 独立封装。封装独有方法名 `on_change` |
 | `ToggleVariants` | `ghost` `outline` `with_variant` | — | `ToggleVariants` 原类型 |
 
 ## calendar
@@ -189,7 +191,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Carousel` | `accessibility_id` `accessibility_label` `new` | — | `Carousel` 独立封装。原生独有方法名 `accessibility_id` `accessibility_label`。封装独有方法名 `child` `children` `label` `on_change` |
+| `Carousel` | `accessibility_id` `accessibility_label` `new` | — | [`Carousel`](components/Carousel.md) 独立封装。封装独有方法名 `child` `children` `label` `on_change` |
 | `CarouselContent` | `new` `track_style` | — | 使用模块路径 |
 | `CarouselItem` | `accessibility_id` `accessibility_label` `new` | — | 使用模块路径 |
 | `CarouselNext` | `accessibility_id` `accessibility_label` `new` | — | 使用模块路径 |
@@ -219,7 +221,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Checkbox` | `accessibility_label` `checked` `indeterminate` `label` `new` `role` `tab_index` `tab_stop` `tooltip` `tooltip_show_delay` | `on_change` `on_click` | `Checkbox` 独立封装。原生独有方法名 `on_click` `role`。封装独有方法名 `accessibility_id` `track_focus` |
+| `Checkbox` | `accessibility_label` `checked` `indeterminate` `label` `new` `role` `tab_index` `tab_stop` `tooltip` `tooltip_show_delay` | `on_change` `on_click` | [`Checkbox`](components/Checkbox.md) 独立封装。封装独有方法名 `accessibility_id` `track_focus` |
 
 ## clipboard
 
@@ -227,7 +229,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Clipboard` | `accessibility_id` `accessibility_label` `label` `new` `tooltip` `tooltip_show_delay` `value` `value_fn` | `on_copied` | `Clipboard` 独立封装。原生独有方法名 —。封装独有方法名 — |
+| `Clipboard` | `accessibility_id` `accessibility_label` `label` `new` `tooltip` `tooltip_show_delay` `value` `value_fn` | `on_copied` | [`Clipboard`](components/Clipboard.md) 独立封装。封装独有方法名 — |
 
 ## collapsible
 
@@ -235,7 +237,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Collapsible` | `content` `motion_id` `new` `open` | — | `Collapsible` 独立封装。原生独有方法名 `motion_id`。封装独有方法名 `label` `on_change` |
+| `Collapsible` | `content` `motion_id` `new` `open` | — | [`Collapsible`](components/Collapsible.md) 独立封装。封装独有方法名 `label` `on_change` |
 
 ## color_picker
 
@@ -243,7 +245,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `ColorPicker` | `accessibility_id` `accessibility_label` `anchor` `featured_colors` `icon` `label` `new` | — | `ColorPicker` 独立封装。原生独有方法名 `accessibility_label` `icon`。封装独有方法名 `on_change` `placeholder` |
+| `ColorPicker` | `accessibility_id` `accessibility_label` `anchor` `featured_colors` `icon` `label` `new` | — | [`ColorPicker`](components/ColorPicker.md) 独立封装。封装独有方法名 `on_change` `placeholder` |
 | `ColorSelect` | `accessibility_id` `accessibility_label` `featured_colors` `new` `placeholder` | — | 使用模块路径 |
 
 ## combobox
@@ -253,7 +255,7 @@
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
 | `Caret` | `new` `text_color` | — | 使用模块路径 |
-| `Combobox` | `appearance` `check_icon` `cleanable` `disabled` `empty` `footer` `highlight_matches` `icon` `menu_max_h` `menu_width` `new` `placeholder` `render_trigger` `search_placeholder` | — | `Combobox` 独立封装。原生独有方法名 `appearance` `cleanable` `disabled` `empty` `render_trigger`。封装独有方法名 `clearable` `empty_text` `on_change` `on_open_change` `state` |
+| `Combobox` | `appearance` `check_icon` `cleanable` `disabled` `empty` `footer` `highlight_matches` `icon` `menu_max_h` `menu_width` `new` `placeholder` `render_trigger` `search_placeholder` | — | [`Combobox`](components/Combobox.md) 独立封装。通过 `Disableable::disabled` 提供。封装独有方法名 `clearable` `empty_text` `on_change` `on_open_change` `state` |
 | `ComboboxState` | `add_selected_index` `clear_selection` `focus` `multiple` `new` `query` `remove_selected_index` `searchable` `selected_value` `selected_values` `selection` `set_items` `set_query` `set_selected_indices` `set_selected_values` | — | 使用模块路径 |
 | `ComboboxTriggerContext` | `is_disabled` `is_open` `placeholder` `selection` `size` | — | 使用模块路径 |
 
@@ -263,9 +265,9 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Command` | `accessibility_id` `aria_label` `bordered` `empty` `filterable` `footer` `group` `header` `highlight_matches` `item` `items` `max_h` `new` `placeholder` `scroll_bounce` `searchable` `separator` | `on_cancel` `on_confirm` `on_query` `on_select` | `Command` 独立封装。原生独有方法名 `accessibility_id` `aria_label` `bordered` `empty` `filterable` `footer` `header` `highlight_matches` `max_h` `scroll_bounce` `searchable` `separator`。封装独有方法名 `height` `max_height` `on_change` |
+| `Command` | `accessibility_id` `aria_label` `bordered` `empty` `filterable` `footer` `group` `header` `highlight_matches` `item` `items` `max_h` `new` `placeholder` `scroll_bounce` `searchable` `separator` | `on_cancel` `on_confirm` `on_query` `on_select` | [`Command`](components/Command.md) 独立封装。封装独有方法名 `height` `max_height` `on_change` |
 | `CommandGroup` | `heading` `item` `items` `label` `new` | — | 使用模块路径 |
-| `CommandItem` | `action` `checked` `child` `icon` `keywords` `label` `new` | — | `CommandItem` 独立封装。原生独有方法名 `child` `label`。封装独有方法名 — |
+| `CommandItem` | `action` `checked` `child` `icon` `keywords` `label` `new` | — | [`CommandItem`](components/CommandItem.md) 独立封装。封装独有方法名 — |
 | `CommandState` | `focus` `is_loading` `matched_count` `new` `query` `selected_index` `set_loading` `set_query` `set_selected_index` | — | `CommandState` 原类型 |
 
 ## date_picker
@@ -274,7 +276,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `DatePicker` | `accessibility_id` `accessibility_label` `appearance` `cleanable` `new` `number_of_months` `placeholder` `presets` | — | `DatePicker` 独立封装。原生独有方法名 `appearance` `cleanable`。封装独有方法名 `clearable` `on_change` |
+| `DatePicker` | `accessibility_id` `accessibility_label` `appearance` `cleanable` `new` `number_of_months` `placeholder` `presets` | — | [`DatePicker`](components/DatePicker.md) 独立封装。封装独有方法名 `clearable` `on_change` |
 | `DatePickerState` | `date` `date_format` `date_time` `default_time` `disabled_matcher` `first_day_of_week` `hour_cycle` `new` `number_of_months` `range` `set_date` `set_date_time` `set_time_zone` `set_year_range` `time_precision` `time_zone` | — | `DatePickerState` 原类型 |
 | `DateRangePreset` | `date_time` `range` `single` | — | `DateRangePreset` 原类型 |
 | `DateTime` | `date` `end` `format` `is_complete` `is_some` `start` | — | 使用模块路径 |
@@ -296,7 +298,7 @@
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
 | `AlertDialog` | `button_props` `cancel_text` `cancel_variant` `centered` `close_button` `confirm` `content` `description` `entrance` `footer` `icon` `keyboard` `margin_top` `new` `ok_text` `ok_variant` `overlay_closable` `show_cancel` `title` `trigger` `width` | `on_cancel` `on_close` `on_ok` | 使用模块路径 |
-| `Dialog` | `button_props` `centered` `close_button` `content` `entrance` `footer` `keyboard` `margin_top` `max_w` `new` `overlay` `overlay_closable` `title` `trigger` `w` `width` | `on_cancel` `on_close` `on_ok` | `Dialog` 独立封装。原生独有方法名 `button_props` `centered` `close_button` `content` `entrance` `keyboard` `margin_top` `max_w` `on_cancel` `on_close` `on_ok` `overlay` `overlay_closable` `title` `trigger` `w`。封装独有方法名 `close_on_outside` `on_enter` `sheet` `show` |
+| `Dialog` | `button_props` `centered` `close_button` `content` `entrance` `footer` `keyboard` `margin_top` `max_w` `new` `overlay` `overlay_closable` `title` `trigger` `w` `width` | `on_cancel` `on_close` `on_ok` | [`Dialog`](components/Dialog.md) 独立封装。封装独有方法名 `close_on_outside` `configure_dialog` `on_enter` `sheet` `show` |
 | `DialogAction` | `new` | — | 使用模块路径 |
 | `DialogButtonProps` | `cancel_text` `cancel_variant` `ok_text` `ok_variant` `show_cancel` | `on_cancel` `on_ok` | 使用模块路径 |
 | `DialogClose` | `new` `trigger` | — | 使用模块路径 |
@@ -313,7 +315,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Diff` | `annotation_content` `annotations` `change_background` `change_indicator` `decorations` `gutter_markers` `header` `header_prefix` `header_suffix` `header_title_suffix` `header_visible` `horizontal_scrollbar_mode` `hover_highlight` `hunk_separator` `line_number` `new` `notice` `render_annotation` `render_gutter_marker` `render_header` `render_header_prefix` `render_header_suffix` `render_header_title_suffix` `soft_wrap` `span_highlights` `split_ratio` `sticky_header` `syntax_highlight` `text_cursor` | `on_add_annotation` `on_line_click` `on_line_hover` `on_text_click` `on_text_hover` | `Diff` 独立封装。原生独有方法名 `annotation_content` `annotations` `change_background` `change_indicator` `decorations` `gutter_markers` `header` `header_prefix` `header_suffix` `header_title_suffix` `horizontal_scrollbar_mode` `hover_highlight` `hunk_separator` `notice` `on_add_annotation` `on_line_hover` `on_text_click` `on_text_hover` `render_annotation` `render_gutter_marker` `render_header` `render_header_prefix` `render_header_suffix` `render_header_title_suffix` `span_highlights` `sticky_header` `syntax_highlight` `text_cursor`。封装独有方法名 `on_change` |
+| `Diff` | `annotation_content` `annotations` `change_background` `change_indicator` `decorations` `gutter_markers` `header` `header_prefix` `header_suffix` `header_title_suffix` `header_visible` `horizontal_scrollbar_mode` `hover_highlight` `hunk_separator` `line_number` `new` `notice` `render_annotation` `render_gutter_marker` `render_header` `render_header_prefix` `render_header_suffix` `render_header_title_suffix` `soft_wrap` `span_highlights` `split_ratio` `sticky_header` `syntax_highlight` `text_cursor` | `on_add_annotation` `on_line_click` `on_line_hover` `on_text_click` `on_text_hover` | [`Diff`](components/Diff.md) 独立封装。封装独有方法名 `on_change` |
 | `DiffAnnotation` | `file` `id` `line` `path` `position` | — | 使用模块路径 |
 | `DiffConflict` | `base_label` `base_lines` `current_label` `current_lines` `incoming_label` `incoming_lines` `lines` | — | 使用模块路径 |
 | `DiffDecoration` | `background` `new` `range` `with_background` | — | 使用模块路径 |
@@ -347,7 +349,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Empty` | `content` `header` `new` | — | `Empty` 独立封装。原生独有方法名 `content` `header`。封装独有方法名 `action` `description` `icon` `title` |
+| `Empty` | `content` `header` `new` | — | [`Empty`](components/Empty.md) 独立封装。封装独有方法名 `action` `description` `icon` `title` |
 | `EmptyContent` | `new` | — | 使用模块路径 |
 | `EmptyDescription` | `new` | — | 使用模块路径 |
 | `EmptyHeader` | `description` `media` `new` `title` | — | 使用模块路径 |
@@ -362,7 +364,7 @@
 | --- | --- | --- | --- |
 | `Field` | `col_end` `col_span` `col_start` `description` `description_fn` `error` `items_center` `items_end` `items_start` `label` `label_fn` `label_indent` `new` `required` `visible` | — | 使用模块路径 |
 | `FieldBuilder` | — | — | 使用模块路径 |
-| `Form` | `child` `children` `columns` `footer` `horizontal` `label_layout` `label_text_size` `label_width` `layout` `new` `vertical` | — | `Form` 独立封装。原生独有方法名 `label_text_size` `layout` `vertical`。封装独有方法名 `field` `on_submit` |
+| `Form` | `child` `children` `columns` `footer` `horizontal` `label_layout` `label_text_size` `label_width` `layout` `new` `vertical` | — | [`Form`](components/Form.md) 独立封装。封装独有方法名 `field` `on_submit` |
 
 ## global_state
 
@@ -422,15 +424,15 @@
 | --- | --- | --- | --- |
 | `AnyInputState` | `as_editor` `as_input` `as_otp` `as_textarea` `focus_handle` `value` | — | 使用模块路径 |
 | `GutterStyle` | `active_line_number_color` `gap` `line_number_color` `line_number_font_family` `line_number_font_size` `with_active_line_number_color` `with_gap` `with_line_number_color` `with_line_number_font_family` `with_line_number_font_size` | — | 使用模块路径 |
-| `Input` | `accessibility_id` `appearance` `aria_label` `bordered` `cleanable` `content_type` `context_menu` `disabled` `focus_bordered` `h` `h_full` `id` `list` `mask_toggle` `new` `prefix` `readonly` `role` `suffix` `tab_index` `token` | `on_paste` `on_token_click` `on_token_hover` | `TextField` 独立封装。原生独有方法名 `appearance` `aria_label` `bordered` `cleanable` `disabled` `focus_bordered` `h` `h_full` `id` `list` `on_token_click` `on_token_hover` `role` `token`。封装独有方法名 `clearable` `configure_input` `invalid` `label` `on_change` `on_event` `placeholder` |
+| `Input` | `accessibility_id` `appearance` `aria_label` `bordered` `cleanable` `content_type` `context_menu` `disabled` `focus_bordered` `h` `h_full` `id` `list` `mask_toggle` `new` `prefix` `readonly` `role` `suffix` `tab_index` `token` | `on_paste` `on_token_click` `on_token_hover` | [`TextField`](components/TextField.md) 独立封装。通过 `Disableable::disabled` 提供。封装独有方法名 `clearable` `configure_input` `invalid` `label` `on_change` `on_event` `placeholder` |
 | `InputGroup` | `accessibility_id` `addon` `aria_label` `disabled` `input` `invalid` `new` `readonly` | — | `InputGroup` 原类型 |
 | `InputGroupAddon` | `align` `new` | — | `InputGroupAddon` 原类型 |
 | `InputGroupButton` | `accessibility_label` `dropdown_caret` `icon` `label` `loading` `loading_icon` `new` `outline` `tab_index` `tooltip` `tooltip_show_delay` | `on_click` | `InputGroupButton` 原类型 |
 | `InputGroupText` | `new` | — | `InputGroupText` 原类型 |
 | `InputToken` | `icon` `label` `new` | — | 使用模块路径 |
-| `NumberInput` | `accessibility_id` `accessibility_label` `appearance` `new` `placeholder` `prefix` `stepper` `suffix` | — | `NumberInput` 独立封装。原生独有方法名 `accessibility_id` `accessibility_label` `appearance` `placeholder` `prefix` `stepper` `suffix`。封装独有方法名 `label` `on_change` `state` `unit` |
-| `OtpInput` | `groups` `new` | — | `OtpInput` 独立封装。原生独有方法名 —。封装独有方法名 `label` `on_change` `on_complete` |
-| `Textarea` | `accessibility_id` `appearance` `aria_label` `bordered` `context_menu` `disabled` `h` `new` `readonly` `role` `tab_index` `token` | `on_paste` `on_token_click` `on_token_hover` | `Textarea` 独立封装。原生独有方法名 `appearance` `aria_label` `bordered` `disabled` `h` `on_token_click` `on_token_hover` `role` `token`。封装独有方法名 `configure_input` `label` `on_change` `on_event` `placeholder` |
+| `NumberInput` | `accessibility_id` `accessibility_label` `appearance` `new` `placeholder` `prefix` `stepper` `suffix` | — | [`NumberInput`](components/NumberInput.md) 独立封装。封装独有方法名 `label` `on_change` `state` `unit` |
+| `OtpInput` | `groups` `new` | — | [`OtpInput`](components/OtpInput.md) 独立封装。封装独有方法名 `label` `on_change` `on_complete` |
+| `Textarea` | `accessibility_id` `appearance` `aria_label` `bordered` `context_menu` `disabled` `h` `new` `readonly` `role` `tab_index` `token` | `on_paste` `on_token_click` `on_token_hover` | [`Textarea`](components/Textarea.md) 独立封装。通过 `Disableable::disabled` 提供。封装独有方法名 `configure_input` `label` `on_change` `on_event` `placeholder` |
 
 ## kbd
 
@@ -438,7 +440,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Kbd` | `appearance` `binding_for_action` `binding_for_action_in` `format` `global_binding_for_action` `label` `new` `outline` | — | `Keycaps` 独立封装。原生独有方法名 `appearance` `binding_for_action` `binding_for_action_in` `format` `global_binding_for_action` `label` `outline`。封装独有方法名 `flash` `inactive` |
+| `Kbd` | `appearance` `binding_for_action` `binding_for_action_in` `format` `global_binding_for_action` `label` `new` `outline` | — | [`Keycaps`](components/Keycaps.md) 独立封装。封装独有方法名 `flash` `inactive` |
 
 ## label
 
@@ -447,7 +449,7 @@
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
 | `HighlightsMatch` | `as_str` `is_prefix` | — | 使用模块路径 |
-| `Label` | `highlights` `id` `masked` `new` `secondary` `selectable` | — | `Label` 独立封装。原生独有方法名 —。封装独有方法名 `for_control` `required` |
+| `Label` | `highlights` `id` `masked` `new` `secondary` `selectable` | — | [`Label`](components/Label.md) 独立封装。封装独有方法名 `for_control` `required` |
 
 ## link
 
@@ -455,7 +457,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Link` | `disabled` `href` `new` | `on_click` | `Link` 独立封装。原生独有方法名 `disabled`。封装独有方法名 `label` |
+| `Link` | `disabled` `href` `new` | `on_click` | [`Link`](components/Link.md) 独立封装。通过 `Disableable::disabled` 提供。封装独有方法名 `label` |
 
 ## list
 
@@ -463,9 +465,9 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `List` | `new` `scroll_bounce` `scrollbar_visible` `search_placeholder` | — | `List` 独立封装。原生独有方法名 `scroll_bounce` `scrollbar_visible`。封装独有方法名 `on_change` `on_confirm` `state` |
+| `List` | `new` `scroll_bounce` `scrollbar_visible` `search_placeholder` | — | [`List`](components/List.md) 独立封装。封装独有方法名 `on_change` `on_confirm` `state` |
 | `ListDelegate` | `cancel` `confirm` `has_more` `is_item_disabled` `item_accessibility_label` `item_key` `items_count` `load_more` `load_more_threshold` `loading` `perform_search` `render_empty` `render_initial` `render_item` `render_loading` `render_section_footer` `render_section_header` `sections_count` `set_right_clicked_index` `set_selected_index` | — | `ListDelegate` 原类型 |
-| `ListItem` | `accessibility_label` `check_icon` `confirmed` `disabled` `new` `selected` `separator` `suffix` | `on_click` `on_mouse_down` `on_mouse_enter` | `ListItem` 独立封装。原生独有方法名 `accessibility_label` `check_icon` `confirmed` `on_click` `on_mouse_down` `on_mouse_enter` `selected` `separator` `suffix`。封装独有方法名 `detail` `icon` `key` `label` |
+| `ListItem` | `accessibility_label` `check_icon` `confirmed` `disabled` `new` `selected` `separator` `suffix` | `on_click` `on_mouse_down` `on_mouse_enter` | [`ListItem`](components/ListItem.md) 独立封装。封装独有方法名 `detail` `icon` `key` `label` |
 | `ListSeparatorItem` | `new` | — | 使用模块路径 |
 | `ListState` | `delegate` `delegate_mut` `focus` `multiple` `new` `right_clicked_index` `scroll_handle` `scroll_to_item` `scroll_to_selected_item` `searchable` `selectable` `selected_index` `selected_indices` `selection_events` `set_item_to_measure_index` `set_query` `set_right_clicked_index` `set_searchable` `set_selectable` `set_selected_index` `set_selected_indices` | — | 使用模块路径 |
 
@@ -506,7 +508,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Message` | `alignment` `avatar` `avatar_slot` `content` `footer` `header` `id` `new` `role` `with_stack_style` | — | `Message` 独立封装。原生独有方法名 `avatar_slot` `header` `id` `role` `with_stack_style`。封装独有方法名 `author` `variant` |
+| `Message` | `alignment` `avatar` `avatar_slot` `content` `footer` `header` `id` `new` `role` `with_stack_style` | — | [`Message`](components/Message.md) 独立封装。封装独有方法名 `author` `variant` |
 | `MessageAvatar` | `new` | — | `MessageAvatar` 原类型 |
 | `MessageContent` | `bubble` `new` | — | `MessageContent` 原类型 |
 | `MessageFooter` | `content_inset` `new` | — | `MessageFooter` 原类型 |
@@ -546,7 +548,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Pagination` | `compact` `current_page` `new` `total_pages` `visible_pages` | `on_click` | `Pagination` 独立封装。原生独有方法名 `compact` `current_page` `on_click` `total_pages`。封装独有方法名 `on_change` |
+| `Pagination` | `compact` `current_page` `new` `total_pages` `visible_pages` | `on_click` | [`Pagination`](components/Pagination.md) 独立封装。封装独有方法名 `on_change` |
 
 ## plot
 
@@ -560,7 +562,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Popover` | `anchor` `appearance` `arrow` `boundary` `content` `default_open` `mouse_button` `new` `offset` `open` `overlay_closable` `track_focus` `trigger` `trigger_style` | `on_open_change` | `Popover` 独立封装。原生独有方法名 `appearance` `arrow` `trigger` `trigger_style`。封装独有方法名 `child` `icon` `label` `on_change` `width` |
+| `Popover` | `anchor` `appearance` `arrow` `boundary` `content` `default_open` `mouse_button` `new` `offset` `open` `overlay_closable` `track_focus` `trigger` `trigger_style` | `on_open_change` | [`Popover`](components/Popover.md) 独立封装。封装独有方法名 `child` `icon` `label` `on_change` `width` |
 
 ## progress
 
@@ -568,7 +570,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Progress` | `accessibility_id` `accessibility_label` `color` `loading` `new` `value` | — | `Progress` 独立封装。原生独有方法名 `accessibility_label` `loading`。封装独有方法名 `indeterminate` `label` `variant` |
+| `Progress` | `accessibility_id` `accessibility_label` `color` `loading` `new` `value` | — | [`Progress`](components/Progress.md) 独立封装。封装独有方法名 `indeterminate` `label` `variant` |
 | `ProgressCircle` | `accessibility_id` `accessibility_label` `color` `loading` `new` `value` | — | `ProgressCircle` 原类型 |
 
 ## questionnaire
@@ -577,7 +579,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Questionnaire` | `new` | — | `Questionnaire` 独立封装。原生独有方法名 —。封装独有方法名 `on_submit` |
+| `Questionnaire` | `new` | — | [`Questionnaire`](components/Questionnaire.md) 独立封装。封装独有方法名 `on_submit` |
 | `QuestionnaireActions` | `new` | — | `QuestionnaireActions` 原类型 |
 | `QuestionnaireChoice` | `content_style` `indicator_style` `new` `render_indicator` `render_shortcut` `shortcut_style` | — | `QuestionnaireChoice` 原类型 |
 | `QuestionnaireChoiceDescription` | `new` | — | 使用模块路径 |
@@ -599,8 +601,8 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Radio` | `accessibility_label` `checked` `disabled` `label` `new` `tab_index` `tab_stop` `tooltip` `tooltip_show_delay` | `on_change` `on_click` | `Radio` 独立封装。原生独有方法名 `disabled` `on_click`。封装独有方法名 `accessibility_id` `track_focus` |
-| `RadioGroup` | `child` `children` `disabled` `horizontal` `layout` `new` `selected_index` `vertical` | `on_change` `on_click` | `RadioGroup` 独立封装。原生独有方法名 `child` `children` `disabled` `horizontal` `layout` `new` `on_change` `on_click` `selected_index` `vertical`。封装独有方法名 — |
+| `Radio` | `accessibility_label` `checked` `disabled` `label` `new` `tab_index` `tab_stop` `tooltip` `tooltip_show_delay` | `on_change` `on_click` | [`Radio`](components/Radio.md) 独立封装。通过 `Disableable::disabled` 提供。封装独有方法名 `accessibility_id` `track_focus` |
+| `RadioGroup` | `child` `children` `disabled` `horizontal` `layout` `new` `selected_index` `vertical` | `on_change` `on_click` | `RadioButtonGroup` 原类型 |
 
 ## rating
 
@@ -608,7 +610,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Rating` | `color` `disabled` `max` `new` `value` `with_size` | `on_click` | `Rating` 独立封装。原生独有方法名 `disabled` `on_click` `with_size`。封装独有方法名 `on_change` |
+| `Rating` | `color` `disabled` `max` `new` `value` `with_size` | `on_click` | [`Rating`](components/Rating.md) 独立封装。通过 `Disableable::disabled` `Sizable::with_size` 提供。封装独有方法名 `on_change` |
 
 ## resizable
 
@@ -635,7 +637,7 @@
 | `SearchableListDelegate` | `is_item_checked` `is_item_enabled` `item` `items_count` `perform_search` `position` `render_item` `render_section_header` `section` `sections_count` | `on_confirm` `on_will_change` | `SearchableListDelegate` 原类型 |
 | `SearchableListItem` | `disabled` `display_title` `matches` `render` `render_highlighted` `title` `value` | — | `SearchableListItem` 原类型 |
 | `SearchableListItemElement` | `check_icon` `checked` `new` | — | 使用模块路径 |
-| `SearchableListState` | `add_selected_index` `focus_handle` `is_open` `new` `remove_selected_index` `selected_values` `selection` `set_selected_indices` | — | `SearchableListState` 独立封装。原生独有方法名 `add_selected_index` `focus_handle` `is_open` `new` `remove_selected_index` `selected_values` `selection` `set_selected_indices`。封装独有方法名 — |
+| `SearchableListState` | `add_selected_index` `focus_handle` `is_open` `new` `remove_selected_index` `selected_values` `selection` `set_selected_indices` | — | `SearchableSelectionState` 原类型 |
 | `SearchableVec` | `new` `push` | — | `SearchableVec` 原类型 |
 
 ## select
@@ -646,7 +648,7 @@
 | --- | --- | --- | --- |
 | `Caret` | `new` `text_color` | — | 使用模块路径 |
 | `SearchableVec` | `new` `push` | — | `SearchableVec` 原类型 |
-| `Select` | `accessibility_id` `accessibility_label` `appearance` `cleanable` `disabled` `empty` `highlight_matches` `icon` `id` `menu_max_h` `menu_width` `new` `placeholder` `scroll_bounce` `search_placeholder` `title_prefix` | — | `Select` 独立封装。原生独有方法名 `accessibility_label` `appearance` `cleanable` `disabled` `empty` `highlight_matches` `id` `scroll_bounce` `search_placeholder`。封装独有方法名 `compact` `item` `item_disabled` `items` `label` `on_change` `on_clear` `on_open_change` `selected` |
+| `Select` | `accessibility_id` `accessibility_label` `appearance` `cleanable` `disabled` `empty` `highlight_matches` `icon` `id` `menu_max_h` `menu_width` `new` `placeholder` `scroll_bounce` `search_placeholder` `title_prefix` | — | [`Select`](components/Select.md) 独立封装。通过 `Disableable::disabled` 提供。封装独有方法名 `compact` `item` `item_disabled` `items` `label` `on_change` `on_clear` `on_open_change` `selected` |
 | `SelectDelegate` | `is_item_checked` `is_item_enabled` `item` `items_count` `perform_search` `position` `render_item` `render_section_header` `section` `sections_count` | `on_confirm` `on_will_change` | 使用模块路径 |
 | `SelectGroup` | `item` `items` `new` | — | 使用模块路径 |
 | `SelectItem` | `disabled` `display_title` `matches` `render` `render_highlighted` `title` `value` | — | 使用模块路径 |
@@ -701,7 +703,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Sidebar` | `child` `children` `collapsed` `collapsible` `footer` `header` `new` `side` | — | `Sidebar` 独立封装。原生独有方法名 `child` `children` `collapsible` `side`。封装独有方法名 `item` `items` `on_change` `selected` `width` |
+| `Sidebar` | `child` `children` `collapsed` `collapsible` `footer` `header` `new` `side` | — | [`Sidebar`](components/Sidebar.md) 独立封装。封装独有方法名 `item` `items` `on_change` `selected` `width` |
 | `SidebarFooter` | `new` | — | 使用模块路径 |
 | `SidebarGroup` | `child` `children` `new` `suffix` | — | 使用模块路径 |
 | `SidebarHeader` | `new` | — | 使用模块路径 |
@@ -716,7 +718,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Skeleton` | `new` `secondary` | — | `Skeleton` 独立封装。原生独有方法名 `secondary`。封装独有方法名 `avatar` `child` `lines` `loading` |
+| `Skeleton` | `new` `secondary` | — | [`Skeleton`](components/Skeleton.md) 独立封装。封装独有方法名 `avatar` `child` `lines` `loading` |
 
 ## slider
 
@@ -724,7 +726,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Slider` | `accessibility_id` `accessibility_label` `disabled` `horizontal` `new` `reverse` `tab_index` `tab_stop` `vertical` | — | `Slider` 独立封装。原生独有方法名 `accessibility_label` `disabled`。封装独有方法名 `label` `on_change` `on_release` |
+| `Slider` | `accessibility_id` `accessibility_label` `disabled` `horizontal` `new` `reverse` `tab_index` `tab_stop` `vertical` | — | [`Slider`](components/Slider.md) 独立封装。通过 `Disableable::disabled` 提供。封装独有方法名 `label` `on_change` `on_release` |
 
 ## speech
 
@@ -751,7 +753,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Spinner` | `color` `ease` `icon` `new` | — | `Spinner` 独立封装。原生独有方法名 `ease` `icon`。封装独有方法名 `running` |
+| `Spinner` | `color` `ease` `icon` `new` | — | [`Spinner`](components/Spinner.md) 独立封装。封装独有方法名 `running` |
 
 ## status_bar
 
@@ -767,8 +769,8 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Stepper` | `disabled` `item` `items` `layout` `new` `selected_index` `text_center` `vertical` | `on_click` | `Stepper` 独立封装。原生独有方法名 `disabled` `item` `items` `layout` `on_click` `selected_index` `text_center` `vertical`。封装独有方法名 `set_disabled` `set_value` `step` `unit` `value` |
-| `StepperItem` | `disabled` `icon` `new` | — | 使用模块路径 |
+| `Stepper` | `disabled` `item` `items` `layout` `new` `selected_index` `text_center` `vertical` | `on_click` | `StepIndicator` 原类型 |
+| `StepperItem` | `disabled` `icon` `new` | — | `StepperItem` 原类型 |
 
 ## switch
 
@@ -776,7 +778,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Switch` | `accessibility_id` `accessibility_label` `checked` `color` `label` `label_side` `new` `tab_index` `tab_stop` `tooltip` `tooltip_show_delay` | `on_change` `on_click` | `Switch` 独立封装。原生独有方法名 `on_click`。封装独有方法名 `show_label` `track_focus` |
+| `Switch` | `accessibility_id` `accessibility_label` `checked` `color` `label` `label_side` `new` `tab_index` `tab_stop` `tooltip` `tooltip_show_delay` | `on_change` `on_click` | [`Switch`](components/Switch.md) 独立封装。封装独有方法名 `show_label` `track_focus` |
 
 ## tab
 
@@ -793,18 +795,18 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Column` | `ascending` `descending` `fixed` `fixed_left` `fixed_right` `max_width` `min_width` `movable` `new` `p_0` `paddings` `resizable` `selectable` `sort` `sortable` `text_center` `text_right` `width` | — | `Column` 独立封装。原生独有方法名 `ascending` `descending` `fixed` `fixed_left` `fixed_right` `max_width` `min_width` `movable` `p_0` `paddings` `resizable` `selectable` `sort` `sortable` `text_center` `text_right` `width`。封装独有方法名 `heat_by` `opacity` `summary` |
+| `Column` | `ascending` `descending` `fixed` `fixed_left` `fixed_right` `max_width` `min_width` `movable` `new` `p_0` `paddings` `resizable` `selectable` `sort` `sortable` `text_center` `text_right` `width` | — | `TableColumn` 原类型 |
 | `ColumnGroup` | `new` | — | 使用模块路径 |
 | `DataTable` | `accessibility_id` `accessibility_label` `bordered` `fixed_cols_border` `header_row_height` `new` `scroll_bounce` `scrollbar_mode` `scrollbar_visible` `stripe` | — | `DataTable` 原类型 |
-| `Table` | `accessibility_id` `accessibility_label` `child` `children` `id` `new` | — | `DataTable` 独立封装。原生独有方法名 `accessibility_id` `accessibility_label` `child` `children` `id` `new`。封装独有方法名 — |
-| `TableBody` | `child` `children` `new` | — | 使用模块路径 |
-| `TableCaption` | `new` | — | 使用模块路径 |
-| `TableCell` | `col_span` `new` `text_center` `text_right` | — | 使用模块路径 |
+| `Table` | `accessibility_id` `accessibility_label` `child` `children` `id` `new` | — | `Table` 原类型 |
+| `TableBody` | `child` `children` `new` | — | `TableBody` 原类型 |
+| `TableCaption` | `new` | — | `TableCaption` 原类型 |
+| `TableCell` | `col_span` `new` `text_center` `text_right` | — | `TableCell` 原类型 |
 | `TableDelegate` | `cell_label` `cell_text` `column` `columns_count` `context_menu` `fit_column` `group_headers` `has_more` `load_more` `load_more_threshold` `loading` `move_column` `perform_multi_sort` `perform_sort` `render_empty` `render_group_th` `render_header` `render_last_empty_col` `render_loading` `render_td` `render_th` `render_tr` `row_key` `row_label` `rows_count` `th_bg` `visible_columns_changed` `visible_rows_changed` | — | `TableDelegate` 原类型 |
-| `TableFooter` | `child` `children` `new` | — | 使用模块路径 |
-| `TableHead` | `col_span` `new` `text_center` `text_right` | — | 使用模块路径 |
-| `TableHeader` | `child` `children` `new` | — | 使用模块路径 |
-| `TableRow` | `child` `children` `hover` `id` `new` | — | 使用模块路径 |
+| `TableFooter` | `child` `children` `new` | — | `TableFooter` 原类型 |
+| `TableHead` | `col_span` `new` `text_center` `text_right` | — | `TableHead` 原类型 |
+| `TableHeader` | `child` `children` `new` | — | `TableHeader` 原类型 |
+| `TableRow` | `child` `children` `hover` `id` `new` | — | `TableRow` 原类型 |
 | `TableState` | `cell_selectable` `clear_selection` `col_movable` `col_resizable` `col_selectable` `col_width` `delegate` `delegate_mut` `dump` `dump_range` `fit_col` `frozen_row_count` `frozen_rows` `headers` `is_row_selected` `loop_selection` `multi_sort` `multiple` `new` `refresh` `refresh_header_layout` `right_clicked_cell` `right_clicked_row` `row_header` `row_selectable` `scroll_to_col` `scroll_to_row` `select_on_modifier_click` `selected_cell` `selected_col` `selected_row` `selected_row_count` `selected_rows` `selection` `selection_events` `set_frozen_rows` `set_right_clicked_row` `set_selected_cell` `set_selected_col` `set_selected_row` `set_selected_rows` `set_selection` `sortable` `visible_range` | — | `TableState` 原类型 |
 | `TableVisibleRange` | `cols` `rows` | — | 使用模块路径 |
 
@@ -814,7 +816,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Tag` | `color` `custom` `danger` `info` `new` `outline` `primary` `rounded` `rounded_full` `secondary` `success` `warning` `with_variant` | — | `Tag` 独立封装。原生独有方法名 `custom` `danger` `info` `primary` `secondary` `success` `warning` `with_variant`。封装独有方法名 `label` `on_remove` `variant` |
+| `Tag` | `color` `custom` `danger` `info` `new` `outline` `primary` `rounded` `rounded_full` `secondary` `success` `warning` `with_variant` | — | [`Tag`](components/Tag.md) 独立封装。封装独有方法名 `label` `on_remove` `variant` |
 
 ## text
 
@@ -824,7 +826,7 @@
 | --- | --- | --- | --- |
 | `FrontmatterPlugin` | `new` | — | 使用模块路径 |
 | `Text` | `style` | — | 使用模块路径 |
-| `TextView` | `blockquote_style` `code_block_actions` `html` `image_source` `inline_code_style` `link` `link_tooltip` `list_style` `markdown` `markdown_block_parser` `markdown_block_renderer` `markdown_extensions` `markdown_mdx` `max_lines` `motion` `new` `plugin` `scrollable` `selectable` `selection_format` `stream_fade` `style` `table_actions` | `on_link_click` `on_link_hover` `on_reveal` `on_task_toggle` | `TextView` 独立封装。原生独有方法名 `blockquote_style` `code_block_actions` `image_source` `inline_code_style` `link` `link_tooltip` `list_style` `markdown_block_parser` `markdown_block_renderer` `markdown_extensions` `markdown_mdx` `max_lines` `motion` `on_link_hover` `on_reveal` `plugin` `selection_format` `style` `table_actions`。封装独有方法名 — |
+| `TextView` | `blockquote_style` `code_block_actions` `html` `image_source` `inline_code_style` `link` `link_tooltip` `list_style` `markdown` `markdown_block_parser` `markdown_block_renderer` `markdown_extensions` `markdown_mdx` `max_lines` `motion` `new` `plugin` `scrollable` `selectable` `selection_format` `stream_fade` `style` `table_actions` | `on_link_click` `on_link_hover` `on_reveal` `on_task_toggle` | [`TextView`](components/TextView.md) 独立封装。封装独有方法名 — |
 | `TextViewPlugin` | `setup` | — | 使用模块路径 |
 | `TextViewStyle` | `code_block` `heading_font_size` `inline_code` `paragraph_gap` `table` `table_cell` `table_head` | — | 使用模块路径 |
 
@@ -849,7 +851,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `TimeField` | `invalid` `new` | — | `TimeField` 独立封装。原生独有方法名 —。封装独有方法名 `on_change` |
+| `TimeField` | `invalid` `new` | — | [`TimeField`](components/TimeField.md) 独立封装。封装独有方法名 `on_change` |
 
 ## toolbar
 
@@ -874,4 +876,4 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Tree` | `context_menu` `new` `scroll_bounce` | — | `Tree` 独立封装。原生独有方法名 `context_menu` `scroll_bounce`。封装独有方法名 `on_change` `on_toggle` |
+| `Tree` | `context_menu` `new` `scroll_bounce` | — | [`Tree`](components/Tree.md) 独立封装。封装独有方法名 `on_change` `on_toggle` |

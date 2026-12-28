@@ -158,6 +158,8 @@ pub enum PreviewState {
 
 #[derive(IntoElement)]
 pub struct Button {
+    tooltip_placement: Option<Placement>,
+    tooltip_action: Option<(Rc<dyn Action>, Option<SharedString>)>,
     preview: PreviewState,
     radius: Option<Pixels>,
     accent: Option<Hsla>,
@@ -194,8 +196,27 @@ impl Selectable for Button {
     }
 }
 impl Button {
+    pub fn tooltip_placement(mut self, placement: Placement) -> Self {
+        self.tooltip_placement = Some(placement);
+        self
+    }
+    pub fn tooltip_with_action(
+        mut self,
+        tip: impl Into<SharedString>,
+        action: &dyn Action,
+        context: Option<&str>,
+    ) -> Self {
+        self.interaction.tooltip = Some(tip.into());
+        self.tooltip_action = Some((
+            Rc::from(action.boxed_clone()),
+            context.map(SharedString::new),
+        ));
+        self
+    }
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
+            tooltip_placement: None,
+            tooltip_action: None,
             id: id.into(),
             text: "".into(),
             preview: PreviewState::Natural,
@@ -318,7 +339,7 @@ impl Button {
     }
 
     // A popover trigger lets its parent own the pointer press.
-    pub(super) fn trigger(self, w: &mut Window, cx: &mut App) -> base::Button {
+    pub(super) fn trigger(mut self, w: &mut Window, cx: &mut App) -> base::Button {
         let mut response = Response::sample(
             &self.id,
             self.disabled || self.loading || self.preview == PreviewState::Disabled,
@@ -331,6 +352,61 @@ impl Button {
         if self.preview == PreviewState::Pressed {
             response.press = 1.;
         }
+        if !self.disabled
+            && !self.loading
+            && self.preview != PreviewState::Disabled
+            && (self.tooltip_placement.is_some() || self.tooltip_action.is_some())
+            && let Some(text) = self.interaction.tooltip.take()
+        {
+            use gpui_kit::base::ElementExt as _;
+            if self.text.is_empty() && self.interaction.accessible.is_none() {
+                self.interaction.accessible = Some(text.clone());
+            }
+            let overlay = w.use_keyed_state((self.id.clone(), "button-tip"), cx, |_, _| {
+                base::TooltipOverlay::new()
+            });
+            let bounds = Rc::new(std::cell::Cell::new(Bounds::default()));
+            let position = bounds.clone();
+            let tip = overlay.clone();
+            let previous = self.on_hover.take();
+            let delay = self.interaction.delay.take();
+            let placement = self.tooltip_placement;
+            let action = self.tooltip_action.take();
+            self.on_hover = Some(Rc::new(move |over, w, cx| {
+                if let Some(f) = &previous {
+                    f(over, w, cx);
+                }
+                tip.update(cx, |tip, cx| {
+                    if !*over {
+                        tip.request_hide(w, cx);
+                        return;
+                    }
+                    let text = text.clone();
+                    let action = action.clone();
+                    let mut request = base::TooltipRequest::new(bounds.get(), move |w, cx| {
+                        Tooltip::new(text.clone())
+                            .when_some(action.as_ref(), |t, (a, ctx)| {
+                                t.action(a.as_ref(), ctx.as_deref())
+                            })
+                            .build(w, cx)
+                    })
+                    .with_offset(design::space::COMPACT);
+                    if let Some(side) = placement {
+                        request = request.with_placement(side);
+                    }
+                    if let Some(delay) = delay {
+                        request = request.with_show_delay(delay);
+                    }
+                    tip.request_show(request, w, cx);
+                });
+            }));
+            let hide = overlay.clone();
+            return self
+                .face(Palette::current(cx), Some(response))
+                .on_prepaint(move |bounds, _, _| position.set(bounds))
+                .capture_any_mouse_down(move |_, _, cx| hide.update(cx, |tip, cx| tip.hide(cx)))
+                .child(div().absolute().child(overlay));
+        }
         self.face(Palette::current(cx), Some(response))
     }
 
@@ -341,6 +417,11 @@ impl Button {
             self.interaction.focus.clone().filter(|_| {
                 !self.disabled && !self.loading && self.preview != PreviewState::Disabled
             });
+        // With no handler the owning trigger (dialog, menu, etc.) needs
+        // the press. Base still blocks disabled and loading buttons.
+        if self.on_click.is_none() && focus.is_none() {
+            return self.trigger(w, cx);
+        }
         self.trigger(w, cx)
             .on_mouse_down(MouseButton::Left, move |_, w, cx| {
                 if let Some(handle) = &focus {
@@ -360,6 +441,8 @@ impl Button {
             glyph,
             glyph_size,
             interaction,
+            tooltip_placement: _,
+            tooltip_action: _,
             on_hover,
             toggled,
             pressed_style,
@@ -588,6 +671,10 @@ pub struct Switch {
 }
 interaction_api!(Switch, base::Button);
 impl Switch {
+    pub fn on_click(self, f: impl Fn(&bool, &mut Window, &mut App) + 'static) -> Self {
+        self.on_change(f)
+    }
+
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),

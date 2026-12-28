@@ -15,6 +15,8 @@ Traits · `Sizable` · `OnChange`
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn scrollbar_visible(self, visible: bool) -> Self
+pub fn scroll_bounce(self, enabled: bool) -> Self
 pub fn state( items: impl IntoIterator<Item = ListItem>, w: &mut Window, cx: &mut Context<'_, ListState>, ) -> ListState
 pub fn new(state: &Entity<ListState>) -> Self
 pub fn search_placeholder(self, text: impl Into<SharedString>) -> Self

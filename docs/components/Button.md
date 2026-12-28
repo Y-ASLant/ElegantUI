@@ -22,6 +22,8 @@ pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self
 pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
 pub fn tooltip(self, tip: impl Into<SharedString>) -> Self
 pub fn tooltip_show_delay(self, delay: Duration) -> Self
+pub fn tooltip_placement(self, placement: Placement) -> Self
+pub fn tooltip_with_action( self, tip: impl Into<SharedString>, action: &dyn Action, context: Option<&str>, ) -> Self
 pub fn new(id: impl Into<ElementId>) -> Self
 pub fn label(self, text: impl Into<SharedString>) -> Self
 pub fn icon(self, glyph: impl Into<SharedString>) -> Self

@@ -8,7 +8,7 @@ The host applies changes to pane positions and dimensions. Respect minimum dimen
 
 拖动卡片重新排列，拖右下角调整尺寸，或使用键盘移动。点击还原重置布局。
 
-[Gallery · grid_layout](../../examples/gallery/advanced.rs#L369) · [API](../../API.md) · [Index](README.md)
+[Gallery · grid_layout](../../examples/gallery/advanced.rs#L382) · [API](../../API.md) · [Index](README.md)
 
 Traits · `OnChange`
 

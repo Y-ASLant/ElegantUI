@@ -8,13 +8,15 @@ The selected index determines which page is visible. Preserve the state across r
 
 点击箭头或圆点切换，聚焦后可用左右键、Home 和 End 导航。
 
-[Gallery · carousel](../../examples/gallery/advanced.rs#L568) · [API](../../API.md) · [Index](README.md)
+[Gallery · carousel](../../examples/gallery/advanced.rs#L581) · [API](../../API.md) · [Index](README.md)
 
 Traits · `OnChange`
 
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self
+pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
 pub fn new(id: impl Into<ElementId>, state: &Entity<CarouselState>) -> Self
 pub fn label(self, label: impl Into<SharedString>) -> Self
 pub fn child(self, item: impl IntoElement) -> Self

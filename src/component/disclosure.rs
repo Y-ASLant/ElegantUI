@@ -3,6 +3,7 @@ use super::*;
 use crate::design;
 use crate::i18n::labels;
 use crate::theme;
+use gpui_kit::component::StyledExt as _;
 
 /// Both disclosures use the same quarter-turn and settle on a native glyph.
 pub(super) fn chevron(
@@ -40,6 +41,11 @@ impl RenderOnce for RowChevron {
 }
 
 pub struct AccordionItem {
+    title: Option<AnyElement>,
+    open: bool,
+    title_style: Option<StyleRefinement>,
+    content_style: Option<StyleRefinement>,
+    hover: Option<StyleRefinement>,
     glyph: Option<SharedString>,
     key: SharedString,
     label: SharedString,
@@ -47,6 +53,27 @@ pub struct AccordionItem {
     pub(super) disabled: bool,
 }
 impl AccordionItem {
+    pub fn title(mut self, title: impl IntoElement) -> Self {
+        self.title = Some(title.into_any_element());
+        self
+    }
+    pub fn open(mut self, value: bool) -> Self {
+        self.open = value;
+        self
+    }
+    pub fn title_style(mut self, style: StyleRefinement) -> Self {
+        self.title_style = Some(style);
+        self
+    }
+    pub fn content_style(mut self, style: StyleRefinement) -> Self {
+        self.content_style = Some(style);
+        self
+    }
+    pub fn hover(mut self, f: impl FnOnce(StyleRefinement) -> StyleRefinement) -> Self {
+        self.hover = Some(f(StyleRefinement::default()));
+        self
+    }
+
     pub fn new(
         key: impl Into<SharedString>,
         label: impl Into<SharedString>,
@@ -54,6 +81,11 @@ impl AccordionItem {
     ) -> Self {
         Self {
             key: key.into(),
+            title: None,
+            open: false,
+            title_style: None,
+            content_style: None,
+            hover: None,
             glyph: None,
             label: label.into(),
             body: body.into_any_element(),
@@ -72,22 +104,38 @@ impl AccordionItem {
 /// Stable keys survive changes in order or translation. One panel may be open by default.
 #[derive(IntoElement)]
 pub struct Accordion {
+    motion_id: Option<ElementId>,
+    by_index: Option<Callback<[usize]>>,
     bordered: bool,
     id: ElementId,
     items: Vec<AccordionItem>,
-    expanded: Vec<SharedString>,
+    expanded: Option<Vec<SharedString>>,
     multiple: bool,
     change: Option<Callback<[SharedString]>>,
     pub(super) disabled: bool,
     pub(super) size: ControlSize,
 }
 impl Accordion {
+    pub(super) fn motion_id(mut self, id: ElementId) -> Self {
+        self.motion_id = Some(id);
+        self
+    }
+    pub fn on_toggle_click(
+        mut self,
+        callback: impl Fn(&[usize], &mut Window, &mut App) + 'static,
+    ) -> Self {
+        self.by_index = Some(Rc::new(callback));
+        self
+    }
+
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
             items: vec![],
             bordered: true,
-            expanded: vec![],
+            expanded: None,
+            by_index: None,
+            motion_id: None,
             multiple: false,
             change: None,
             disabled: false,
@@ -112,7 +160,7 @@ impl Accordion {
         self
     }
     pub fn expanded(mut self, keys: impl IntoIterator<Item = impl Into<SharedString>>) -> Self {
-        self.expanded = keys.into_iter().map(Into::into).collect();
+        self.expanded = Some(keys.into_iter().map(Into::into).collect());
         self
     }
     pub fn on_change(
@@ -128,7 +176,20 @@ impl RenderOnce for Accordion {
         let p = Palette::current(cx);
         let multiple = self.multiple;
         let mut keys = Vec::new();
-        for key in self.expanded {
+        let order = self.by_index.map(|f| {
+            (
+                f,
+                Rc::new(self.items.iter().map(|i| i.key.clone()).collect::<Vec<_>>()),
+            )
+        });
+        let expanded = self.expanded.unwrap_or_else(|| {
+            self.items
+                .iter()
+                .filter(|i| i.open)
+                .map(|i| i.key.clone())
+                .collect()
+        });
+        for key in expanded {
             if !keys.contains(&key) && self.items.iter().any(|item| item.key == key) {
                 keys.push(key);
                 if !multiple {
@@ -155,6 +216,7 @@ impl RenderOnce for Accordion {
             let disabled = self.disabled || item.disabled;
             let change = self.change.clone();
             let current = keys.clone();
+            let order = order.clone();
             let focus = w
                 .use_keyed_state((id.clone(), "accordion-focus"), cx, |_, cx| {
                     cx.focus_handle()
@@ -189,7 +251,7 @@ impl RenderOnce for Accordion {
                     disabled,
                     |b| b.opacity(design::opacity::DISABLED),
                     |b| {
-                        b.hover(move |s| s.bg(p.hover))
+                        b.hover(move |s| item.hover.unwrap_or_else(|| s.bg(p.hover)))
                             .active(move |s| s.bg(p.press))
                             .focus_visible(move |s| s.bg(p.hover_strong).border_color(p.ink))
                     },
@@ -197,7 +259,14 @@ impl RenderOnce for Accordion {
                 .when_some(item.glyph, |d, name| {
                     d.child(crate::icon(&name, p.muted).size(design::glyph::DEFAULT))
                 })
-                .child(div().flex_1().min_w_0().truncate().child(item.label))
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .truncate()
+                        .when_some(item.title_style, |d, style| d.refine_style(&style))
+                        .child(item.title.unwrap_or_else(|| item.label.into_any_element())),
+                )
                 .child(chevron(id.clone(), active, p, w, cx))
                 .on_change(move |open, _, w, cx| {
                     let mut next = if multiple {
@@ -208,6 +277,15 @@ impl RenderOnce for Accordion {
                     next.retain(|k| k != &key);
                     if open {
                         next.push(key.clone());
+                    }
+                    if let Some((f, order)) = &order {
+                        let indices = order
+                            .iter()
+                            .enumerate()
+                            .filter(|(_, k)| next.contains(k))
+                            .map(|(i, _)| i)
+                            .collect::<Vec<_>>();
+                        f(&indices, w, cx);
                     }
                     if let Some(f) = &change {
                         f(&next, w, cx);
@@ -220,9 +298,10 @@ impl RenderOnce for Accordion {
                 .pb(crate::design::space::scaled(design::space::RELATED))
                 .text_color(p.muted)
                 .text_size(design::typography::body())
+                .when_some(item.content_style, |d, style| d.refine_style(&style))
                 .child(item.body);
             let panel = crate::settings::folding(
-                format!("accordion-{id}").into(),
+                format!("accordion-{}", self.motion_id.as_ref().unwrap_or(&id)).into(),
                 active,
                 0,
                 0.,
@@ -250,32 +329,62 @@ impl RenderOnce for Accordion {
 #[derive(IntoElement)]
 pub struct Pagination {
     id: ElementId,
-    state: base::PaginationState,
+    page: usize,
+    total: usize,
+    visible: Option<usize>,
+    change: Option<Callback<usize>>,
+    compact: bool,
     pub(super) size: ControlSize,
     pub(super) disabled: bool,
 }
 impl Pagination {
+    pub fn current_page(mut self, page: usize) -> Self {
+        self.page = page;
+        self
+    }
+    pub fn total_pages(mut self, total: usize) -> Self {
+        self.total = total;
+        self
+    }
+    pub fn compact(mut self) -> Self {
+        self.compact = true;
+        self
+    }
+    pub fn on_click(self, f: impl Fn(&usize, &mut Window, &mut App) + 'static) -> Self {
+        self.on_change(f)
+    }
+
     pub fn new(id: impl Into<ElementId>, page: usize, total: usize) -> Self {
         Self {
             id: id.into(),
-            state: base::PaginationState::new(page, total),
+            page,
+            total,
+            visible: None,
+            change: None,
+            compact: false,
             size: ControlSize::Medium,
             disabled: false,
         }
     }
     pub fn visible_pages(mut self, count: usize) -> Self {
-        self.state = self.state.visible_pages(count);
+        self.visible = Some(count);
         self
     }
     pub fn on_change(mut self, f: impl Fn(&usize, &mut Window, &mut App) + 'static) -> Self {
-        self.state = self.state.on_change(move |page, w, cx| f(&page, w, cx));
+        self.change = Some(Rc::new(f));
         self
     }
 }
 impl RenderOnce for Pagination {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let p = Palette::current(cx);
-        let state = self.state.disabled(self.disabled);
+        let mut state = base::PaginationState::new(self.page, self.total).disabled(self.disabled);
+        if let Some(count) = self.visible {
+            state = state.visible_pages(count);
+        }
+        if let Some(f) = self.change {
+            state = state.on_change(move |page, w, cx| f(&page, w, cx));
+        }
         let h = height(self.size);
         let button =
             |id: ElementId, page: Option<usize>, label: String, child: Option<AnyElement>| {
@@ -329,23 +438,27 @@ impl RenderOnce for Pagination {
             .items_center()
             .when(self.disabled, |d| d.opacity(design::opacity::DISABLED))
             .child(arrow(true))
-            .children(state.items().into_iter().map(|item| match item {
-                base::PaginationItem::Page(n) => button(
-                    ("page", n).into(),
-                    Some(n),
-                    crate::i18n::interpolate(labels().page, n),
-                    Some(div().child(n.to_string()).into_any_element()),
-                ),
-                base::PaginationItem::Ellipsis(r) => {
-                    let n = r.start + r.len() / 2;
-                    button(
-                        ("jump", n).into(),
-                        Some(n),
-                        crate::i18n::interpolate(labels().go_to_page, n),
-                        Some(div().child("…").into_any_element()),
-                    )
-                }
-            }))
+            .children(
+                (if self.compact { vec![] } else { state.items() })
+                    .into_iter()
+                    .map(|item| match item {
+                        base::PaginationItem::Page(n) => button(
+                            ("page", n).into(),
+                            Some(n),
+                            crate::i18n::interpolate(labels().page, n),
+                            Some(div().child(n.to_string()).into_any_element()),
+                        ),
+                        base::PaginationItem::Ellipsis(r) => {
+                            let n = r.start + r.len() / 2;
+                            button(
+                                ("jump", n).into(),
+                                Some(n),
+                                crate::i18n::interpolate(labels().go_to_page, n),
+                                Some(div().child("…").into_any_element()),
+                            )
+                        }
+                    }),
+            )
             .child(arrow(false))
     }
 }

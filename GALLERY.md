@@ -57,11 +57,11 @@
 | [停靠面板](examples/gallery/advanced.rs#L129) | Dock | 打开工作区，拖动页签到边缘拆分面板，或移入另一个标签组。点击还原可重置布局。 |
 | [代码编辑器](examples/gallery/advanced.rs#L166) | Editor | 编辑示例代码，试用缩进、撤销和查找。可切换只读模式或还原示例。 |
 | [代码差异](examples/gallery/advanced.rs#L226) | Diff | 对照修改前后的文本，切换统一视图与左右分栏，点击行号选择代码。 |
-| [命令面板](examples/gallery/advanced.rs#L287) | Command | 按名称或关键词筛选命令，用上下键选择、回车执行。Esc 清空搜索或关闭面板。 |
-| [自由网格](examples/gallery/advanced.rs#L369) | GridLayout | 拖动卡片重新排列，拖右下角调整尺寸，或使用键盘移动。点击还原重置布局。 |
-| [富文本](examples/gallery/advanced.rs#L432) | TextView | 切换 Markdown 与 HTML 内容。在预览中选中并复制文字。 |
-| [通用图表](examples/gallery/advanced.rs#L467) | Chart | 点击箭头切换图表，悬停查看数据。支持柱状、折线、面积、环形、雷达、蜡烛和桑基图。 |
-| [轮播](examples/gallery/advanced.rs#L568) | Carousel | 点击箭头或圆点切换，聚焦后可用左右键、Home 和 End 导航。 |
+| [命令面板](examples/gallery/advanced.rs#L290) | Command | 按名称或关键词筛选命令，用上下键选择、回车执行。Esc 清空搜索或关闭面板。 |
+| [自由网格](examples/gallery/advanced.rs#L382) | GridLayout | 拖动卡片重新排列，拖右下角调整尺寸，或使用键盘移动。点击还原重置布局。 |
+| [富文本](examples/gallery/advanced.rs#L445) | TextView | 切换 Markdown 与 HTML 内容。在预览中选中并复制文字。 |
+| [通用图表](examples/gallery/advanced.rs#L480) | Chart | 点击箭头切换图表，悬停查看数据。支持柱状、折线、面积、环形、雷达、蜡烛和桑基图。 |
+| [轮播](examples/gallery/advanced.rs#L581) | Carousel | 点击箭头或圆点切换，聚焦后可用左右键、Home 和 End 导航。 |
 | [树形选择器](examples/gallery/suite.rs#L99) | TreeSelect | 展开工作区，搜索并勾选分支或叶子。父级显示部分选中。 |
 | [级联选择器](examples/gallery/suite.rs#L119) | Cascader | 选择设计后异步加载下一级。切换父项会清除后续路径。 |
 | [穿梭框](examples/gallery/suite.rs#L153) | TransferList | 勾选列，使用箭头批量移动。顶部复选框可全选当前列表。 |
@@ -128,8 +128,8 @@
 | [验证码输入](examples/gallery/families.rs#L195) | OtpInput | 输入六位示例数字，填满后显示提示。退格可修改，示例不会发送数据。 |
 | [纵向滑块](examples/gallery/families.rs#L229) | Vertical Slider | 上下拖动调整用量。反向填充显示剩余比例，键盘方向保持不变。 |
 | [带单位的输入框](examples/gallery/families.rs#L285) | TextField · Prefix & Suffix | 输入 1 到 60 之间的刷新间隔。超出范围时显示错误边框，前后缀不写入数值。 |
-| [可用格式选择](examples/gallery/families.rs#L308) | Select · Disabled Options | 展开后按 S 定位 SVG，回车提交。方向键跳过不可用的 PDF，Esc 取消。 |
-| [状态文字与颜色](examples/gallery/families.rs#L350) | Switch · Label Side | 点击开关模拟自动同步。状态文字跟随界面阅读方向，悬停查看说明。 |
+| [可用格式选择](examples/gallery/families.rs#L308) | Select · Disabled Options | 输入 SVG 或位图筛选，回车提交。方向键跳过不可用的 PDF，Esc 取消。 |
+| [状态文字与颜色](examples/gallery/families.rs#L357) | Switch · Label Side | 点击开关模拟自动同步。状态文字跟随界面阅读方向，悬停查看说明。 |
 
 ## 导航与布局（13）
 
@@ -207,7 +207,7 @@
 | [侧边抽屉](examples/gallery/layers.rs#L190) | Sheet | 从右侧滑入，点击遮罩或按 Esc 收起。 |
 | [遮罩过渡](examples/gallery/layers.rs#L230) | Scrim | 打开后立即按 Esc，遮罩会从当前透明度开始退出。 |
 | [多方向抽屉](examples/gallery/integrations.rs#L337) | Sheet | 选择弹出方向，打开后可调整尺寸，使用遮罩或 Esc 关闭。 |
-| [常驻说明浮层](examples/gallery/families.rs#L332) | Popover · Dismissal | 点击查看导出说明。点击外部不会关闭，按 Esc 或再次点击按钮收起。 |
+| [常驻说明浮层](examples/gallery/families.rs#L339) | Popover · Dismissal | 点击查看导出说明。点击外部不会关闭，按 Esc 或再次点击按钮收起。 |
 
 ## 表格与列表（16）
 

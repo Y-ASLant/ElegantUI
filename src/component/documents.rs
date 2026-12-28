@@ -134,6 +134,31 @@ pub struct Diff {
     change: Option<Callback<DiffEvent>>,
 }
 impl Diff {
+    kit_options!(diff;
+        syntax_highlight(enabled: bool),
+        sticky_header(enabled: bool),
+        hover_highlight(highlight: diff::DiffHoverHighlight),
+        hunk_separator(separator: diff::DiffHunkSeparator),
+        change_indicator(indicator: diff::DiffChangeIndicator),
+        change_background(enabled: bool),
+        horizontal_scrollbar_mode(mode: scroll::ScrollbarMode),
+        annotations(items: impl IntoIterator<Item = diff::DiffAnnotation>),
+        decorations(items: impl IntoIterator<Item = diff::DiffDecoration>),
+        span_highlights(items: impl IntoIterator<Item = diff::DiffSpanHighlight>),
+        gutter_markers(items: impl IntoIterator<Item = diff::DiffGutterMarker>),
+        text_cursor(cursor: CursorStyle),
+        on_add_annotation(handler: impl Fn(&DiffLineRange, &mut Window, &mut App) + 'static),
+        on_line_hover(handler: impl Fn(Option<&DiffLinePosition>, &mut Window, &mut App) + 'static),
+        on_text_hover(handler: impl Fn(Option<&diff::DiffTextPosition>, Modifiers, &mut Window, &mut App) + 'static),
+        on_text_click(handler: impl Fn(&diff::DiffTextPosition, &ClickEvent, &mut Window, &mut App) -> bool + 'static),
+    );
+    pub fn notice<E: IntoElement>(
+        mut self,
+        draw: impl Fn(&DiffFile, &mut Window, &mut App) -> Option<E> + 'static,
+    ) -> Self {
+        self.diff = self.diff.notice(draw);
+        self
+    }
     pub fn new(state: &Entity<DiffState>) -> Self {
         Self {
             state: state.clone(),
@@ -169,6 +194,29 @@ impl Diff {
         self
     }
 }
+macro_rules! diff_slots {
+    ($($method:ident => $native:ident($data:ty)),+ $(,)?) => {
+        impl Diff {
+            $(pub fn $method<E: IntoElement>(mut self, draw: impl Fn(&$data, &mut Window, &mut App) -> E + 'static) -> Self {
+                self.diff = self.diff.$native(draw);
+                self
+            })+
+        }
+    };
+}
+diff_slots! {
+    render_annotation => render_annotation(diff::DiffAnnotation),
+    annotation_content => render_annotation(diff::DiffAnnotation),
+    render_gutter_marker => render_gutter_marker(diff::DiffGutterMarker),
+    render_header => render_header(DiffFile),
+    render_header_prefix => render_header_prefix(DiffFile),
+    render_header_title_suffix => render_header_title_suffix(DiffFile),
+    render_header_suffix => render_header_suffix(DiffFile),
+    header => render_header(DiffFile),
+    header_prefix => render_header_prefix(DiffFile),
+    header_title_suffix => render_header_title_suffix(DiffFile),
+    header_suffix => render_header_suffix(DiffFile),
+}
 impl RenderOnce for Diff {
     fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
         if let Some(f) = self.change {
@@ -191,23 +239,74 @@ impl RenderOnce for Diff {
 pub struct TextView {
     inner: rich::TextView,
     fade: bool,
+    custom_code_style: bool,
 }
 impl TextView {
+    kit_options!(inner;
+        image_source(resolver: impl Fn(&SharedUri) -> ImageSource + Send + Sync + 'static),
+        style(style: rich::TextViewStyle),
+        list_style(style: StyleRefinement),
+        blockquote_style(style: StyleRefinement),
+        selection_format(format: rich::SelectionFormat),
+        max_lines(count: usize),
+        link(resolve: impl Fn(&base::text::Link, &App) -> Option<base::text::Link> + Send + Sync + 'static),
+        link_tooltip(build: impl Fn(&SharedString, &mut Window, &mut App) -> AnyView + Send + Sync + 'static),
+        on_link_hover(f: impl Fn(Option<&SharedString>, &mut Window, &mut App) + Send + Sync + 'static),
+        on_reveal(f: impl Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static),
+        markdown_extensions(value: rich::MarkdownExtensions),
+        markdown_block_parser(parser: impl for<'a> Fn(&rich::markdown_ast::Node, &rich::MarkdownParseContext<'a>) -> Option<rich::MarkdownNode> + Send + Sync + 'static),
+        motion(motion: rich::TextViewMotion),
+        plugin(plugin: impl rich::TextViewPlugin),
+    );
+    pub fn inline_code_style(mut self, style: StyleRefinement) -> Self {
+        self.custom_code_style = true;
+        self.inner = self.inner.inline_code_style(style);
+        self
+    }
+    pub fn markdown_mdx(mut self) -> Self {
+        self.inner = self.inner.markdown_mdx();
+        self
+    }
+    pub fn code_block_actions<E: IntoElement>(
+        mut self,
+        draw: impl Fn(&base::text::CodeBlock, &mut Window, &mut App) -> E + Send + Sync + 'static,
+    ) -> Self {
+        self.inner = self.inner.code_block_actions(draw);
+        self
+    }
+    pub fn table_actions<E: IntoElement>(
+        mut self,
+        draw: impl Fn(&rich::TableData, &mut Window, &mut App) -> E + Send + Sync + 'static,
+    ) -> Self {
+        self.inner = self.inner.table_actions(draw);
+        self
+    }
+    pub fn markdown_block_renderer<E: IntoElement>(
+        mut self,
+        name: impl Into<SharedString>,
+        draw: impl Fn(&rich::MarkdownNode, &mut Window, &mut App) -> E + Send + Sync + 'static,
+    ) -> Self {
+        self.inner = self.inner.markdown_block_renderer(name, draw);
+        self
+    }
     pub fn new(state: &Entity<TextViewState>) -> Self {
         Self {
             inner: rich::TextView::new(state),
+            custom_code_style: false,
             fade: false,
         }
     }
     pub fn markdown(id: impl Into<ElementId>, source: impl Into<SharedString>) -> Self {
         Self {
             inner: rich::TextView::markdown(id, source),
+            custom_code_style: false,
             fade: false,
         }
     }
     pub fn html(id: impl Into<ElementId>, source: impl Into<SharedString>) -> Self {
         Self {
             inner: rich::TextView::html(id, source),
+            custom_code_style: false,
             fade: false,
         }
     }
@@ -247,13 +346,15 @@ impl RenderOnce for TextView {
             .text_color(p.ink)
             .text_size(design::typography::body())
             .line_height(relative(1.55))
-            .inline_code_style(
-                StyleRefinement::default()
-                    .font_family(theme::mono_font())
-                    .bg(p.hover_strong)
-                    .text_color(p.accent)
-                    .rounded(design::radius::inset())
-                    .px(design::space::COMPACT),
-            )
+            .when(!self.custom_code_style, |view| {
+                view.inline_code_style(
+                    StyleRefinement::default()
+                        .font_family(theme::mono_font())
+                        .bg(p.hover_strong)
+                        .text_color(p.accent)
+                        .rounded(design::radius::inset())
+                        .px(design::space::COMPACT),
+                )
+            })
     }
 }

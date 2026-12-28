@@ -309,6 +309,13 @@ pub(super) fn format_select(ui: &View, _: &mut Window, cx: &mut Context<View>) -
     let (size, disabled) = suite_options(ui, ControlSize::Medium);
     Select::new("format-choice")
         .label("导出格式")
+        .search_placeholder("搜索格式")
+        .highlight_matches(true)
+        .empty(|_, cx| {
+            div()
+                .text_color(Palette::current(cx).muted)
+                .child("无匹配格式")
+        })
         .selected(ui.model().families.format.clone())
         .item("png", "PNG 位图")
         .item_disabled("pdf", "PDF（不可用）", true)

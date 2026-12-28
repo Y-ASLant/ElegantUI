@@ -15,6 +15,7 @@ Traits · `Sizable` · `Disableable`
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn placeholder(self, icon: impl Into<Icon>) -> Self
 pub fn new(id: impl Into<ElementId>) -> Self
 pub fn name(self, name: impl Into<SharedString>) -> Self
 pub fn src(self, source: impl Into<ImageSource>) -> Self

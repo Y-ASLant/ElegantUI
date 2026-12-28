@@ -15,6 +15,11 @@ Traits · `Sizable`
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn tooltip(self, text: impl Into<SharedString>) -> Self
+pub fn axis(self, axis: Axis) -> Self
+pub fn actions(self, actions: AttachmentActions) -> Self
+pub fn id(self, id: impl Into<ElementId>) -> Self
+pub fn content(self, content: AttachmentContent) -> Self
 pub fn new(id: impl Into<ElementId>) -> Self
 pub fn label(self, text: impl Into<SharedString>) -> Self
 pub fn description(self, text: impl Into<SharedString>) -> Self

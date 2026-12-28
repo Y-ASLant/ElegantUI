@@ -4,7 +4,7 @@
 
 ## 使用与默认行为 · Usage and defaults
 
-Read-only comparison of parsed patches. Switching display mode does not write files.
+Read-only patch comparison with optional sticky headers, line annotations and gutter markers. Text click handlers return whether they consumed the event.
 
 对照修改前后的文本，切换统一视图与左右分栏，点击行号选择代码。
 
@@ -15,16 +15,44 @@ Traits · `OnChange`
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn syntax_highlight(self, enabled: bool) -> Self
+pub fn sticky_header(self, enabled: bool) -> Self
+pub fn hover_highlight(self, highlight: DiffHoverHighlight) -> Self
+pub fn hunk_separator(self, separator: DiffHunkSeparator) -> Self
+pub fn change_indicator(self, indicator: DiffChangeIndicator) -> Self
+pub fn change_background(self, enabled: bool) -> Self
+pub fn horizontal_scrollbar_mode(self, mode: ScrollbarMode) -> Self
+pub fn annotations( self, items: impl IntoIterator<Item = DiffAnnotation>, ) -> Self
+pub fn decorations( self, items: impl IntoIterator<Item = DiffDecoration>, ) -> Self
+pub fn span_highlights( self, items: impl IntoIterator<Item = DiffSpanHighlight>, ) -> Self
+pub fn gutter_markers( self, items: impl IntoIterator<Item = DiffGutterMarker>, ) -> Self
+pub fn text_cursor(self, cursor: CursorStyle) -> Self
+pub fn notice<E: IntoElement>( self, draw: impl Fn(&DiffFile, &mut Window, &mut App) -> Option<E> + 'static, ) -> Self
 pub fn new(state: &Entity<DiffState>) -> Self
 pub fn header_visible(self, value: bool) -> Self
 pub fn line_number(self, value: bool) -> Self
 pub fn soft_wrap(self, value: bool) -> Self
 pub fn split_ratio(self, value: f32) -> Self
+pub fn render_annotation<E: IntoElement>( self, draw: impl Fn(&DiffAnnotation, &mut Window, &mut App) -> E + 'static, ) -> Self
+pub fn annotation_content<E: IntoElement>( self, draw: impl Fn(&DiffAnnotation, &mut Window, &mut App) -> E + 'static, ) -> Self
+pub fn render_gutter_marker<E: IntoElement>( self, draw: impl Fn(&DiffGutterMarker, &mut Window, &mut App) -> E + 'static, ) -> Self
+pub fn render_header<E: IntoElement>( self, draw: impl Fn(&DiffFile, &mut Window, &mut App) -> E + 'static, ) -> Self
+pub fn render_header_prefix<E: IntoElement>( self, draw: impl Fn(&DiffFile, &mut Window, &mut App) -> E + 'static, ) -> Self
+pub fn render_header_title_suffix<E: IntoElement>( self, draw: impl Fn(&DiffFile, &mut Window, &mut App) -> E + 'static, ) -> Self
+pub fn render_header_suffix<E: IntoElement>( self, draw: impl Fn(&DiffFile, &mut Window, &mut App) -> E + 'static, ) -> Self
+pub fn header<E: IntoElement>( self, draw: impl Fn(&DiffFile, &mut Window, &mut App) -> E + 'static, ) -> Self
+pub fn header_prefix<E: IntoElement>( self, draw: impl Fn(&DiffFile, &mut Window, &mut App) -> E + 'static, ) -> Self
+pub fn header_title_suffix<E: IntoElement>( self, draw: impl Fn(&DiffFile, &mut Window, &mut App) -> E + 'static, ) -> Self
+pub fn header_suffix<E: IntoElement>( self, draw: impl Fn(&DiffFile, &mut Window, &mut App) -> E + 'static, ) -> Self
 ```
 
 ## 事件 · Events
 
 ```text
+pub fn on_add_annotation( self, handler: impl Fn(&DiffLineRange, &mut Window, &mut App) + 'static, ) -> Self
+pub fn on_line_hover( self, handler: impl Fn(Option<&DiffLinePosition>, &mut Window, &mut App) + 'static, ) -> Self
+pub fn on_text_hover( self, handler: impl Fn(Option<&DiffTextPosition>, Modifiers, &mut Window, &mut App) + 'static, ) -> Self
+pub fn on_text_click( self, handler: impl Fn(&DiffTextPosition, &ClickEvent, &mut Window, &mut App) -> bool + 'static, ) -> Self
 pub fn on_line_click( self, f: impl Fn(&DiffLinePosition, &ClickEvent, &mut Window, &mut App) + 'static, ) -> Self
 pub fn on_change( self, f: impl Fn(&DiffEvent, &mut Window, &mut App) + 'static, ) -> Self
 ```

@@ -15,6 +15,9 @@ Traits · `Sizable`
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn vertical(id: impl Into<ElementId>) -> Self
+pub fn layout(self, layout: Axis) -> Self
+pub fn label_text_size(self, size: Rems) -> Self
 pub fn new(id: impl Into<ElementId>) -> Self
 pub fn horizontal(self, label_width: Pixels) -> Self
 pub fn label_layout(self, axis: Axis) -> Self

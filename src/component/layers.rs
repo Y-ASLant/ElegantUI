@@ -3,7 +3,12 @@
 use super::*;
 use crate::{Surface, panel::Panel};
 
-struct Layers;
+#[derive(Default)]
+struct Layers {
+    // The Kit stack owns each builder. A weak marker expires when Kit
+    // removes it, including on Escape and outside click.
+    dialogs: Vec<(dialog::DialogId, std::rc::Weak<()>)>,
+}
 impl base::RootPlugin for Surface<Layers> {
     fn has_open_layers(&self, _: &App) -> bool {
         self.panel_open() || self.menu_open() || !self.overlay.toasts.is_empty()
@@ -11,7 +16,7 @@ impl base::RootPlugin for Surface<Layers> {
 }
 pub(crate) fn install(cx: &mut App) {
     base::Root::register_plugin(cx, |_, cx: &mut Context<Surface<Layers>>| {
-        let mut host = Surface::new(Layers, cx, |_, _, _| div());
+        let mut host = Surface::new(Layers::default(), cx, |_, _, _| div());
         host.layers_only = true;
         host
     });
@@ -131,49 +136,240 @@ pub fn dismiss_menu(w: &mut Window, cx: &mut App) {
     }
 }
 
-/// Dialog and sheet share one builder. Persistent state belongs in the supplied view entity.
-pub struct Dialog(Panel<Layers>);
+type Draw = Rc<dyn Fn(&mut Window, &mut App) -> AnyElement>;
+type NativeOptions = Rc<dyn Fn(dialog::Dialog) -> dialog::Dialog>;
+type Accept = Rc<dyn Fn(&mut Window, &mut App)>;
+
+/// Dialog and sheet share one builder. Plain panels keep the Fluent host.
+/// Kit-only modal options opt into the window's dialog stack.
+#[derive(Clone)]
+pub struct Dialog(DialogOptions);
+
+#[derive(Clone)]
+struct DialogOptions {
+    title: SharedString,
+    body: Draw,
+    footer: Option<Draw>,
+    accept: Option<Accept>,
+    width: Pixels,
+    outside: bool,
+    sheet: bool,
+    native: Option<NativeOptions>,
+}
 impl Dialog {
     pub fn new<E: IntoElement>(
         title: impl Into<SharedString>,
         body: impl Fn(&mut Window, &mut App) -> E + 'static,
     ) -> Self {
-        Self(Panel::new(title, move |_, w, cx| body(w, cx)))
+        Self(DialogOptions {
+            title: title.into(),
+            body: Rc::new(move |w, cx| body(w, cx).into_any_element()),
+            footer: None,
+            accept: None,
+            width: px(456.),
+            outside: false,
+            sheet: false,
+            native: None,
+        })
     }
-    /// A fixed action area below the scrollable dialog content.
+    pub fn title(mut self, title: impl Into<SharedString>) -> Self {
+        self.0.title = title.into();
+        self
+    }
     pub fn footer<E: IntoElement>(
-        self,
+        mut self,
         draw: impl Fn(&mut Window, &mut App) -> E + 'static,
     ) -> Self {
-        Self(self.0.footer(move |_, w, cx| draw(w, cx)))
+        self.0.footer = Some(Rc::new(move |w, cx| draw(w, cx).into_any_element()));
+        self
     }
-    /// Run the primary action when Enter is pressed on the dialog itself.
-    pub fn on_enter(self, accept: impl Fn(&mut Window, &mut App) + 'static) -> Self {
-        let accept = Rc::new(accept);
-        Self(self.0.on_enter(move |_, w, cx| {
-            let accept = accept.clone();
-            w.defer(cx, move |w, cx| accept(w, cx));
-        }))
+    pub fn on_enter(mut self, accept: impl Fn(&mut Window, &mut App) + 'static) -> Self {
+        self.0.accept = Some(Rc::new(accept));
+        self
     }
-    pub fn width(self, width: Pixels) -> Self {
-        Self(self.0.width(width))
+    pub fn width(mut self, width: Pixels) -> Self {
+        self.0.width = width;
+        self
     }
-    pub fn sheet(self) -> Self {
-        Self(self.0.sheet())
+    pub fn w(self, width: impl Into<Pixels>) -> Self {
+        self.width(width.into())
     }
-    pub fn close_on_outside(self, enabled: bool) -> Self {
-        Self(self.0.close_on_outside(enabled))
+    pub fn sheet(mut self) -> Self {
+        self.0.sheet = true;
+        self.0.outside = true;
+        self
+    }
+    pub fn close_on_outside(mut self, enabled: bool) -> Self {
+        self.0.outside = enabled;
+        self
+    }
+    pub fn overlay_closable(self, enabled: bool) -> Self {
+        self.close_on_outside(enabled)
+    }
+    /// Compose additional Kit options, preserving the body's retained entities.
+    pub fn configure_dialog(
+        mut self,
+        f: impl Fn(dialog::Dialog) -> dialog::Dialog + 'static,
+    ) -> Self {
+        let before = self.0.native.take();
+        self.0.native = Some(Rc::new(move |d| {
+            f(match &before {
+                Some(g) => g(d),
+                None => d,
+            })
+        }));
+        self
+    }
+    pub fn max_w(self, width: impl Into<Pixels>) -> Self {
+        let width = width.into();
+        self.configure_dialog(move |d| d.max_w(width))
+    }
+    pub fn margin_top(self, top: impl Into<Pixels>) -> Self {
+        let top = top.into();
+        self.configure_dialog(move |d| d.margin_top(top))
+    }
+    pub fn centered(self) -> Self {
+        self.configure_dialog(|d| d.centered())
+    }
+    pub fn overlay(self, visible: bool) -> Self {
+        self.configure_dialog(move |d| d.overlay(visible))
+    }
+    pub fn keyboard(self, enabled: bool) -> Self {
+        self.configure_dialog(move |d| d.keyboard(enabled))
+    }
+    pub fn close_button(self, visible: bool) -> Self {
+        self.configure_dialog(move |d| d.close_button(visible))
+    }
+    pub fn entrance(self, value: dialog::DialogEntrance) -> Self {
+        self.configure_dialog(move |d| d.entrance(value))
+    }
+    pub fn button_props(self, props: dialog::DialogButtonProps) -> Self {
+        self.configure_dialog(move |d| d.button_props(props.clone()))
+    }
+    pub fn content(
+        self,
+        draw: impl Fn(dialog::DialogContent, &mut Window, &mut App) -> dialog::DialogContent + 'static,
+    ) -> Self {
+        let draw = Rc::new(draw);
+        self.configure_dialog(move |d| {
+            let draw = draw.clone();
+            d.content(move |body, w, cx| draw(body, w, cx))
+        })
+    }
+    pub fn on_ok(self, f: impl Fn(&ClickEvent, &mut Window, &mut App) -> bool + 'static) -> Self {
+        let f = Rc::new(f);
+        self.configure_dialog(move |d| {
+            let f = f.clone();
+            d.on_ok(move |e, w, cx| f(e, w, cx))
+        })
+    }
+    pub fn on_cancel(
+        self,
+        f: impl Fn(&ClickEvent, &mut Window, &mut App) -> bool + 'static,
+    ) -> Self {
+        let f = Rc::new(f);
+        self.configure_dialog(move |d| {
+            let f = f.clone();
+            d.on_cancel(move |e, w, cx| f(e, w, cx))
+        })
+    }
+    pub fn on_close(self, f: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static) -> Self {
+        let f = Rc::new(f);
+        self.configure_dialog(move |d| {
+            let f = f.clone();
+            d.on_close(move |e, w, cx| f(e, w, cx))
+        })
+    }
+    pub fn trigger(self, trigger: impl IntoElement) -> impl IntoElement {
+        let keyboard = self.clone();
+        div()
+            .id((ElementId::from(self.0.title.clone()), "dialog-trigger"))
+            .on_key_down(move |ev, w, cx| {
+                if !ev.is_held
+                    && !ev.keystroke.modifiers.modified()
+                    && matches!(ev.keystroke.key.as_str(), "enter" | "space")
+                {
+                    keyboard.clone().show(w, cx);
+                    cx.stop_propagation();
+                }
+            })
+            .on_click(move |_, w, cx| {
+                self.clone().show(w, cx);
+                cx.stop_propagation();
+            })
+            .child(trigger)
     }
     pub fn show(self, w: &mut Window, cx: &mut App) -> bool {
         let Some(host) = host(w, cx) else {
             return false;
         };
-        host.update(cx, |state, cx| state.show_panel(self.0, w, cx));
+        let DialogOptions {
+            title,
+            body,
+            footer,
+            accept,
+            width,
+            outside,
+            sheet,
+            native,
+        } = self.0;
+        if let Some(configure) = native {
+            let lifetime = Rc::new(());
+            let marker = Rc::downgrade(&lifetime);
+            let id = w.open_dialog(cx, move |d, w, cx| {
+                let _keep_alive = &lifetime;
+                let d = d
+                    .title(title.clone())
+                    .width(width)
+                    .overlay_closable(outside)
+                    .child(body(w, cx))
+                    .when_some(footer.as_ref(), |d, f| d.footer(f(w, cx)))
+                    .when_some(accept.clone(), |d, f| {
+                        d.on_ok(move |_, w, cx| {
+                            f(w, cx);
+                            false
+                        })
+                    });
+                configure(d)
+            });
+            host.update(cx, |s, _| {
+                let dialogs = &mut s.model_mut().dialogs;
+                dialogs.retain(|(_, marker)| marker.strong_count() > 0);
+                dialogs.push((id, marker));
+            });
+            return true;
+        }
+        let mut spec = Panel::new(title, move |_, w, cx| body(w, cx)).width(width);
+        if sheet {
+            spec = spec.sheet();
+        }
+        if let Some(draw) = footer {
+            spec = spec.footer(move |_, w, cx| draw(w, cx));
+        }
+        if let Some(accept) = accept {
+            spec = spec.on_enter(move |_, w, cx| {
+                let accept = accept.clone();
+                w.defer(cx, move |w, cx| accept(w, cx));
+            });
+        }
+        host.update(cx, |state, cx| {
+            state.show_panel(spec.close_on_outside(outside), w, cx)
+        });
         true
     }
 }
 pub fn dismiss_dialog(w: &mut Window, cx: &mut App) {
     if let Some(host) = host(w, cx) {
-        host.update(cx, |s, cx| s.dismiss_panel(w, cx));
+        if w.has_active_dialog(cx)
+            && let Some(id) = host.update(cx, |s, _| {
+                let dialogs = &mut s.model_mut().dialogs;
+                dialogs.retain(|(_, marker)| marker.strong_count() > 0);
+                dialogs.pop().map(|(id, _)| id)
+            })
+        {
+            w.close_dialog_by_id(id, cx);
+        } else {
+            host.update(cx, |s, cx| s.dismiss_panel(w, cx));
+        }
     }
 }

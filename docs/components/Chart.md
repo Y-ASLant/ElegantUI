@@ -8,7 +8,7 @@ Set a label and unit, then use legend(true) to show category values. Use TimePlo
 
 点击箭头切换图表，悬停查看数据。支持柱状、折线、面积、环形、雷达、蜡烛和桑基图。
 
-[Gallery · chart](../../examples/gallery/advanced.rs#L467) · [API](../../API.md) · [Index](README.md)
+[Gallery · chart](../../examples/gallery/advanced.rs#L480) · [API](../../API.md) · [Index](README.md)
 
 ## 构造与属性 · Construction and properties
 

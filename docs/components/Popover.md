@@ -4,7 +4,7 @@
 
 ## 使用与默认行为 · Usage and defaults
 
-Anchored content is created lazily. An explicit open flag makes it controlled.
+Content is built lazily. An explicit open flag makes the popover controlled. A custom trigger should implement Selectable and Disableable.
 
 点击按钮打开浮层，切换其中的开关。按 Esc 或点击外部关闭。
 
@@ -15,6 +15,10 @@ Traits · `Sizable` · `Disableable` · `OnChange`
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn trigger<T: Selectable + Disableable + IntoElement + 'static>( self, trigger: T, ) -> Self
+pub fn trigger_style(self, style: StyleRefinement) -> Self
+pub fn arrow(self, enabled: bool) -> Self
+pub fn appearance(self, visible: bool) -> Self
 pub fn new(id: impl Into<ElementId>) -> Self
 pub fn label(self, label: impl Into<SharedString>) -> Self
 pub fn icon(self, glyph: impl Into<SharedString>) -> Self

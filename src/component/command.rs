@@ -12,6 +12,14 @@ pub struct CommandItem {
     item: kit::CommandItem,
 }
 impl CommandItem {
+    kit_options!(item; label(text: impl Into<SharedString>));
+    pub fn child<E: IntoElement>(
+        mut self,
+        build: impl Fn(&mut Window, &mut App) -> E + 'static,
+    ) -> Self {
+        self.item = self.item.child(build);
+        self
+    }
     pub fn new(key: impl Into<SharedString>, label: impl Into<SharedString>) -> Self {
         Self {
             key: key.into(),
@@ -45,19 +53,73 @@ impl Disableable for CommandItem {
 #[derive(IntoElement)]
 pub struct Command {
     inner: kit::Command,
-    items: Vec<CommandItem>,
-    groups: Vec<(SharedString, Vec<CommandItem>)>,
+    items: Vec<SharedString>,
+    groups: Vec<Vec<SharedString>>,
+    bounce: bool,
+    border: bool,
     select: Option<Callback<SharedString>>,
     confirm: Option<Callback<SharedString>>,
     pub(super) size: ControlSize,
 }
 impl Command {
+    kit_options!(inner;
+        searchable(enabled: bool),
+        filterable(enabled: bool),
+        highlight_matches(enabled: bool),
+        aria_label(text: impl Into<SharedString>),
+        accessibility_id(id: impl Into<SharedString>),
+        max_h(height: impl Into<DefiniteLength>),
+    );
+    pub fn separator(mut self) -> Self {
+        self.inner = self.inner.separator();
+        self
+    }
+    pub fn scroll_bounce(mut self, enabled: bool) -> Self {
+        self.bounce = enabled;
+        self
+    }
+    pub fn bordered(mut self, enabled: bool) -> Self {
+        self.border = enabled;
+        self
+    }
+    pub fn header<E: IntoElement>(
+        mut self,
+        draw: impl Fn(&CommandState, &mut Window, &mut App) -> E + 'static,
+    ) -> Self {
+        self.inner = self.inner.header(draw);
+        self
+    }
+    pub fn footer<E: IntoElement>(
+        mut self,
+        draw: impl Fn(&CommandState, &mut Window, &mut App) -> E + 'static,
+    ) -> Self {
+        self.inner = self.inner.footer(draw);
+        self
+    }
+    pub fn empty<E: IntoElement>(
+        mut self,
+        draw: impl Fn(&CommandState, &mut Window, &mut App) -> E + 'static,
+    ) -> Self {
+        self.inner = self.inner.empty(draw);
+        self
+    }
     pub fn new(state: &Entity<CommandState>) -> Self {
         Self {
             inner: kit::Command::new(state)
                 .placeholder(labels().search_commands)
                 .aria_label(labels().command_palette)
-                .highlight_matches(true),
+                .highlight_matches(true)
+                .empty(|_, _, cx| {
+                    div()
+                        .w_full()
+                        .py_4()
+                        .text_center()
+                        .text_size(design::typography::body())
+                        .text_color(Palette::current(cx).muted)
+                        .child(labels().no_commands)
+                }),
+            bounce: true,
+            border: true,
             items: vec![],
             groups: vec![],
             select: None,
@@ -66,11 +128,14 @@ impl Command {
         }
     }
     pub fn item(mut self, item: CommandItem) -> Self {
-        self.items.push(item);
+        self.items.push(item.key);
+        self.inner = self.inner.item(item.item);
         self
     }
     pub fn items(mut self, items: impl IntoIterator<Item = CommandItem>) -> Self {
-        self.items.extend(items);
+        for item in items {
+            self = self.item(item);
+        }
         self
     }
     pub fn group(
@@ -80,7 +145,13 @@ impl Command {
     ) -> Self {
         let items = items.into_iter().collect::<Vec<_>>();
         if !items.is_empty() {
-            self.groups.push((title.into(), items));
+            self.groups
+                .push(items.iter().map(|i| i.key.clone()).collect());
+            self.inner = self.inner.group(
+                kit::CommandGroup::new()
+                    .label(title)
+                    .items(items.into_iter().map(|i| i.item)),
+            );
         }
         self
     }
@@ -125,27 +196,11 @@ impl Command {
 impl RenderOnce for Command {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let p = Palette::current(cx);
-        let mut view = self.inner.empty(move |_, _, _| {
-            div()
-                .w_full()
-                .py_4()
-                .text_center()
-                .text_size(design::typography::body())
-                .text_color(p.muted)
-                .child(labels().no_commands)
-        });
-        let mut keys = Vec::<Vec<SharedString>>::new();
+        // Kit's coordinates count ungrouped entries as section zero even
+        // when separators and named sections are interleaved on screen.
+        let mut keys = self.groups;
         if !self.items.is_empty() {
-            keys.push(self.items.iter().map(|i| i.key.clone()).collect());
-            view = view.items(self.items.into_iter().map(|i| i.item));
-        }
-        for (title, items) in self.groups {
-            keys.push(items.iter().map(|i| i.key.clone()).collect());
-            view = view.group(
-                kit::CommandGroup::new()
-                    .label(title)
-                    .items(items.into_iter().map(|i| i.item)),
-            );
+            keys.insert(0, self.items);
         }
         let keys = Rc::new(keys);
         let dispatch = |f: Callback<SharedString>| {
@@ -160,16 +215,17 @@ impl RenderOnce for Command {
             .w_full()
             .min_w_0()
             .rounded(design::radius::surface())
-            .border_1()
+            .when(self.border, |d| d.border_1())
             .border_color(p.stroke_strong)
             .bg(widgets::solid(p.flyout))
             .text_color(p.ink)
             .text_size(design::typography::body())
             .overflow_hidden()
             .child(
-                view.bordered(false)
+                self.inner
+                    .bordered(false)
                     .with_size(self.size)
-                    .scroll_bounce(!cx.reduce_motion())
+                    .scroll_bounce(self.bounce && !cx.reduce_motion())
                     .when_some(self.select, |v, f| v.on_select(dispatch(f)))
                     .when_some(self.confirm, |v, f| v.on_confirm(dispatch(f))),
             )

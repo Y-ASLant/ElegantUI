@@ -54,11 +54,23 @@ struct Choice {
     label: SharedString,
     disabled: bool,
 }
+type EmptyBuilder = Rc<dyn Fn(&mut Window, &App) -> AnyElement>;
+
+#[derive(Clone, Default)]
+struct Search {
+    placeholder: Option<SharedString>,
+    highlight: bool,
+    bounce: bool,
+    empty: Option<EmptyBuilder>,
+}
 
 /// Supply a distinct key for each option. Reordering or translating the labels does
 /// not change the value delivered by on_change.
 #[derive(IntoElement)]
 pub struct Select {
+    search: Search,
+    plain: bool,
+    cleanable: bool,
     id: ElementId,
     label: SharedString,
     placeholder: SharedString,
@@ -77,8 +89,48 @@ pub struct Select {
     on_change: Option<Callback<SharedString>>,
 }
 impl Select {
+    pub fn id(mut self, id: impl Into<ElementId>) -> Self {
+        self.id = id.into();
+        self
+    }
+    pub fn accessibility_label(self, text: impl Into<SharedString>) -> Self {
+        self.label(text)
+    }
+    pub fn appearance(mut self, visible: bool) -> Self {
+        self.plain = !visible;
+        self
+    }
+    /// Gate the clear button without changing the controlled value or its callback.
+    /// Provide on_clear to remove the key from the host.
+    pub fn cleanable(mut self, enabled: bool) -> Self {
+        self.cleanable = enabled;
+        self
+    }
+    /// Enable filtering on labels and stable keys. Each opening starts with an empty query.
+    pub fn search_placeholder(mut self, text: impl Into<SharedString>) -> Self {
+        self.search.placeholder = Some(text.into());
+        self
+    }
+    pub fn highlight_matches(mut self, enabled: bool) -> Self {
+        self.search.highlight = enabled;
+        self
+    }
+    pub fn scroll_bounce(mut self, enabled: bool) -> Self {
+        self.search.bounce = enabled;
+        self
+    }
+    pub fn empty<E: IntoElement + 'static>(
+        mut self,
+        build: impl Fn(&mut Window, &App) -> E + 'static,
+    ) -> Self {
+        self.search.empty = Some(Rc::new(move |w, cx| build(w, cx).into_any_element()));
+        self
+    }
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
+            search: Search::default(),
+            plain: false,
+            cleanable: true,
             id: id.into(),
             label: "".into(),
             placeholder: labels().select.into(),
@@ -185,6 +237,9 @@ impl Select {
 
 #[derive(Clone)]
 struct List {
+    search: Search,
+    input: Option<Entity<InputState>>,
+    query: SharedString,
     state: Entity<Popup>,
     items: Rc<[Choice]>,
     selected: Option<SharedString>,
@@ -206,14 +261,16 @@ impl List {
     }
     fn open(&self, visible: bool, w: &mut Window, cx: &mut App) {
         if visible == self.state.read(cx).opened.is_some()
-            || (visible && self.items.iter().all(|item| item.disabled))
+            || (visible
+                && self.search.empty.is_none()
+                && self.items.iter().all(|item| item.disabled))
         {
             return;
         }
         let index = self.active(cx);
         self.state.update(cx, |popup, cx| {
-            if visible && !self.items.is_empty() {
-                popup.active = Some(self.items[index].key.clone());
+            if visible {
+                popup.active = self.items.get(index).map(|item| item.key.clone());
                 popup.begin(cx.background_executor().now(), cx.reduce_motion());
                 popup.focus.focus(w, cx);
                 popup.scroll.scroll_to_item(index, ScrollStrategy::Nearest);
@@ -222,6 +279,16 @@ impl List {
                 popup.close(cx);
             }
         });
+        if let Some(input) = &self.input {
+            if visible {
+                input.update(cx, |s, cx| {
+                    s.set_value("", w, cx);
+                    s.focus(w, cx);
+                });
+            } else if input.focus_handle(cx).is_focused(w) {
+                self.state.read(cx).focus.clone().focus(w, cx);
+            }
+        }
         if let Some(f) = &self.open_change {
             f(&visible, w, cx);
         }
@@ -239,13 +306,21 @@ impl List {
         }
     }
     fn key(&self, event: &KeyDownEvent, w: &mut Window, cx: &mut App) {
-        if self.state.read(cx).opened.is_none() || self.items.is_empty() {
+        if self.state.read(cx).opened.is_none() {
             return;
         }
         let i = self.active(cx);
         let enabled = |index: &usize| !self.items[*index].disabled;
         let n = self.items.len();
         let key = event.keystroke.key.as_str();
+        if self.input.is_some() && key == "enter" {
+            self.choose(i, w, cx);
+            cx.stop_propagation();
+            return;
+        }
+        if n == 0 && !matches!(key, "escape" | "tab") {
+            return;
+        }
         let next = match key {
             "home" => (0..n).find(enabled),
             "end" => (0..n).rev().find(enabled),
@@ -260,7 +335,10 @@ impl List {
                 self.open(false, w, cx);
                 return;
             }
-            _ if !event.keystroke.modifiers.modified() && key.chars().count() == 1 => {
+            _ if self.input.is_none()
+                && !event.keystroke.modifiers.modified()
+                && key.chars().count() == 1 =>
+            {
                 let prefix = crate::search_fold::fold(key);
                 (1..=n)
                     .map(|step| (i + step) % n)
@@ -283,7 +361,7 @@ impl List {
     }
     fn flyout(
         &self,
-        w: &Window,
+        w: &mut Window,
         cx: &App,
         p: Palette,
         row: Pixels,
@@ -308,11 +386,12 @@ impl List {
         let room_above = bounds.top() - px(12.);
         let room_below = vp.height - bounds.bottom() - px(12.);
         let frame = (layout.inset + layout.border) * 2.;
-        let wanted = layout.height(self.items.len());
+        let header = if self.input.is_some() { row } else { px(0.) };
+        let wanted = layout.height(self.items.len().max(1)) + header;
         let capped = wanted.min(
             self.menu_max_h
                 .unwrap_or_else(|| layout.height(9))
-                .max(layout.height(1)),
+                .max(layout.height(1) + header),
         );
         let above = room_below < capped && room_above > room_below;
         let h = capped
@@ -370,7 +449,15 @@ impl List {
                             layout
                                 .face(p, selected, i == active)
                                 .debug_selector(move || format!("choice-face-{i}"))
-                                .child(div().min_w_0().truncate().child(choice.label.clone())),
+                                .child(div().min_w_0().truncate().child(
+                                    if list.search.highlight && !list.query.is_empty() {
+                                        label::Label::new(choice.label.clone())
+                                            .highlights(list.query.clone())
+                                            .into_any_element()
+                                    } else {
+                                        choice.label.clone().into_any_element()
+                                    },
+                                )),
                         )
                         .when(choice.disabled, |d| d.opacity(design::opacity::DISABLED))
                         .when(interactive && !choice.disabled, |d| {
@@ -390,6 +477,52 @@ impl List {
         })
         .track_scroll(&state.scroll)
         .size_full();
+        let rows = if self.items.is_empty() {
+            match &self.search.empty {
+                Some(build) => build(w, cx),
+                None => div()
+                    .text_center()
+                    .text_color(p.muted)
+                    .child(labels().no_items)
+                    .into_any_element(),
+            }
+        } else if self.search.bounce && !cx.reduce_motion() {
+            base::ScrollBounce::new("choice-bounce", &state.scroll, rows)
+                .enabled(true)
+                .into_any_element()
+        } else {
+            rows.into_any_element()
+        };
+        let rows = if let Some(input) = &self.input {
+            let popup = self.state.clone();
+            div()
+                .flex()
+                .flex_col()
+                .size_full()
+                .child(
+                    div()
+                        .h(header)
+                        .w_full()
+                        .flex_shrink_0()
+                        .debug_selector(|| "choice-search".into())
+                        .child(
+                            SearchField::new(input)
+                                .placeholder(self.search.placeholder.clone().unwrap_or_default())
+                                .with_size(header)
+                                .on_change(move |_, _, cx| {
+                                    popup.update(cx, |s, cx| {
+                                        s.active = None;
+                                        s.scroll.scroll_to_item(0, ScrollStrategy::Top);
+                                        cx.notify();
+                                    })
+                                }),
+                        ),
+                )
+                .child(div().relative().min_h_0().flex_1().w_full().child(rows))
+                .into_any_element()
+        } else {
+            rows
+        };
         let body = div()
             .debug_selector(|| "choice-body".into())
             .absolute()
@@ -455,7 +588,12 @@ impl RenderOnce for Select {
             leaving: None,
             scroll: Default::default(),
         });
-        let disabled = self.disabled || self.items.iter().all(|item| item.disabled);
+        let disabled = self.disabled
+            || if self.items.is_empty() {
+                self.search.empty.is_none()
+            } else {
+                self.items.iter().all(|item| item.disabled)
+            };
         let selected = self
             .items
             .iter()
@@ -466,7 +604,7 @@ impl RenderOnce for Select {
                 None => i.label.clone(),
             })
             .unwrap_or(self.placeholder.clone());
-        let clear = self.clear.filter(|_| selected.is_some());
+        let clear = self.clear.filter(|_| self.cleanable && selected.is_some());
         let color = if selected.is_none() { p.muted } else { p.ink };
         // Reserve the widest option without building one hidden element per row.
         // A large virtual list has a stable viewport instead of shaping every label.
@@ -486,16 +624,37 @@ impl RenderOnce for Select {
         let prefix_width = self.title_prefix.as_ref().map_or(px(0.), |text| {
             theme::text_width(text, design::typography::body(), w, cx).ceil()
         });
+        let open = !disabled && state.read(cx).opened.is_some();
+        let input = self
+            .search
+            .placeholder
+            .as_ref()
+            .map(|_| w.use_keyed_state((self.id.clone(), "choice-query"), cx, InputState::new));
+        let query = input
+            .as_ref()
+            .filter(|_| open)
+            .map(|input| input.read(cx).value())
+            .unwrap_or_default();
+        let mut items = self.items;
+        if !query.trim().is_empty() {
+            let folded = crate::search_fold::fold(query.trim());
+            items.retain(|item| {
+                crate::search_fold::fold(&item.label).contains(&folded)
+                    || crate::search_fold::fold(&item.key).contains(&folded)
+            });
+        }
         let list = List {
+            input: input.clone(),
+            search: self.search,
+            query,
             state: state.clone(),
-            items: self.items.into(),
+            items: items.into(),
             selected: self.selected,
             change: self.on_change,
             open_change: self.open_change,
             menu_width: self.menu_width,
             menu_max_h: self.menu_max_h,
         };
-        let open = !disabled && state.read(cx).opened.is_some();
         if disabled && state.read(cx).opened.is_some() {
             state.update(cx, |s, cx| s.close(cx));
         }
@@ -531,6 +690,9 @@ impl RenderOnce for Select {
             .capture_key_down(move |ev, w, cx| keyboard.key(ev, w, cx))
             .child(
                 base::Select::new(self.id)
+                    .when_some(input, |d, input| {
+                        d.content_focus_handle(&input.focus_handle(cx))
+                    })
                     .focus_handle(&focus)
                     .open(open)
                     .disabled(disabled)
@@ -578,9 +740,12 @@ impl RenderOnce for Select {
                                             + design::border_width() * 2.)
                                         .max_w_full()
                                         .border_color(if open { p.accent } else { p.stroke })
-                                        .when(!open, |d| d.child(widgets::control_edge(&p)))
+                                        .when(!open && !self.plain, |d| {
+                                            d.child(widgets::control_edge(&p))
+                                        })
                                 },
                             )
+                            .when(self.plain, |d| d.bg(transparent_black()).border_0())
                             .when(disabled, |d| d.opacity(design::opacity::DISABLED))
                             .when(!disabled, |d| {
                                 d.active(move |s| s.text_color(p.muted)).on_mouse_down(

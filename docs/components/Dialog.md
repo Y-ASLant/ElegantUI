@@ -4,7 +4,7 @@
 
 ## 使用与默认行为 · Usage and defaults
 
-Open a window-level dialog. Handle acceptance, Escape and focus restoration explicitly.
+Basic panels use the Fluent host. Modal options such as on_ok and on_cancel select the Kit dialog stack. Return false to keep the dialog open. Provide footer buttons explicitly.
 
 在普通 GPUI 视图的窗口层确认，关闭后显示通知。
 
@@ -14,10 +14,24 @@ Open a window-level dialog. Handle acceptance, Escape and focus restoration expl
 
 ```text
 pub fn new<E: IntoElement>( title: impl Into<SharedString>, body: impl Fn(&mut Window, &mut App) -> E + 'static, ) -> Self
+pub fn title(self, title: impl Into<SharedString>) -> Self
 pub fn footer<E: IntoElement>( self, draw: impl Fn(&mut Window, &mut App) -> E + 'static, ) -> Self
 pub fn width(self, width: Pixels) -> Self
+pub fn w(self, width: impl Into<Pixels>) -> Self
 pub fn sheet(self) -> Self
 pub fn close_on_outside(self, enabled: bool) -> Self
+pub fn overlay_closable(self, enabled: bool) -> Self
+pub fn configure_dialog(self, f: impl Fn(Dialog) -> Dialog + 'static) -> Self
+pub fn max_w(self, width: impl Into<Pixels>) -> Self
+pub fn margin_top(self, top: impl Into<Pixels>) -> Self
+pub fn centered(self) -> Self
+pub fn overlay(self, visible: bool) -> Self
+pub fn keyboard(self, enabled: bool) -> Self
+pub fn close_button(self, visible: bool) -> Self
+pub fn entrance(self, value: DialogEntrance) -> Self
+pub fn button_props(self, props: DialogButtonProps) -> Self
+pub fn content( self, draw: impl Fn(DialogContent, &mut Window, &mut App) -> DialogContent + 'static, ) -> Self
+pub fn trigger(self, trigger: impl IntoElement) -> impl IntoElement
 pub fn show(self, w: &mut Window, cx: &mut App) -> bool
 ```
 
@@ -25,4 +39,7 @@ pub fn show(self, w: &mut Window, cx: &mut App) -> bool
 
 ```text
 pub fn on_enter(self, accept: impl Fn(&mut Window, &mut App) + 'static) -> Self
+pub fn on_ok( self, f: impl Fn(&ClickEvent, &mut Window, &mut App) -> bool + 'static, ) -> Self
+pub fn on_cancel( self, f: impl Fn(&ClickEvent, &mut Window, &mut App) -> bool + 'static, ) -> Self
+pub fn on_close( self, f: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static, ) -> Self
 ```

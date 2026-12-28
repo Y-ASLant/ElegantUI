@@ -17,6 +17,8 @@ Traits · `Sizable` · `Disableable` · `OnChange`
 ```text
 pub fn configure_input(self, configure: impl FnOnce(Editor) -> Editor) -> Self
 pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+pub fn aria_label(self, label: impl Into<SharedString>) -> Self
+pub fn role(self, role: impl Into<RoleOverride>) -> Self
 pub fn tab_index(self, index: isize) -> Self
 pub fn context_menu( self, build: impl Fn(NativeMenu, &mut Window, &mut App) -> NativeMenu + 'static, ) -> Self
 pub fn new(state: &Entity<EditorState>) -> Self

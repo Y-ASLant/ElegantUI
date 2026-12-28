@@ -15,6 +15,11 @@ Traits · `Sizable`
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn with_variant(self, variant: AlertVariant) -> Self
+pub fn info(id: impl Into<ElementId>, text: impl Into<SharedString>) -> Self
+pub fn warning(id: impl Into<ElementId>, text: impl Into<SharedString>) -> Self
+pub fn error(id: impl Into<ElementId>, text: impl Into<SharedString>) -> Self
+pub fn success(id: impl Into<ElementId>, text: impl Into<SharedString>) -> Self
 pub fn new(id: impl Into<ElementId>, message: impl Into<SharedString>) -> Self
 pub fn title(self, value: impl Into<SharedString>) -> Self
 pub fn variant(self, status: Status) -> Self

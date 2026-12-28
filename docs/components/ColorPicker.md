@@ -15,6 +15,8 @@ Traits · `Sizable` · `Disableable` · `OnChange`
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self
+pub fn icon(self, name: impl Into<SharedString>) -> Self
 pub fn new(state: &Entity<ColorPickerState>) -> Self
 pub fn featured_colors(self, colors: Vec<Hsla>) -> Self
 pub fn label(self, label: impl Into<SharedString>) -> Self

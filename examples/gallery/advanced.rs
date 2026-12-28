@@ -230,9 +230,12 @@ pub(super) fn diff(_: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEleme
         .on_click(cx.listener(|ui, _, w, cx| {
             ui.show_panel(
                 Panel::<super::Gallery>::new("代码差异", |ui, w, _| {
-                    div()
-                        .h(body_height(w))
-                        .child(Diff::new(&ui.model().advanced.diff).line_number(true))
+                    div().h(body_height(w)).child(
+                        Diff::new(&ui.model().advanced.diff)
+                            .line_number(true)
+                            .syntax_highlight(true)
+                            .sticky_header(true),
+                    )
                 })
                 .width(px(920.))
                 .footer(|ui, _, cx| {
@@ -301,7 +304,16 @@ pub(super) fn command(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyE
                 Panel::<super::Gallery>::new("命令面板", |ui, _, cx| {
                     Command::new(&ui.model().advanced.command)
                         .placeholder("输入命令或英文关键词")
-                        .height(px(174.))
+                        .height(px(202.))
+                        .highlight_matches(true)
+                        .footer(|_, _, cx| {
+                            div()
+                                .px_2()
+                                .py_1()
+                                .text_sm()
+                                .text_color(Palette::current(cx).muted)
+                                .child("↑ ↓ 选择    Enter 执行    Esc 取消")
+                        })
                         .item(
                             CommandItem::new("theme", "切换明暗主题")
                                 .icon("ThemeIcon")
@@ -317,6 +329,7 @@ pub(super) fn command(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyE
                                 .icon("ListIcon")
                                 .keywords(["layout"]),
                         )
+                        .separator()
                         .item(CommandItem::new("save", "保存到云端").disabled(true))
                         .on_confirm(cx.listener(|ui, key: &SharedString, w, cx| {
                             ui.dismiss_panel(w, cx);

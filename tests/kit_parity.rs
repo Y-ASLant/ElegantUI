@@ -2,6 +2,15 @@
 use elegant_ui::{component, prelude::*};
 
 #[test]
+fn data_builders_keep_their_thread_and_unwind_guarantees() {
+    fn check<T: Send + Sync + std::panic::UnwindSafe + std::panic::RefUnwindSafe>() {}
+    check::<BreadcrumbItem>();
+    check::<ListItem>();
+    check::<component::ListModel>();
+    check::<Spinner>();
+}
+
+#[test]
 fn native_and_fluent_builders_can_be_mixed_without_converting_state() {
     let native: kit::component::button::Button = component::button::Button::new("native");
     let _: component::button::Button = GroupButton::new("child");
@@ -36,6 +45,7 @@ mod ui {
         clear_events: usize,
         hovers: Vec<bool>,
         disabled: bool,
+        extensions: bool,
     }
 
     impl Render for Demo {
@@ -55,6 +65,15 @@ mod ui {
                         .item("svg", "SVG")
                         .item("webp", "WebP")
                         .title_prefix("Format ")
+                        .when(self.extensions, |s| {
+                            s.search_placeholder("Search")
+                                .highlight_matches(true)
+                                .empty(|_, _| {
+                                    div()
+                                        .debug_selector(|| "no-choice".into())
+                                        .child("No matches")
+                                })
+                        })
                         .on_clear(cx.listener(|s, _, _, cx| {
                             s.selected = "".into();
                             cx.notify();
@@ -98,6 +117,10 @@ mod ui {
                 .child(
                     div().debug_selector(|| "tip".into()).child(
                         Popover::new("tip")
+                            .when(self.extensions, |p| {
+                                p.arrow(true)
+                                    .trigger(GroupButton::new("anchor").label("Help"))
+                            })
                             .label("Help")
                             .offset(px(10.))
                             .overlay_closable(false)
@@ -146,6 +169,7 @@ mod ui {
                 clear_events: 0,
                 hovers: vec![],
                 disabled: false,
+                extensions: false,
             });
             handle = Some(view.clone());
             kit::base::Root::new(view, w, cx)
@@ -165,6 +189,237 @@ mod ui {
         let pos = cx.debug_bounds(id).expect(id).center();
         cx.simulate_click(pos, Default::default());
         draw(cx);
+    }
+
+    #[test]
+    fn filtered_select_handles_empty_disabled_and_reopen_without_committing_twice() {
+        let mut app = TestAppContext::single();
+        let (model, cx) = setup(&mut app);
+        cx.update(|_, cx| {
+            model.update(cx, |s, cx| {
+                s.extensions = true;
+                cx.notify();
+            })
+        });
+        draw(cx);
+        click(cx, "select-trigger");
+        assert!(cx.debug_bounds("choice-search").is_some());
+        cx.simulate_input("missing");
+        draw(cx);
+        assert!(cx.debug_bounds("no-choice").is_some());
+        cx.simulate_keystrokes("down enter escape");
+        draw(cx);
+        assert!(cx.debug_bounds("choice-body").is_none());
+
+        click(cx, "select-trigger");
+        assert!(cx.debug_bounds("no-choice").is_none());
+        cx.simulate_input("PDF");
+        draw(cx);
+        cx.simulate_keystrokes("enter");
+        draw(cx);
+        assert!(cx.debug_bounds("choice-body").is_some());
+        cx.simulate_keystrokes("escape");
+        draw(cx);
+
+        click(cx, "select-trigger");
+        cx.simulate_input("WeB");
+        draw(cx);
+        cx.simulate_keystrokes("enter");
+        draw(cx);
+        cx.update(|_, cx| {
+            let s = model.read(cx);
+            assert_eq!(s.selected.as_ref(), "webp");
+            assert_eq!(s.picks, 1);
+            assert_eq!(s.transitions, [true, false, true, false, true, false]);
+        });
+    }
+
+    #[test]
+    fn custom_popover_trigger_keeps_content_across_frames_and_escape() {
+        let mut app = TestAppContext::single();
+        let (model, cx) = setup(&mut app);
+        cx.update(|_, cx| {
+            model.update(cx, |s, cx| {
+                s.extensions = true;
+                cx.notify();
+            })
+        });
+        draw(cx);
+        for _ in 0..2 {
+            click(cx, "tip");
+            for _ in 0..3 {
+                draw(cx);
+                assert!(cx.debug_bounds("content").is_some());
+            }
+            cx.simulate_keystrokes("escape");
+            draw(cx);
+            assert!(cx.debug_bounds("content").is_none());
+        }
+    }
+
+    #[test]
+    fn focused_close_button_does_not_submit_the_form() {
+        let mut app = TestAppContext::single();
+        let (model, cx) = setup(&mut app);
+        cx.update(|w, cx| {
+            let view = model.clone();
+            assert!(
+                Dialog::new("Review", |_, _| div().child("Draft"))
+                    .close_button(true)
+                    .on_cancel(move |_, _, cx| {
+                        view.update(cx, |s, _| s.changes += 1);
+                        false
+                    })
+                    .on_ok(|_, _, _| panic!("close button must not confirm"))
+                    .show(w, cx)
+            );
+        });
+        draw(cx);
+        cx.simulate_keystrokes("enter");
+        draw(cx);
+        cx.update(|w, cx| {
+            assert!(w.has_active_dialog(cx));
+            component::dismiss_dialog(w, cx);
+        });
+        draw(cx);
+        cx.update(|w, cx| assert!(!w.has_active_dialog(cx)));
+    }
+
+    #[test]
+    fn dismiss_targets_the_remaining_modal_after_a_nested_dialog_closes() {
+        let mut app = TestAppContext::single();
+        let (_, cx) = setup(&mut app);
+        for title in ["Settings", "Preview"] {
+            cx.update(|w, cx| {
+                assert!(
+                    Dialog::new(title, |_, _| div().child("Body"))
+                        .centered()
+                        .show(w, cx)
+                );
+            });
+            draw(cx);
+        }
+        cx.simulate_keystrokes("escape");
+        draw(cx);
+        cx.update(|w, cx| {
+            assert!(w.has_active_dialog(cx));
+            component::dismiss_dialog(w, cx);
+        });
+        draw(cx);
+        cx.update(|w, cx| assert!(!w.has_active_dialog(cx)));
+    }
+
+    #[test]
+    fn modal_veto_keeps_focus_until_accepted_and_closes_once() {
+        let mut app = TestAppContext::single();
+        let (model, cx) = setup(&mut app);
+        cx.update(|w, cx| {
+            let view = model.clone();
+            let close = model.clone();
+            assert!(
+                Dialog::new("Review", |_, _| div().child("Draft"))
+                    .max_w(px(420.))
+                    .centered()
+                    .close_button(false)
+                    .keyboard(true)
+                    .overlay_closable(false)
+                    .on_cancel(move |_, _, cx| {
+                        view.update(cx, |s, _| s.changes += 1);
+                        false
+                    })
+                    .on_ok(|_, _, _| true)
+                    .on_close(move |_, _, cx| close.update(cx, |s, _| s.enters += 1))
+                    .show(w, cx)
+            );
+        });
+        draw(cx);
+        cx.simulate_keystrokes("escape");
+        draw(cx);
+        cx.update(|w, cx| {
+            let s = model.read(cx);
+            assert_eq!((s.changes, s.enters), (1, 0));
+            assert!(w.has_active_dialog(cx));
+        });
+        cx.simulate_keystrokes("enter");
+        draw(cx);
+        cx.update(|w, cx| {
+            assert_eq!(model.read(cx).enters, 1);
+            assert!(!w.has_active_dialog(cx));
+        });
+    }
+
+    #[derive(Default)]
+    struct Navigation {
+        keys: Vec<SharedString>,
+        indices: Vec<usize>,
+        crumbs: usize,
+        rows: usize,
+    }
+
+    impl Render for Navigation {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            div()
+                .flex()
+                .flex_col()
+                .w(px(310.))
+                .gap_2()
+                .child(
+                    Breadcrumb::new("crumbs")
+                        .child(
+                            BreadcrumbItem::new("home", "Home")
+                                .on_click(cx.listener(|s, _, _, _| s.crumbs += 1)),
+                        )
+                        .child(BreadcrumbItem::new("report", "Report"))
+                        .on_change(|_, _, _| panic!("row handler takes precedence")),
+                )
+                .child(
+                    Accordion::new("details")
+                        .item(AccordionItem::new("one", "One", "First").open(true))
+                        .item(AccordionItem::new("two", "Two", "Second").disabled(true))
+                        .item(AccordionItem::new("three", "Three", "Third").title("Details"))
+                        .multiple(true)
+                        .on_toggle_click(
+                            cx.listener(|s, ix: &[usize], _, _| s.indices.extend_from_slice(ix)),
+                        )
+                        .on_change(cx.listener(|s, keys: &[SharedString], _, _| {
+                            s.keys.extend_from_slice(keys)
+                        })),
+                )
+                .child(
+                    div().debug_selector(|| "row".into()).child(
+                        ListItem::new("log", "Log")
+                            .confirmed(true)
+                            .suffix(|_, _| div().debug_selector(|| "extension".into()).child("CSV"))
+                            .on_click(cx.listener(|s, _, _, _| s.rows += 1)),
+                    ),
+                )
+        }
+    }
+
+    #[test]
+    fn per_item_actions_and_group_coordinates_use_the_same_order() {
+        let mut app = TestAppContext::single();
+        app.update(elegant_ui::init);
+        app.update(|cx| cx.set_reduce_motion(true));
+        let mut handle = None;
+        let (_, cx) = app.add_window_view(|w, cx| {
+            let view = cx.new(|_| Navigation::default());
+            handle = Some(view.clone());
+            kit::base::Root::new(view, w, cx)
+        });
+        cx.simulate_resize(size(px(640.), px(520.)));
+        draw(cx);
+        assert!(cx.debug_bounds("extension").is_some());
+        click(cx, "crumb-home");
+        click(cx, "accordion-two");
+        click(cx, "accordion-three");
+        click(cx, "row");
+        cx.update(|_, cx| {
+            let s = handle.as_ref().unwrap().read(cx);
+            assert_eq!(s.indices, [0, 2]);
+            assert_eq!(s.keys, ["one", "three"].map(SharedString::from));
+            assert_eq!((s.crumbs, s.rows), (1, 1));
+        });
     }
 
     #[test]

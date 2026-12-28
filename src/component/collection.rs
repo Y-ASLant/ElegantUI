@@ -6,6 +6,7 @@ use crate::theme;
 pub use base::{TreeEntry, TreeEvent, TreeItem, TreeState, VirtualListScrollHandle};
 use gpui_kit::component::{IndexPath, Selectable, list as kit_list};
 pub use kit_list::ListEvent;
+use std::{panic::AssertUnwindSafe, sync::Arc};
 
 // TreeState's selection_events signal only the multiple-selection path.
 // Observe the lead key for both widgets, independent of cursor motion and rerenders.
@@ -50,8 +51,16 @@ fn watch_selection<T: 'static>(
     *watch.read(cx).callback.borrow_mut() = change;
 }
 
+// Only store an immutable callback handle on the data model. GPUI listeners
+// may hold a WeakEntity. Invoking one still requires a live Window and App.
+type RowOptions =
+    Arc<dyn Fn(kit_list::ListItem) -> kit_list::ListItem + Send + Sync + std::panic::RefUnwindSafe>;
+
 #[derive(Clone, IntoElement)]
 pub struct ListItem {
+    rich: Option<RowOptions>,
+    accessible: Option<SharedString>,
+    separator: bool,
     key: SharedString,
     label: SharedString,
     icon: Option<SharedString>,
@@ -61,9 +70,87 @@ pub struct ListItem {
     size: ControlSize,
 }
 impl ListItem {
+    fn refine(
+        mut self,
+        edit: impl Fn(kit_list::ListItem) -> kit_list::ListItem + Send + Sync + 'static,
+    ) -> Self {
+        let prior = self.rich.take();
+        let edit = AssertUnwindSafe(edit);
+        self.rich = Some(Arc::new(move |row| {
+            edit(match &prior {
+                Some(f) => f(row),
+                None => row,
+            })
+        }));
+        self
+    }
+    pub fn selected(self, value: bool) -> Self {
+        Selectable::selected(self, value)
+    }
+    pub fn confirmed(self, value: bool) -> Self {
+        self.refine(move |r| r.confirmed(value))
+    }
+    pub fn separator(mut self) -> Self {
+        self.separator = true;
+        self.disabled = true;
+        self
+    }
+    pub fn accessibility_label(mut self, text: impl Into<SharedString>) -> Self {
+        self.accessible = Some(text.into());
+        self
+    }
+    pub fn check_icon(self, icon: impl Into<gpui_kit::component::Icon>) -> Self {
+        let icon = icon.into();
+        self.refine(move |r| r.check_icon(icon.clone()))
+    }
+    pub fn suffix<E: IntoElement>(
+        self,
+        build: impl Fn(&mut Window, &mut App) -> E + Send + Sync + 'static,
+    ) -> Self {
+        let build = Arc::new(build);
+        self.refine(move |r| {
+            let build = build.clone();
+            r.suffix(move |w, cx| build(w, cx))
+        })
+    }
+    pub fn on_click(
+        self,
+        f: impl Fn(&ClickEvent, &mut Window, &mut App) + Send + Sync + 'static,
+    ) -> Self {
+        let f = Arc::new(f);
+        self.refine(move |r| {
+            let f = f.clone();
+            r.on_click(move |e, w, cx| f(e, w, cx))
+        })
+    }
+    pub fn on_mouse_down(
+        self,
+        button: MouseButton,
+        f: impl Fn(&MouseDownEvent, &mut Window, &mut App) + Send + Sync + 'static,
+    ) -> Self {
+        let f = Arc::new(f);
+        self.refine(move |r| {
+            let f = f.clone();
+            r.on_mouse_down(button, move |e, w, cx| f(e, w, cx))
+        })
+    }
+    pub fn on_mouse_enter(
+        self,
+        f: impl Fn(&MouseMoveEvent, &mut Window, &mut App) + Send + Sync + 'static,
+    ) -> Self {
+        let f = Arc::new(f);
+        self.refine(move |r| {
+            let f = f.clone();
+            r.on_mouse_enter(move |e, w, cx| f(e, w, cx))
+        })
+    }
+
     pub fn new(key: impl Into<SharedString>, label: impl Into<SharedString>) -> Self {
         Self {
             key: key.into(),
+            rich: None,
+            accessible: None,
+            separator: false,
             label: label.into(),
             icon: None,
             detail: None,
@@ -129,6 +216,26 @@ impl RenderOnce for ListItem {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         use base::A11yDisabledExt as _;
         let p = Palette::current(cx);
+        if self.separator {
+            return kit_list::ListItem::new(self.key)
+                .separator()
+                .into_any_element();
+        }
+        if let Some(refine) = self.rich {
+            return refine(
+                kit_list::ListItem::new(self.key)
+                    .accessibility_label(self.accessible.unwrap_or_else(|| self.label.clone()))
+                    .disabled(self.disabled)
+                    .selected(self.selected)
+                    .h(height(self.size))
+                    .when_some(self.icon, |d, name| d.child(crate::icon(&name, p.muted)))
+                    .child(div().flex_1().truncate().child(self.label))
+                    .when_some(self.detail, |d, text| {
+                        d.child(div().text_color(p.muted).child(text))
+                    }),
+            )
+            .into_any_element();
+        }
         row(
             self.key,
             self.selected && !self.disabled,
@@ -136,6 +243,7 @@ impl RenderOnce for ListItem {
             height(self.size),
             p,
         )
+        .when_some(self.accessible, |d, label| d.aria_label(label))
         .when(self.disabled, |d| {
             d.on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
                 .on_click(|_, _, cx| cx.stop_propagation())
@@ -155,6 +263,7 @@ impl RenderOnce for ListItem {
             )
         })
         .a11y_disabled(self.disabled)
+        .into_any_element()
     }
 }
 
@@ -193,7 +302,8 @@ impl kit_list::ListDelegate for ListModel {
         self.visible.len()
     }
     fn item_accessibility_label(&self, index: IndexPath, _: &App) -> Option<SharedString> {
-        self.item(index.row).map(|r| r.label.clone())
+        self.item(index.row)
+            .map(|r| r.accessible.clone().unwrap_or_else(|| r.label.clone()))
     }
     fn render_item(
         &mut self,
@@ -239,6 +349,8 @@ impl kit_list::ListDelegate for ListModel {
 
 #[derive(IntoElement)]
 pub struct List {
+    scrollbar: bool,
+    bounce: bool,
     state: Entity<ListState>,
     placeholder: SharedString,
     change: Option<Callback<SharedString>>,
@@ -246,6 +358,15 @@ pub struct List {
     pub(super) size: ControlSize,
 }
 impl List {
+    pub fn scrollbar_visible(mut self, visible: bool) -> Self {
+        self.scrollbar = visible;
+        self
+    }
+    pub fn scroll_bounce(mut self, enabled: bool) -> Self {
+        self.bounce = enabled;
+        self
+    }
+
     /// Construct once inside cx.new. Call .searchable(true) on the result to enable search.
     pub fn state(
         items: impl IntoIterator<Item = ListItem>,
@@ -270,6 +391,8 @@ impl List {
         Self {
             state: state.clone(),
             placeholder: labels().search_list.into(),
+            scrollbar: true,
+            bounce: true,
             change: None,
             confirm: None,
             size: ControlSize::Medium,
@@ -334,8 +457,8 @@ impl RenderOnce for List {
             .size_full()
             .with_size(self.size)
             .search_placeholder(self.placeholder)
-            .scrollbar_visible(true)
-            .scroll_bounce(!cx.reduce_motion());
+            .scrollbar_visible(self.scrollbar)
+            .scroll_bounce(self.bounce && !cx.reduce_motion());
         if !self.state.read(cx).delegate().has_disabled {
             return list.into_any_element();
         }
@@ -365,19 +488,51 @@ impl RenderOnce for List {
     }
 }
 
+type TreeMenu = Box<
+    dyn Fn(
+        usize,
+        &TreeEntry,
+        menu::PopupMenu,
+        &mut Window,
+        &mut Context<menu::PopupMenu>,
+    ) -> menu::PopupMenu,
+>;
 #[derive(IntoElement)]
 pub struct Tree {
+    menu: Option<TreeMenu>,
+    bounce: bool,
     state: Entity<TreeState>,
     change: Option<Callback<SharedString>>,
     toggle: Option<Callback<TreeEvent>>,
     pub(super) size: ControlSize,
 }
 impl Tree {
+    pub fn context_menu(
+        mut self,
+        build: impl Fn(
+            usize,
+            &TreeEntry,
+            menu::PopupMenu,
+            &mut Window,
+            &mut Context<menu::PopupMenu>,
+        ) -> menu::PopupMenu
+        + 'static,
+    ) -> Self {
+        self.menu = Some(Box::new(build));
+        self
+    }
+    pub fn scroll_bounce(mut self, enabled: bool) -> Self {
+        self.bounce = enabled;
+        self
+    }
+
     pub fn new(state: &Entity<TreeState>) -> Self {
         Self {
             state: state.clone(),
             change: None,
             toggle: None,
+            menu: None,
+            bounce: false,
             size: ControlSize::Medium,
         }
     }
@@ -420,6 +575,29 @@ impl RenderOnce for Tree {
             .base_handle
             .clone();
         let h = height(self.size);
+        if let Some(menu) = self.menu {
+            // The Kit tree retains its selected row's keyboard menu trigger.
+            return tree::Tree::new(&self.state, move |_, entry, _, w, cx| {
+                let item = entry.item();
+                kit_list::ListItem::new(item.id.clone())
+                    .h(h)
+                    .accessibility_label(item.label.clone())
+                    .pl(px(6. + entry.depth() as f32 * 16.))
+                    .when(entry.is_folder(), |d| {
+                        d.child(super::disclosure::chevron(
+                            item.id.clone().into(),
+                            entry.is_expanded(),
+                            p,
+                            w,
+                            cx,
+                        ))
+                    })
+                    .child(div().truncate().child(item.label.clone()))
+            })
+            .context_menu(menu)
+            .scroll_bounce(self.bounce && !cx.reduce_motion())
+            .into_any_element();
+        }
         let tree =
             base::Tree::new(&self.state)
                 .size_full()
@@ -470,8 +648,15 @@ impl RenderOnce for Tree {
             .relative()
             .size_full()
             .pr(px(crate::scrollbar::SIZE))
-            .child(tree)
+            .child(if self.bounce && !cx.reduce_motion() {
+                base::ScrollBounce::new("tree-bounce", self.state.read(cx).scroll_handle(), tree)
+                    .enabled(true)
+                    .into_any_element()
+            } else {
+                tree.into_any_element()
+            })
             .child(crate::scrollbar::scrollbar("tree-scroll", &handle, p.dark))
+            .into_any_element()
     }
 }
 

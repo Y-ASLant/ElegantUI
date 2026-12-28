@@ -8,6 +8,7 @@ use std::cell::RefCell;
 /// The caller owns InputState so selection, IME and undo survive rerenders.
 #[derive(IntoElement)]
 pub struct TextField {
+    frame: FieldFrame,
     state: Entity<InputState>,
     input: Input,
     event: Option<Callback<InputEvent>>,
@@ -22,12 +23,51 @@ pub struct TextField {
     clear: bool,
     change: Option<Callback<SharedString>>,
 }
+token_options!(TextField);
 editing_options!(TextField, Input);
+#[derive(Default)]
+struct FieldFrame {
+    plain: bool,
+    borderless: bool,
+    no_focus_border: bool,
+    height: Option<DefiniteLength>,
+}
 impl TextField {
+    kit_options!(input; id(id: impl Into<ElementId>));
+    pub fn list<D: ListDelegate>(
+        self,
+        list: &Entity<gpui_kit::component::list::ListState<D>>,
+    ) -> Self {
+        self.configure_input(|input| input.list(list))
+    }
+    pub fn cleanable(self, enabled: bool) -> Self {
+        self.clearable(enabled)
+    }
+    pub fn h(mut self, height: impl Into<DefiniteLength>) -> Self {
+        self.frame.height = Some(height.into());
+        self
+    }
+    pub fn h_full(self) -> Self {
+        self.h(relative(1.))
+    }
+    pub fn appearance(mut self, visible: bool) -> Self {
+        self.frame.plain = !visible;
+        self
+    }
+    pub fn bordered(mut self, enabled: bool) -> Self {
+        self.frame.borderless = !enabled;
+        self
+    }
+    pub fn focus_bordered(mut self, enabled: bool) -> Self {
+        self.frame.no_focus_border = !enabled;
+        self
+    }
+
     pub fn new(state: &Entity<InputState>) -> Self {
         Self {
             state: state.clone(),
             input: widgets::input(state),
+            frame: FieldFrame::default(),
             event: None,
             prefix: None,
             suffix: None,
@@ -155,6 +195,7 @@ impl RenderOnce for TextField {
             self.prefix,
             self.suffix,
             self.invalid,
+            self.frame,
             !self.disabled,
             height(self.size),
             w,
@@ -180,6 +221,7 @@ pub(crate) fn frame(
         None,
         None,
         false,
+        FieldFrame::default(),
         enabled,
         height,
         w,
@@ -195,6 +237,7 @@ fn face(
     prefix: Option<AnyElement>,
     suffix: Option<AnyElement>,
     invalid: bool,
+    frame: FieldFrame,
     enabled: bool,
     height: Pixels,
     window: &Window,
@@ -208,7 +251,7 @@ fn face(
     let pad = design::space::scaled(design::space::FIELD);
     let rtl = base::LayoutDirection::global(cx).is_rtl();
     let has_slots = prefix.is_some() || suffix.is_some();
-    let face = surface(p, focused)
+    let face = frame_surface(p, focused, !frame.plain, !frame.borderless)
         .when(invalid, |d| d.border_color(p.danger))
         .size_full()
         .px(pad)
@@ -247,22 +290,33 @@ fn face(
     };
     div()
         .relative()
-        .h(height)
+        .h(frame.height.unwrap_or_else(|| height.into()))
         .when(has_slots, |d| d.w_full())
-        .child(interactive(id, enabled && !focused, face))
+        .child(interactive(
+            id,
+            enabled && !focused && !frame.plain && !frame.borderless,
+            face,
+        ))
         .child(focus_line(
             id,
             if invalid { p.danger } else { p.accent },
-            focused,
+            focused && !frame.no_focus_border && !frame.plain,
         ))
 }
 
 /// Keep the resting stroke inside the same outline on every input. The
 /// animated focus line is a sibling so it sits on the outer bottom edge.
 pub(super) fn surface(p: Palette, focused: bool) -> Div {
+    frame_surface(p, focused, true, true)
+}
+pub(super) fn frame_surface(p: Palette, focused: bool, appearance: bool, bordered: bool) -> Div {
+    if !appearance {
+        return div().relative();
+    }
+
     div()
         .relative()
-        .border(design::border_width())
+        .when(bordered, |d| d.border(design::border_width()))
         .border_color(p.stroke)
         .rounded(design::radius::control())
         .bg(if focused {
@@ -270,7 +324,7 @@ pub(super) fn surface(p: Palette, focused: bool) -> Div {
         } else {
             p.control_face
         })
-        .when(!focused, |d| d.child(widgets::control_edge(&p)))
+        .when(bordered && !focused, |d| d.child(widgets::control_edge(&p)))
 }
 
 // Sample the same pointer timing as buttons without intercepting text

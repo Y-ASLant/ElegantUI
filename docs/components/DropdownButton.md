@@ -4,7 +4,7 @@
 
 ## 使用与默认行为 · Usage and defaults
 
-Primary activation and menu selection use different callbacks.
+Supply keyed items and on_change for a Fluent menu. For a Kit popup, provide dropdown_menu and optionally a primary button with its own action.
 
 使用右侧箭头选择导出格式，点击左侧主操作预览结果。不会写入文件。
 
@@ -15,6 +15,10 @@ Traits · `Sizable` · `Disableable` · `OnChange`
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn button(self, button: GroupButton) -> Self
+pub fn dropdown_menu( self, build: impl Fn(PopupMenu, &mut Window, &mut Context<'_, PopupMenu>) -> PopupMenu + 'static, ) -> Self
+pub fn dropdown_menu_with_anchor( self, anchor: impl Into<Anchor>, build: impl Fn(PopupMenu, &mut Window, &mut Context<'_, PopupMenu>) -> PopupMenu + 'static, ) -> Self
+pub fn outline(self) -> Self
 pub fn new(id: impl Into<ElementId>) -> Self
 pub fn label(self, text: impl Into<SharedString>) -> Self
 pub fn icon(self, icon: impl Into<SharedString>) -> Self

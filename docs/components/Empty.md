@@ -15,6 +15,8 @@ Traits · `Sizable`
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn header(self, header: EmptyHeader) -> Self
+pub fn content(self, content: EmptyContent) -> Self
 pub fn new(id: impl Into<ElementId>) -> Self
 pub fn title(self, title: impl Into<SharedString>) -> Self
 pub fn description(self, text: impl Into<SharedString>) -> Self

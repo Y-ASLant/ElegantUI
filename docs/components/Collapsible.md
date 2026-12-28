@@ -15,6 +15,7 @@ Traits · `Sizable` · `Disableable` · `OnChange`
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn motion_id(self, id: impl Into<ElementId>) -> Self
 pub fn new(id: impl Into<ElementId>) -> Self
 pub fn label(self, text: impl Into<SharedString>) -> Self
 pub fn open(self, open: bool) -> Self

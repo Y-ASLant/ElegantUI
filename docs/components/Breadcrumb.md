@@ -15,6 +15,9 @@ Traits · `Sizable` · `Disableable` · `OnChange`
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn id(self, id: impl Into<ElementId>) -> Self
+pub fn child(self, item: impl Into<BreadcrumbItem>) -> Self
+pub fn children( self, items: impl IntoIterator<Item = impl Into<BreadcrumbItem>>, ) -> Self
 pub fn new(id: impl Into<ElementId>) -> Self
 pub fn item(self, item: BreadcrumbItem) -> Self
 pub fn items(self, items: impl IntoIterator<Item = BreadcrumbItem>) -> Self

@@ -28,16 +28,17 @@ pub(in super::super) fn cases(entry: &Entry) -> Vec<&'static str> {
         return match entry.id {
             "segments" => vec!["control", "disabled", "selected", "long", "item-disabled"],
             "breadcrumb" => vec!["control", "disabled", "long", "item-disabled"],
-            "pagination" => vec!["control", "disabled", "first", "last"],
+            "pagination" => vec!["control", "disabled", "first", "last", "compact"],
             "accordion" => vec!["control", "disabled", "expanded", "long", "item-disabled"],
             "collapsible" => vec!["control", "disabled", "expanded", "long"],
-            "select" | "keyed" => vec!["control", "disabled", "selected", "long"],
+            "select" | "keyed" => vec!["control", "disabled", "selected", "long", "plain"],
             "dropdown_button" | "popover" => vec!["control", "disabled", "long"],
             "time_field" => vec!["control", "disabled", "invalid"],
             "slider" => vec!["control", "disabled", "min", "max"],
             "combobox" | "textarea" | "date" | "date_range" => vec!["control", "disabled", "long"],
             "color" | "editor" | "stepper" | "recorder" => vec!["control", "disabled"],
-            "command" | "list_view" => vec!["control", "item-disabled"],
+            "command" => vec!["control", "item-disabled", "header", "no-search"],
+            "list_view" => vec!["control", "item-disabled", "suffix", "selected"],
             "side_menu" => vec!["control", "item-disabled", "selected", "collapsed"],
             _ => vec![],
         };
@@ -167,6 +168,7 @@ pub(in super::super) fn preview(
             },
             18,
         )
+        .when(case == "compact", |p| p.compact())
         .disabled(disabled)
         .into_any_element(),
         "accordion" => c::Accordion::new(id)
@@ -189,6 +191,7 @@ pub(in super::super) fn preview(
             .item("svg", "矢量图")
             .item("png", "位图")
             .when(case == "selected", |s| s.selected("svg"))
+            .appearance(case != "plain")
             .disabled(disabled)
             .into_any_element(),
         "dropdown_button" => c::DropdownButton::new(id)
@@ -236,12 +239,20 @@ pub(in super::super) fn preview(
         "command" => {
             let state = w.use_keyed_state(id, cx, c::CommandState::new);
             c::Command::new(&state)
+                .searchable(case != "no-search")
+                .when(case == "header", |c| {
+                    c.header(|_, _, _| div().px_2().child("最近使用"))
+                })
                 .height(px(160.))
                 .item(c::CommandItem::new("open", "打开"))
                 .item(c::CommandItem::new("close", "关闭").disabled(case == "item-disabled"))
                 .into_any_element()
         }
         "list_view" => c::ListItem::new("report", "报告")
+            .when(case == "suffix", |row| {
+                row.suffix(|_, _| div().child("PDF"))
+            })
+            .selected(case == "selected")
             .disabled(case == "item-disabled")
             .into_any_element(),
         "transfer_list" => div()

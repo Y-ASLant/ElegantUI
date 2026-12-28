@@ -1737,7 +1737,7 @@ pub(super) const ENTRIES: &[Entry] = &[
         Form,
         "可用格式选择",
         "Select · Disabled Options",
-        "展开后按 S 定位 SVG，回车提交。方向键跳过不可用的 PDF，Esc 取消。"
+        "输入 SVG 或位图筛选，回车提交。方向键跳过不可用的 PDF，Esc 取消。"
     ),
     example!(
         families,

@@ -100,9 +100,16 @@ impl RenderOnce for TimeField {
     }
 }
 
-/// Without on_click the entire button opens the menu. A primary action makes it a split button.
+type MenuBuilder =
+    Box<dyn Fn(menu::PopupMenu, &mut Window, &mut Context<menu::PopupMenu>) -> menu::PopupMenu>;
+/// Without on_click the entire Fluent button opens the menu. A primary action
+/// makes it a split button. For Kit popups use button and dropdown_menu together.
+/// The Kit builder supplies its own menu entries and activation callbacks.
 #[derive(IntoElement)]
 pub struct DropdownButton {
+    custom: Option<GroupButton>,
+    native_menu: Option<(Anchor, MenuBuilder)>,
+    outline: bool,
     id: ElementId,
     menu_label: Option<SharedString>,
     text: SharedString,
@@ -115,10 +122,39 @@ pub struct DropdownButton {
     pub(super) size: ControlSize,
 }
 impl DropdownButton {
+    /// Set the primary action for a Kit popup menu.
+    pub fn button(mut self, button: GroupButton) -> Self {
+        self.custom = Some(button);
+        self
+    }
+    pub fn dropdown_menu(
+        self,
+        build: impl Fn(menu::PopupMenu, &mut Window, &mut Context<menu::PopupMenu>) -> menu::PopupMenu
+        + 'static,
+    ) -> Self {
+        self.dropdown_menu_with_anchor(Anchor::TopRight, build)
+    }
+    pub fn dropdown_menu_with_anchor(
+        mut self,
+        anchor: impl Into<Anchor>,
+        build: impl Fn(menu::PopupMenu, &mut Window, &mut Context<menu::PopupMenu>) -> menu::PopupMenu
+        + 'static,
+    ) -> Self {
+        self.native_menu = Some((anchor.into(), Box::new(build)));
+        self
+    }
+    pub fn outline(mut self) -> Self {
+        self.outline = true;
+        self
+    }
+
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
             menu_label: None,
+            native_menu: None,
+            custom: None,
+            outline: false,
             text: "".into(),
             icon: None,
             tone: Tone::Plain,
@@ -165,6 +201,26 @@ impl DropdownButton {
 impl RenderOnce for DropdownButton {
     fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
         let p = Palette::current(cx);
+        if self.native_menu.is_some() || self.custom.is_some() {
+            let primary = self.custom.or_else(|| {
+                self.action.map(|f| {
+                    GroupButton::new((self.id.clone(), "primary"))
+                        .label(self.text.clone())
+                        .when_some(self.icon, |b, name| b.icon(theme::glyph(&name)))
+                        .on_click(move |e, w, cx| f(e, w, cx))
+                })
+            });
+            return button::DropdownButton::new(self.id)
+                .when_some(primary, |d, b| d.button(b))
+                .when_some(self.native_menu, |d, (anchor, build)| {
+                    d.dropdown_menu_with_anchor(anchor, build)
+                })
+                .menu_accessibility_label(self.menu_label.unwrap_or(self.text))
+                .with_size(self.size)
+                .disabled(self.disabled)
+                .when(self.outline, |d| d.outline())
+                .into_any_element();
+        }
         let button_id = self.id.clone();
         let split = self.action.is_some();
         let unavailable = self.disabled || self.items.is_empty();
@@ -187,6 +243,7 @@ impl RenderOnce for DropdownButton {
         let has_icon = self.icon.is_some();
         let button = Button::new((self.id.clone(), "action"))
             .label(self.text)
+            .when(self.outline, |b| b.outline())
             .variant(self.tone)
             .with_size(self.size)
             .disabled(self.disabled || (!split && unavailable))
@@ -224,6 +281,7 @@ impl RenderOnce for DropdownButton {
                 .child(
                     Button::new((button_id, "open"))
                         .icon("ChevronDown")
+                        .when(self.outline, |b| b.outline())
                         .icon_size(px(12.))
                         .accessibility_label(name)
                         .with_size(self.size)
@@ -262,5 +320,6 @@ impl RenderOnce for DropdownButton {
                     }),
             )
         }
+        .into_any_element()
     }
 }

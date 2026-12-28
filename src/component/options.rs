@@ -10,6 +10,7 @@ pub use kit_slider::{SliderEvent, SliderState, SliderValue};
 
 #[derive(IntoElement)]
 pub struct Checkbox {
+    role: Option<Role>,
     interaction: Interaction,
     id: ElementId,
     label: SharedString,
@@ -36,8 +37,10 @@ pub struct Radio {
 macro_rules! choice_api {
     ($kind:ident $(, $field:ident)*) => {
         impl $kind {
+    pub fn on_click(self, f:impl Fn(&bool,&mut Window,&mut App)+'static)->Self{self.on_change(f)}
+
             pub fn new(id: impl Into<ElementId>) -> Self {
-                Self { interaction: Interaction::default(), id: id.into(), label: "".into(), checked: false, $($field: false,)*
+                Self { interaction: Interaction::default(), id: id.into(), label: "".into(), checked: false, $($field: Default::default(),)*
                     size: ControlSize::Medium, disabled: false, change: None }
             }
             pub fn label(mut self, label: impl Into<SharedString>) -> Self {
@@ -55,12 +58,16 @@ macro_rules! choice_api {
         }
     };
 }
-choice_api!(Checkbox, mixed, list_row);
+choice_api!(Checkbox, mixed, list_row, role);
 choice_api!(Radio);
 interaction_api!(Checkbox, base::Checkbox);
 interaction_api!(Radio, base::Radio);
 
 impl Checkbox {
+    pub fn role(mut self, role: Role) -> Self {
+        self.role = Some(role);
+        self
+    }
     /// Use a full-width hit target with a persistent selection in a list.
     pub(super) fn list_row(mut self) -> Self {
         self.list_row = true;
@@ -151,7 +158,7 @@ impl RenderOnce for Checkbox {
             });
         response
             .bind(Self::apply_interaction(
-                base::Checkbox::new(self.id),
+                base::Checkbox::new(self.id).when_some(self.role, |c, r| c.role(r)),
                 self.interaction,
                 self.label.clone(),
             ))
@@ -265,6 +272,9 @@ pub struct Slider {
     release: Option<Callback<SliderValue>>,
 }
 impl Slider {
+    pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self {
+        self.label(label)
+    }
     pub fn new(state: &Entity<SliderState>) -> Self {
         Self {
             state: state.clone(),

@@ -10,26 +10,26 @@ RadioGroup|radio|Groups radio controls for keyboard traversal. Keep related opti
 Slider|slider|Keep SliderState in the host. Set bounds and step on the state. A vertical slider needs a parent height. Reverse only changes the fill of a single-value slider. Use on_release for the final value.
 Rating|rating|Starts at zero out of five. The maximum is at least one. Store the requested rating in the host and pass it back through value.
 Segments|segments|Use stable keys. Give every icon-only Segment a localized accessibility_label. Arrow keys follow the layout direction.
-TextField|input|Own an InputState per field. Read-only mode preserves selection and copying.
+TextField|input|Own an InputState per field. Prefix, suffix and tokens are separate from typed text. Use appearance, bordered and focus_bordered to control the frame.
 InputGroup|input_group|Use one InputGroupInput or InputGroupTextarea with a host-owned editing entity. Place addons at logical inline or block edges. Direct InputGroupButton children inherit disabled state.
 OtpInput|otp_input|Create OtpState with a fixed digit count. Keyboard entry emits on_change then on_complete at capacity. Programmatic updates are silent. Masking only affects display.
 SearchField|search_field|The shortcut hint is only visible while the field is empty and unfocused.
-Textarea|textarea|Own a TextareaState. Choose a fixed number of rows or auto growth when constructing the state.
+Textarea|textarea|Keep TextareaState across frames. Configure rows on the state, set h for an explicit height and use token to render inline content.
 MaskedInput|masked_input|Pass the input pattern to state once. Kit handles separators, selection and undo.
 NumberInput|number_input|Pass inclusive bounds, step and precision to state. An empty edit is reported as None.
 AutoComplete|auto_complete|The host supplies suggestions. Changes start queries and confirmation accepts a match.
-Select|select|Use stable item keys. Empty lists are disabled. The host commits the selected key.
+Select|select|The host commits stable keys. Set search_placeholder to filter by key or label. Empty lists are disabled unless an empty builder is supplied. The clear button needs on_clear.
 TreeSelect|tree_select|Branches start expanded. Multi-select reports leaf keys and skips disabled descendants.
 Cascader|cascader|An empty path starts at the first level. Selecting an ancestor truncates the path. Lazy nodes request children from the host.
 TransferList|transfer_list|The selected collection contains the destination keys. Checkmarks are temporary until a transfer is requested.
-Combobox|combobox|Search is enabled by the state helper. Subscribe to committed keys separately from free text.
+Combobox|combobox|Search is enabled by the state helper. A custom render_trigger owns its contents, including the clear button. Listen for committed keys separately from free text.
 DatePicker|date|Keep DatePickerState outside render. Use range state to collect two dates.
 DateTimePicker|date_time_picker|Set minute or second precision when creating the underlying calendar state.
 TimeField|time_field|Kit owns the active time segment. Changes are user edits. Programmatic updates are silent.
 ColorPicker|color|The committed color can be absent. Supply featured colors to match the active theme.
-Stepper|stepper|Pass inclusive limits and an initial integer to the state. The default step is one.
+Stepper|stepper|Pass inclusive limits and an initial integer. The default step is one. Use StepIndicator for a sequence of workflow steps.
 ShortcutRecorder|recorder|The application owns shortcut registration. Recording and validation do not install system hotkeys.
-Keycaps|keycaps|Pass one string per key. Inactive and flash styling are optional.
+Keycaps|keycaps|Supply key labels or resolve a binding for an action in the current focus context. A missing shortcut returns None.
 FontChooser|fonts|The default constructor previews fonts. The role-aware constructor filters incompatible faces.
 Form|form|Add fields in reading order. Submit actions are separate from field changes.
 FormField|form|Pair an accessible label with a child control. Keep validation errors with the field.
@@ -43,7 +43,7 @@ StatusPill|pill|Neutral by default. Use button to make the entire rounded face i
 Tag|tag|Stable ID and optional removal action. Handle removal in the parent collection.
 Progress|progress|Values are clamped to 0 through 100. Indeterminate movement follows the motion preference.
 ProgressCircle|progress_circle|Set a percentage from zero to 100 or use loading(true) for indeterminate work. Provide an accessibility label. Set a larger size when displaying text inside the ring.
-Spinner|loading|Use running to pause rotation. Reduced motion shows a static indicator.
+Spinner|loading|Use running to pause rotation. Customize the icon or easing curve. Reduced motion shows a static indicator.
 Skeleton|skeleton|Keep a loading placeholder mounted until the real content is ready.
 Empty|empty_state|Supply a title and optionally a description, icon and recovery action.
 Toast|toast|Show through the root overlay. An action can dismiss or update the notice.
@@ -51,18 +51,20 @@ Notification|notification|Kit queues app-local notices. This does not send an op
 LiveRegion|live_region|Publish concise changes to assistive technology without moving focus.
 Tooltip|rich_tooltip|Attach to a trigger and keep keyboard equivalents available without hover.
 HoverCard|hover_card|Configure independent opening and closing delays. Keep important commands accessible by keyboard.
-Popover|popover|Anchored content is created lazily. An explicit open flag makes it controlled.
-Dialog|window_dialog|Open a window-level dialog. Handle acceptance, Escape and focus restoration explicitly.
+Popover|popover|Content is built lazily. An explicit open flag makes the popover controlled. A custom trigger should implement Selectable and Disableable.
+Dialog|window_dialog|Basic panels use the Fluent host. Modal options such as on_ok and on_cancel select the Kit dialog stack. Return false to keep the dialog open. Provide footer buttons explicitly.
 Sheet|side_sheet|Attach a sheet to the current window. Choose placement and size in the host.
 Menu|menu|Use stable command keys. Disabled rows cannot commit a selection.
-DropdownButton|dropdown_button|Primary activation and menu selection use different callbacks.
+DropdownButton|dropdown_button|Supply keyed items and on_change for a Fluent menu. For a Kit popup, provide dropdown_menu and optionally a primary button with its own action.
 Tour|tour|Keep step anchors in the view model. None closes the tour. Arrow keys navigate and Escape closes.
 Timeline|event_timeline|Items start collapsed unless expanded keys are supplied. Use timestamps and semantic status variants.
-Accordion|accordion|Rows use stable keys. Store the expanded key list to retain state across updates.
+Accordion|accordion|Store expanded keys in the host. Explicit group keys override individual open flags. on_toggle_click receives indices in display order.
+AccordionItem|accordion|Set open for the initial row description, or supply expanded keys on the group. Use title, title_style and content_style to customize each row.
 Collapsible|collapsible|Initially closed. A single boolean controls expansion.
-Pagination|pagination|Pass the current page and page count. Apply requested page changes in the host.
+Pagination|pagination|Apply requested page changes in the host. Compact mode shows only previous and next controls.
 Sidebar|side_menu|Use stable selection and expansion keys when changing the item hierarchy.
 Breadcrumb|breadcrumb|The final crumb denotes the current location. Ancestors request navigation by key.
+BreadcrumbItem|breadcrumb|An enabled ancestor can own its on_click action. In that case the group does not dispatch a second navigation request.
 TabBar|tab_bar|Keep a stable selected tab key even when dragging tabs into a different order.
 Link|link|Provide a trusted URL or an application callback. Without either the link is disabled.
 Clipboard|clipboard|Set a fixed value or compute it on demand. Activation changes the system clipboard.
@@ -71,7 +73,7 @@ Dock|dock|Create the dock state once. Layout serialization and restoring panel t
 GridLayout|grid_layout|The host applies changes to pane positions and dimensions. Respect minimum dimensions.
 Carousel|carousel|The selected index determines which page is visible. Preserve the state across renders.
 List|list_view|Search is off by default in the helper. Disabled rows are skipped by keyboard navigation.
-ListItem|list_view|Give each row a stable key independent of its label. Rows are enabled by default and can include an icon and secondary text.
+ListItem|list_view|Use stable keys. A suffix builder runs when the row renders. Use cx.listener or a Send and Sync callback for row actions.
 Tree|tree_view|Keep tree state outside render. Selection and expansion have distinct callbacks.
 VirtualList|virtual_list|Supply row sizes and render only the requested index range.
 SearchableList|searchable_list|Provide a Kit delegate that can filter and group data.
@@ -80,9 +82,10 @@ DataGrid|data_grid|Use numeric_columns([1]) to align quantities. Enter or F2 sta
 MetricTable|table|Keep the scroll handle and rows outside render. Use height_for_rows to fit complete rows. The header reserves a summary line only if a column has a summary.
 DataTable|data_table|Implement the table delegate for column metadata, sorting and cell rendering.
 Editor|editor|Keep an EditorState alive. Syntax highlighting is a default feature that can be disabled.
-Diff|diff|Read-only comparison of parsed patches. Switching display mode does not write files.
-TextView|text_view|Choose static Markdown or HTML, or hold a state entity for changing content.
-Command|command|Moving the selection does not execute a command. Use the confirm handler to run it.
+Diff|diff|Read-only patch comparison with optional sticky headers, line annotations and gutter markers. Text click handlers return whether they consumed the event.
+TextView|text_view|Choose static Markdown or HTML, or retain a state entity. Use plugins for custom Markdown blocks and builders for table and code actions.
+Command|command|Use header, footer and empty for custom slots. on_change reports the highlighted key. Only on_confirm executes a command.
+CommandItem|command|Keep a stable command key. Use label for filtering and child to render custom content. Disabled commands cannot be confirmed.
 Chart|chart|Set a label and unit, then use legend(true) to show category values. Use TimePlot for continuous time data.
 TimePlot|plot|The domain is a time range and ceiling. Missing samples split the line. Reuse Series handles between frames.
 Plot|plot_primitives|Implement drawing through Kit plot primitives when a custom chart needs its own scales.

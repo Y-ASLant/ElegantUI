@@ -10,6 +10,8 @@ use crate::theme;
 /// A failed transfer offers retry when the host supplies a callback.
 #[derive(IntoElement)]
 pub struct Attachment {
+    inner: attachment::Attachment,
+    content: Option<attachment::AttachmentContent>,
     id: ElementId,
     label: SharedString,
     description: Option<SharedString>,
@@ -22,10 +24,22 @@ pub struct Attachment {
     pub(super) size: ControlSize,
 }
 impl Attachment {
+    kit_options!(inner;tooltip(text:impl Into<SharedString>),axis(axis:Axis),actions(actions:attachment::AttachmentActions));
+    pub fn id(mut self, id: impl Into<ElementId>) -> Self {
+        self.id = id.into();
+        self
+    }
+    pub fn content(mut self, content: attachment::AttachmentContent) -> Self {
+        self.content = Some(content);
+        self
+    }
+
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
             label: "".into(),
+            inner: attachment::Attachment::new(),
+            content: None,
             description: None,
             media: None,
             status: AttachmentStatus::Complete,
@@ -82,12 +96,13 @@ impl RenderOnce for Attachment {
         if let Some(text) = self.description {
             content = content.description(AttachmentDescription::new(text));
         }
-        let mut file = attachment::Attachment::new()
+        let mut file = self
+            .inner
             .id(self.id)
             .with_size(self.size)
             .status(self.status)
             .media(media)
-            .content(content);
+            .content(self.content.unwrap_or(content));
         if let Some(percent) = self.progress {
             file = file.progress(percent);
         }
@@ -108,6 +123,7 @@ impl RenderOnce for Attachment {
 /// [`message::Message`] directly when an application needs custom slots.
 #[derive(IntoElement)]
 pub struct Message {
+    inner: message::Message,
     id: ElementId,
     author: Option<SharedString>,
     avatar: Option<AnyElement>,
@@ -117,10 +133,27 @@ pub struct Message {
     variant: BubbleVariant,
 }
 impl Message {
+    kit_options!(inner;role(role:impl Into<gpui_kit::component::RoleOverride>), with_stack_style(style:StyleRefinement));
+    pub fn id(mut self, id: impl Into<ElementId>) -> Self {
+        self.id = id.into();
+        self
+    }
+    pub fn header(mut self, header: MessageHeader) -> Self {
+        self.author = None;
+        self.inner = self.inner.header(header);
+        self
+    }
+    pub fn avatar_slot(mut self, avatar: MessageAvatar) -> Self {
+        self.avatar = None;
+        self.inner = self.inner.avatar_slot(avatar);
+        self
+    }
+
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
             author: None,
+            inner: message::Message::new(),
             avatar: None,
             body: None,
             footer: None,
@@ -156,9 +189,7 @@ impl Message {
 impl RenderOnce for Message {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let p = Palette::current(cx);
-        let mut row = message::Message::new()
-            .id(self.id)
-            .alignment(self.alignment);
+        let mut row = self.inner.id(self.id).alignment(self.alignment);
         if let Some(author) = self.author {
             row = row.header(
                 MessageHeader::new().child(

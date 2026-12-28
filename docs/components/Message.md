@@ -13,6 +13,11 @@ Compose author, avatar, content and footer. The host owns message identity.
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn role(self, role: impl Into<RoleOverride>) -> Self
+pub fn with_stack_style(self, style: StyleRefinement) -> Self
+pub fn id(self, id: impl Into<ElementId>) -> Self
+pub fn header(self, header: MessageHeader) -> Self
+pub fn avatar_slot(self, avatar: MessageAvatar) -> Self
 pub fn new(id: impl Into<ElementId>) -> Self
 pub fn author(self, name: impl Into<SharedString>) -> Self
 pub fn avatar(self, avatar: impl IntoElement) -> Self

@@ -27,5 +27,6 @@ pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
 ## 事件 · Events
 
 ```text
+pub fn on_click( self, f: impl Fn(&[bool], &mut Window, &mut App) + 'static, ) -> Self
 pub fn on_change( self, f: impl Fn(&[bool], &mut Window, &mut App) + 'static, ) -> Self
 ```

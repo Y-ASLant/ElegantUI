@@ -15,6 +15,10 @@ Traits · `Sizable` · `OnChange`
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn side(self, side: Side) -> Self
+pub fn collapsible(self, mode: impl Into<SidebarCollapsible>) -> Self
+pub fn child(self, item: SidebarItem) -> Self
+pub fn children(self, items: impl IntoIterator<Item = SidebarItem>) -> Self
 pub fn new(id: impl Into<ElementId>) -> Self
 pub fn width(self, width: Pixels) -> Self
 pub fn items(self, items: impl IntoIterator<Item = SidebarItem>) -> Self

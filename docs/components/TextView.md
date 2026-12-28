@@ -4,15 +4,32 @@
 
 ## 使用与默认行为 · Usage and defaults
 
-Choose static Markdown or HTML, or hold a state entity for changing content.
+Choose static Markdown or HTML, or retain a state entity. Use plugins for custom Markdown blocks and builders for table and code actions.
 
 切换 Markdown 与 HTML 内容。在预览中选中并复制文字。
 
-[Gallery · text_view](../../examples/gallery/advanced.rs#L432) · [API](../../API.md) · [Index](README.md)
+[Gallery · text_view](../../examples/gallery/advanced.rs#L445) · [API](../../API.md) · [Index](README.md)
 
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn image_source( self, resolver: impl Fn(&SharedUri) -> ImageSource + Send + Sync + 'static, ) -> Self
+pub fn style(self, style: TextViewStyle) -> Self
+pub fn list_style(self, style: StyleRefinement) -> Self
+pub fn blockquote_style(self, style: StyleRefinement) -> Self
+pub fn selection_format(self, format: SelectionFormat) -> Self
+pub fn max_lines(self, count: usize) -> Self
+pub fn link( self, resolve: impl Fn(&Link, &App) -> Option<Link> + Send + Sync + 'static, ) -> Self
+pub fn link_tooltip( self, build: impl Fn(&SharedString, &mut Window, &mut App) -> AnyView + Send + Sync + 'static, ) -> Self
+pub fn markdown_extensions(self, value: MarkdownExtensions) -> Self
+pub fn markdown_block_parser( self, parser: impl for<'a> Fn(&Node, &MarkdownParseContext<'a>) -> Option<MarkdownNode> + Send + Sync + 'static, ) -> Self
+pub fn motion(self, motion: TextViewMotion) -> Self
+pub fn plugin(self, plugin: impl TextViewPlugin) -> Self
+pub fn inline_code_style(self, style: StyleRefinement) -> Self
+pub fn markdown_mdx(self) -> Self
+pub fn code_block_actions<E: IntoElement>( self, draw: impl Fn(&CodeBlock, &mut Window, &mut App) -> E + Send + Sync + 'static, ) -> Self
+pub fn table_actions<E: IntoElement>( self, draw: impl Fn(&TableData, &mut Window, &mut App) -> E + Send + Sync + 'static, ) -> Self
+pub fn markdown_block_renderer<E: IntoElement>( self, name: impl Into<SharedString>, draw: impl Fn(&MarkdownNode, &mut Window, &mut App) -> E + Send + Sync + 'static, ) -> Self
 pub fn new(state: &Entity<TextViewState>) -> Self
 pub fn markdown( id: impl Into<ElementId>, source: impl Into<SharedString>, ) -> Self
 pub fn html(id: impl Into<ElementId>, source: impl Into<SharedString>) -> Self
@@ -24,6 +41,8 @@ pub fn stream_fade(self, value: bool) -> Self
 ## 事件 · Events
 
 ```text
+pub fn on_link_hover( self, f: impl Fn(Option<&SharedString>, &mut Window, &mut App) + Send + Sync + 'static, ) -> Self
+pub fn on_reveal( self, f: impl Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static, ) -> Self
 pub fn on_link_click( self, f: impl Fn(&SharedString, &ClickEvent, &mut Window, &mut App) + Send + Sync + 'static, ) -> Self
 pub fn on_task_toggle( self, f: impl Fn(&TaskToggleEvent, &mut Window, &mut App) + Send + Sync + 'static, ) -> Self
 ```

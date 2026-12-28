@@ -9,6 +9,8 @@ pub use gpui_kit::component::{input::TextareaState, searchable_list::SearchableV
 
 #[derive(IntoElement)]
 pub struct Textarea {
+    appearance: bool,
+    bordered: bool,
     state: Entity<TextareaState>,
     input: kit_input::Textarea,
     event: Option<Callback<InputEvent>>,
@@ -19,12 +21,28 @@ pub struct Textarea {
     pub(super) size: ControlSize,
     change: Option<Callback<SharedString>>,
 }
+token_options!(Textarea);
 editing_options!(Textarea, kit_input::Textarea);
 impl Textarea {
+    pub fn appearance(mut self, visible: bool) -> Self {
+        self.appearance = visible;
+        self
+    }
+    pub fn bordered(mut self, bordered: bool) -> Self {
+        self.bordered = bordered;
+        self
+    }
+    pub fn h(mut self, height: impl Into<DefiniteLength>) -> Self {
+        self.input = self.input.h(height);
+        self
+    }
+
     pub fn new(state: &Entity<TextareaState>) -> Self {
         Self {
             state: state.clone(),
             input: kit_input::Textarea::new(state),
+            appearance: true,
+            bordered: true,
             event: None,
             label: None,
             placeholder: "".into(),
@@ -74,7 +92,7 @@ impl RenderOnce for Textarea {
             .w_full()
             .when(self.disabled, |d| d.opacity(design::opacity::DISABLED))
             .child(
-                field::surface(p, focused)
+                field::frame_surface(p, focused, self.appearance, self.bordered)
                     .w_full()
                     .text_color(p.ink)
                     .when(
@@ -111,10 +129,18 @@ impl RenderOnce for Textarea {
                             .line_height(rems(1.25)),
                     )
                     .map(|face| {
-                        field::interactive(self.state.entity_id(), !self.disabled && !focused, face)
+                        field::interactive(
+                            self.state.entity_id(),
+                            self.appearance && self.bordered && !self.disabled && !focused,
+                            face,
+                        )
                     }),
             )
-            .child(field::focus_line(self.state.entity_id(), p.accent, focused))
+            .child(field::focus_line(
+                self.state.entity_id(),
+                p.accent,
+                focused && self.appearance,
+            ))
     }
 }
 
@@ -192,8 +218,18 @@ impl SearchableListItem for ComboItem {
 pub type ComboboxState = kit_combo::ComboboxState<SearchableVec<ComboItem>>;
 pub type ComboboxEvent = kit_combo::ComboboxEvent<SearchableVec<ComboItem>>;
 
+type ComboTrigger = Box<
+    dyn Fn(
+        &kit_combo::ComboboxTriggerContext<'_, SearchableVec<ComboItem>>,
+        &mut Window,
+        &mut App,
+    ) -> AnyElement,
+>;
 #[derive(IntoElement)]
 pub struct Combobox {
+    appearance: bool,
+    custom_empty: bool,
+    trigger: Option<ComboTrigger>,
     state: Entity<ComboboxState>,
     inner: kit_combo::Combobox<SearchableVec<ComboItem>>,
     icon: Option<SharedString>,
@@ -208,6 +244,35 @@ pub struct Combobox {
     change: Option<Callback<[SharedString]>>,
 }
 impl Combobox {
+    pub fn appearance(mut self, visible: bool) -> Self {
+        self.appearance = visible;
+        self
+    }
+    pub fn cleanable(self, enabled: bool) -> Self {
+        self.clearable(enabled)
+    }
+    pub fn empty<E: IntoElement + 'static>(
+        mut self,
+        draw: impl Fn(&mut Window, &App) -> E + 'static,
+    ) -> Self {
+        self.custom_empty = true;
+        self.inner = self.inner.empty(draw);
+        self
+    }
+    /// A custom trigger owns all of its contents, including any clear action.
+    pub fn render_trigger<E: IntoElement + 'static>(
+        mut self,
+        draw: impl Fn(
+            &kit_combo::ComboboxTriggerContext<'_, SearchableVec<ComboItem>>,
+            &mut Window,
+            &mut App,
+        ) -> E
+        + 'static,
+    ) -> Self {
+        self.trigger = Some(Box::new(move |t, w, cx| draw(t, w, cx).into_any_element()));
+        self
+    }
+
     /// Create once in cx.new. Search uses both the display label and the stable key.
     pub fn state(
         items: impl IntoIterator<Item = ComboItem>,
@@ -225,6 +290,9 @@ impl Combobox {
     pub fn new(state: &Entity<ComboboxState>) -> Self {
         Self {
             state: state.clone(),
+            appearance: true,
+            custom_empty: false,
+            trigger: None,
             inner: kit_combo::Combobox::new(state).highlight_matches(true),
             icon: None,
             clearable: false,
@@ -253,6 +321,7 @@ impl Combobox {
     }
     pub fn empty_text(mut self, text: impl Into<SharedString>) -> Self {
         self.empty = text.into();
+        self.custom_empty = false;
         self
     }
     pub fn menu_max_h(mut self, height: Pixels) -> Self {
@@ -320,13 +389,15 @@ impl RenderOnce for Combobox {
                 .placeholder(self.placeholder)
                 .search_placeholder(self.search)
                 .disabled(self.disabled)
-                .empty(move |_, cx| {
-                    div()
-                        .py_3()
-                        .text_center()
-                        .text_size(design::typography::body())
-                        .text_color(Palette::current(cx).muted)
-                        .child(self.empty.clone())
+                .when(!self.custom_empty, |inner| {
+                    inner.empty(move |_, cx| {
+                        div()
+                            .py_3()
+                            .text_center()
+                            .text_size(design::typography::body())
+                            .text_color(Palette::current(cx).muted)
+                            .child(self.empty.clone())
+                    })
                 })
                 .appearance(false)
                 .p_0()
@@ -344,6 +415,9 @@ impl RenderOnce for Combobox {
                             let callback = callback.clone();
                             w.defer(cx, move |w, cx| callback(&open, w, cx));
                         }
+                    }
+                    if let Some(draw) = &self.trigger {
+                        return draw(trigger, w, cx);
                     }
                     let selection = trigger.selection();
                     let title = match selection {
@@ -374,10 +448,13 @@ impl RenderOnce for Combobox {
                         } else {
                             p.control_face
                         })
+                        .when(!self.appearance, |d| d.bg(transparent_black()).border_0())
                         .when(trigger.is_disabled(), |d| {
                             d.opacity(design::opacity::DISABLED)
                         })
-                        .when(!trigger.is_open(), |d| d.child(widgets::control_edge(&p)))
+                        .when(self.appearance && !trigger.is_open(), |d| {
+                            d.child(widgets::control_edge(&p))
+                        })
                         .child(
                             div()
                                 .flex_1()
@@ -414,10 +491,11 @@ impl RenderOnce for Combobox {
                         .map(|face| {
                             field::interactive(
                                 state_id,
-                                !trigger.is_disabled() && !trigger.is_open(),
+                                self.appearance && !trigger.is_disabled() && !trigger.is_open(),
                                 face,
                             )
                         })
+                        .into_any_element()
                 }),
         )
     }

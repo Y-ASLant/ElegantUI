@@ -15,6 +15,8 @@ Traits · `Sizable`
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn loading(self, value: bool) -> Self
+pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self
 pub fn new(id: impl Into<ElementId>) -> Self
 pub fn label(self, label: impl Into<SharedString>) -> Self
 pub fn value(self, value: f32) -> Self

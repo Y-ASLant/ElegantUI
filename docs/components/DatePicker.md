@@ -15,6 +15,8 @@ Traits · `Sizable` · `Disableable` · `OnChange`
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn appearance(self, visible: bool) -> Self
+pub fn cleanable(self, enabled: bool) -> Self
 pub fn new(state: &Entity<DatePickerState>) -> Self
 pub fn placeholder(self, label: impl Into<SharedString>) -> Self
 pub fn number_of_months(self, count: usize) -> Self

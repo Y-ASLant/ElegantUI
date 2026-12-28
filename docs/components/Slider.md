@@ -15,6 +15,7 @@ Traits · `Sizable` · `Disableable` · `OnChange`
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self
 pub fn new(state: &Entity<SliderState>) -> Self
 pub fn horizontal(self) -> Self
 pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self

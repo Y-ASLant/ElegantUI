@@ -11,6 +11,20 @@ import kit_parity
 
 
 class PolicyTests(unittest.TestCase):
+    def test_kit_methods_and_flat_entries_cannot_silently_disappear(self):
+        compare = kit_parity.compare_methods
+        self.assertEqual(compare("x", {"disabled", "on_click"}, {"on_click"}, {"Disableable"}),
+                         "`Disableable::disabled`")
+        with self.assertRaisesRegex(ValueError, "disabled"):
+            compare("x", {"disabled"}, set(), {"Sizable"})
+        with self.assertRaisesRegex(ValueError, "on_click"):
+            compare("x", {"on_click"}, {"on_change"}, set())
+        with self.assertRaisesRegex(ValueError, "input::Input"):
+            kit_parity.check_mappings(kit_parity.REQUIRED - {"input::Input"})
+
+        with self.assertRaisesRegex(ValueError, "NotRegistered"):
+            kit_parity.check_references({"NotRegistered"})
+
     def test_module_name_alone_does_not_prove_kit_identity(self):
         def module(name, children):
             return {"name": name, "visibility": "public", "inner": {"module": {"items": children}}}

@@ -3,17 +3,31 @@
 use super::*;
 use crate::design;
 use crate::theme;
+use std::{panic::AssertUnwindSafe, sync::Arc};
+
+// Only store an immutable callback handle on the data model. GPUI listeners
+// may hold a WeakEntity. Invoking one still requires a live Window and App.
+type CrumbClick = AssertUnwindSafe<Arc<dyn Fn(&ClickEvent, &mut Window, &mut App) + Send + Sync>>;
 
 /// A segment of a breadcrumb path. Keys are independent of translated labels.
 pub struct BreadcrumbItem {
+    click: Option<CrumbClick>,
     key: SharedString,
     label: SharedString,
     disabled: bool,
 }
 impl BreadcrumbItem {
+    pub fn on_click(
+        mut self,
+        f: impl Fn(&ClickEvent, &mut Window, &mut App) + Send + Sync + 'static,
+    ) -> Self {
+        self.click = Some(AssertUnwindSafe(Arc::new(f)));
+        self
+    }
     pub fn new(key: impl Into<SharedString>, label: impl Into<SharedString>) -> Self {
         Self {
             key: key.into(),
+            click: None,
             label: label.into(),
             disabled: false,
         }
@@ -37,6 +51,17 @@ pub struct Breadcrumb {
     pub(super) disabled: bool,
 }
 impl Breadcrumb {
+    pub fn id(mut self, id: impl Into<ElementId>) -> Self {
+        self.id = id.into();
+        self
+    }
+    pub fn child(self, item: impl Into<BreadcrumbItem>) -> Self {
+        self.item(item.into())
+    }
+    pub fn children(self, items: impl IntoIterator<Item = impl Into<BreadcrumbItem>>) -> Self {
+        self.items(items.into_iter().map(Into::into))
+    }
+
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
@@ -83,7 +108,7 @@ impl RenderOnce for Breadcrumb {
                     .truncate()
                     .line_height(theme::line_height())
                     .child(item.label.clone());
-                let face = if current || change.is_none() {
+                let face = if current || (change.is_none() && item.click.is_none()) {
                     div()
                         .h(height(self.size))
                         .flex()
@@ -110,8 +135,10 @@ impl RenderOnce for Breadcrumb {
                         .when(disabled, |b| b.opacity(design::opacity::DISABLED))
                         .child(text)
                         .map(crate::ButtonExt::with_feedback)
-                        .on_click(move |_, w, cx| {
-                            if let Some(f) = &change {
+                        .on_click(move |ev, w, cx| {
+                            if let Some(f) = &item.click {
+                                f(ev, w, cx);
+                            } else if let Some(f) = &change {
                                 f(&key, w, cx)
                             }
                         })
@@ -214,6 +241,7 @@ impl RenderOnce for Link {
 /// A single disclosure with the same measured-height animation as Accordion.
 #[derive(IntoElement)]
 pub struct Collapsible {
+    motion_id: Option<ElementId>,
     id: ElementId,
     label: SharedString,
     open: bool,
@@ -223,11 +251,16 @@ pub struct Collapsible {
     pub(super) size: ControlSize,
 }
 impl Collapsible {
+    pub fn motion_id(mut self, id: impl Into<ElementId>) -> Self {
+        self.motion_id = Some(id.into());
+        self
+    }
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),
             label: "".into(),
             open: false,
+            motion_id: None,
             body: None,
             change: None,
             disabled: false,
@@ -254,6 +287,7 @@ impl Collapsible {
 impl RenderOnce for Collapsible {
     fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
         let mut section = Accordion::new(self.id)
+            .when_some(self.motion_id, |a, id| a.motion_id(id))
             .with_size(self.size)
             .disabled(self.disabled)
             .item(AccordionItem::new(
@@ -282,6 +316,10 @@ pub struct Rating {
     pub(super) size: ControlSize,
 }
 impl Rating {
+    pub fn on_click(self, f: impl Fn(&usize, &mut Window, &mut App) + 'static) -> Self {
+        self.on_change(f)
+    }
+
     pub fn new(id: impl Into<ElementId>) -> Self {
         Self {
             id: id.into(),

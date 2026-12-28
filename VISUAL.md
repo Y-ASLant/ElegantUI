@@ -103,7 +103,7 @@ cargo run --locked --release --features ui-tests --example gallery -- --check-st
 ### 覆盖范围和回归检查
 
 - [示例清单](tests/visual/entries.txt) 中每项都接受六种环境渲染和虚拟窗口输入回放。目前共 216 个示例。回放检查悬停、释放或模型值变化，具体断言见 [motion_audit.rs](examples/gallery/motion_audit.rs)。`target/visual/states/interactions.json` 记录各阶段的绘制变化和模型断言。纯文字变化可能不会改变绘制矩形。
-- [控件清单](tests/visual/control-states.txt) 为 74 个示例另列 265 次基准及独立状态渲染。两类渲染合计 1,561 次。子项禁用和整组禁用分别验证。控制台、图表等组合示例按实际交互验证，不能以六种环境计作六种控件状态。
+- [控件清单](tests/visual/control-states.txt) 为 74 个示例另列 272 次基准及独立状态渲染。两类渲染合计 1,568 次。子项禁用和整组禁用分别验证。控制台、图表等组合示例按实际交互验证，不能以六种环境计作六种控件状态。
 - 新增状态时先改 [构造与状态应用](examples/gallery/inspector/states.rs)。运行下面的虚拟测试，比较 `target/visual/control-states.txt` 和已提交的清单，复核每个变化后更新清单。CI 还会对照 PR 目标或推送前的原清单，防止同时删掉测试和预期。
 - 虚拟窗口逐项核对实际挂载与非空布局。Windows CI 另以软件 Direct3D 执行实窗采样并上传矩阵。实窗运行需要可用的桌面会话。
 

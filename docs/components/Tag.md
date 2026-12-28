@@ -15,6 +15,14 @@ Traits · `Sizable` · `Disableable`
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn primary(id: impl Into<ElementId>) -> Self
+pub fn secondary(id: impl Into<ElementId>) -> Self
+pub fn success(id: impl Into<ElementId>) -> Self
+pub fn warning(id: impl Into<ElementId>) -> Self
+pub fn info(id: impl Into<ElementId>) -> Self
+pub fn danger(id: impl Into<ElementId>) -> Self
+pub fn custom( id: impl Into<ElementId>, color: Hsla, foreground: Hsla, border: Hsla, ) -> Self
+pub fn with_variant(self, variant: TagVariant) -> Self
 pub fn new(id: impl Into<ElementId>) -> Self
 pub fn label(self, label: impl Into<SharedString>) -> Self
 pub fn variant(self, status: Status) -> Self

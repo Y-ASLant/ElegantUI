@@ -4,7 +4,7 @@
 
 ## 使用与默认行为 · Usage and defaults
 
-Use stable item keys. Empty lists are disabled. The host commits the selected key.
+The host commits stable keys. Set search_placeholder to filter by key or label. Empty lists are disabled unless an empty builder is supplied. The clear button needs on_clear.
 
 打开列表，用方向键移动、Enter 确认或 Esc 取消。
 
@@ -15,6 +15,14 @@ Traits · `Sizable` · `Disableable` · `OnChange`
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn id(self, id: impl Into<ElementId>) -> Self
+pub fn accessibility_label(self, text: impl Into<SharedString>) -> Self
+pub fn appearance(self, visible: bool) -> Self
+pub fn cleanable(self, enabled: bool) -> Self
+pub fn search_placeholder(self, text: impl Into<SharedString>) -> Self
+pub fn highlight_matches(self, enabled: bool) -> Self
+pub fn scroll_bounce(self, enabled: bool) -> Self
+pub fn empty<E: IntoElement + 'static>( self, build: impl Fn(&mut Window, &App) -> E + 'static, ) -> Self
 pub fn new(id: impl Into<ElementId>) -> Self
 pub fn item( self, key: impl Into<SharedString>, label: impl Into<SharedString>, ) -> Self
 pub fn item_disabled( self, key: impl Into<SharedString>, label: impl Into<SharedString>, disabled: bool, ) -> Self

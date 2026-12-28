@@ -23,6 +23,7 @@ pub struct SearchField {
     clearable: bool,
     change: Option<Callback<SharedString>>,
 }
+token_options!(SearchField);
 editing_options!(SearchField, input::Input);
 impl SearchField {
     pub fn new(state: &Entity<InputState>) -> Self {
