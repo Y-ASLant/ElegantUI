@@ -1255,7 +1255,6 @@ fn catalog(ui: &View, frame: transitions::Frame, w: &mut Window, cx: &mut Contex
     } else {
         Vec::new()
     };
-    let count = if is_icons { icons.len() } else { entries.len() };
     let controls = ui.segments(
         "layout",
         vec![
@@ -1285,15 +1284,9 @@ fn catalog(ui: &View, frame: transitions::Frame, w: &mut Window, cx: &mut Contex
         .h(header_height)
         .flex_shrink_0()
         .child(heading(section.title()))
-        .when(!narrow_toolbar(chrome, w), |d| {
-            d.child(div().text_color(p.muted).child(format!(
-                "{count} 个{}",
-                if is_icons { "图标" } else { "示例" }
-            )))
-        })
         .child(page_search(ui))
         .child(controls);
-    let body = if count == 0 {
+    let body = if entries.is_empty() && icons.is_empty() {
         empty(ui, !query.is_empty(), cx)
     } else {
         let content = page_size(chrome, w);
