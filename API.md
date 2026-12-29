@@ -1,19 +1,12 @@
 # ElegantUI 组件接口
 
-查看[全部组件的默认尺寸、可编辑性与初值约定](docs/defaults.md)。
-
-对照 [GPUI Kit 1.2.0 标准组件清单](docs/kit-catalog.tsv)查找原生入口与 Fluent 入口。[标准组件接入指南](docs/kit-guide.md)包含组合式表格、确认弹窗和焦点管理示例。
-
-- `AccordionItem` 支持独立的 `accessibility_label` 与 `accessibility_id`。默认使用条目文字作为可访问名称。
-- `Select` 和 `Combobox` 默认使用等高行。多行内容可用 `variable_item_height(true)`。
-- `TextView::measure` 复用渲染样式，须在渲染或预绘阶段调用。测量会同步解析文档，避免在输入时反复测量长文档。
-- 使用 `Chart::scatter` 和 `Chart::radial_bars` 创建数值散点图和径向条形图。原有 `ChartKind` 及其匹配方式保持兼容。
-
-新视图从 `use elegant_ui::prelude::*` 开始。希望精确控制导入时，从 `elegant_ui::component` 选择需要的类型即可。建议通过 `kit::` 访问框架的同名菜单类型，避免两组通配导入引起歧义。
+[组件索引](docs/components/README.md) · [默认值与尺寸](docs/defaults.md) · [GPUI Kit 入口](GPUI_KIT.md) · [标准组件接入](docs/kit-guide.md) · [兼容与迁移](#兼容与迁移)
 
 ## 公共接口约定
 
-优先使用 `elegant_ui::prelude` 中的显式导出。它包含常用控件、`ControlSize`、`Sizable`、`Disableable`、`OnChange` 和 `kit`。自定义插槽、专用委托、绘图原语及框架的同名模块可以从 `elegant_ui::component` 或 `elegant_ui::kit` 按需导入。
+按[最小应用](examples/minimal.rs)用 `kit::application().with_assets(Assets)` 注册资源，启动时调用 `elegant_ui::init(cx)`，再用 `kit::open_window` 创建窗口。
+
+在视图中导入 `use elegant_ui::prelude::*;`。需要单个控件或委托时从 `elegant_ui::component` 导入。通过 `kit::` 访问框架类型，避免同名冲突。
 
 | 操作 | 首选写法 | 约定 |
 | --- | --- | --- |
@@ -36,6 +29,15 @@ fn observe<T: OnChange<Value = bool>>(control: T) -> T {
 let switch = observe(Switch::new("sync"));
 let checkbox = observe(Checkbox::new("send"));
 ```
+
+### 功能开关
+
+| Cargo 功能 | 用途 |
+| --- | --- |
+| `syntax-highlighting` | 唯一默认功能。用 `default-features = false` 关闭语法高亮，仍可编辑文本、查看差异和使用通用控件 |
+| `models` | 提供 `elegant_ui::models` 中的设备、历史和监控等业务模型 |
+| `showcase` | 包含 `models` 和画廊宿主。复制的程序引用 `elegant_ui::showcase` 时启用 |
+| `ui-tests` | 开发时启用 GPUI 虚拟窗口、输入回放与画廊巡检 |
 
 ### Fluent 设计与界面语言
 
@@ -150,7 +152,7 @@ Gallery 文件示例可保存为 `forest.theme.json`，在“设置”中导入�
 
 ## 选择组件
 
-可在同一个窗口混用 [Fluent 控件和 Kit 原生模块](GPUI_KIT.md#如何选择入口)。`component::theme` 是 Kit 的主题模块。项目的 Fluent 令牌仍从 `elegant_ui::theme` 获取。
+可在同一个窗口混用 [Fluent 控件和 Kit 原生模块](GPUI_KIT.md#如何选择入口)，具体路径见[GPUI Kit 1.2.0 组件清单](docs/kit-catalog.tsv)，交互差异见[组件与行为](PORTING.md)。`component::theme` 是 Kit 的主题模块。项目的 Fluent 令牌仍从 `elegant_ui::theme` 获取。
 
 ### 常用属性与交互
 
@@ -160,6 +162,7 @@ Gallery 文件示例可保存为 `forest.theme.json`，在“设置”中导入�
 | `Button` | `selected` 控制选中外观，`toggled` 用于无障碍按下状态。`aria_expanded` 描述浮层展开状态。`on_hover` 与原有动效共存。支持 `outline`、`compact`、`rounded`、`active`、`loading_icon` 和 `dropdown_caret` |
 | `TextField`、`SearchField`、`Textarea`、`Editor` | `on_event` 观察原生输入事件，`on_change` 接收文本。使用 `on_paste` 返回 true 可消费粘贴内容。`context_menu` 替换菜单。`configure_input` 用于底层选项，外观、字号和只读设置由外层统一应用 |
 | `TextField` | `prefix` 和 `suffix` 不进入输入值，`invalid(true)` 显示校验状态。使用 `mask_toggle()` 前先在输入实体上启用掩码，`content_type` 指定输入用途 |
+| `Select`、`Combobox` | 默认等高。选项需要折行时启用 `variable_item_height(true)` |
 | `Select` | `item_disabled(key, label, disabled)` 跳过禁用项。单个字符按标签或键的前缀循环定位。`title_prefix` 只改变显示，`on_open_change` 观察用户开关菜单，`on_clear` 请求宿主清除选择，不向 `on_change` 发送占位键 |
 | `Combobox` | `menu_width`、`menu_max_h`、`highlight_matches`、`icon`、`check_icon` 和 `footer` 配置列表。启用 `clearable(true)` 后清除会提交空切片 |
 | `Popover` | `default_open` 只设置初始值。受控值 `open` 优先。可指定触发鼠标键、偏移、窗口坐标边界和焦点句柄。设置 `overlay_closable(false)` 后保留 Esc 关闭 |
@@ -187,6 +190,7 @@ Gallery 文件示例可保存为 `forest.theme.json`，在“设置”中导入�
 | `ProgressCircle` | `ProgressCircle::new(id).accessibility_label(text).value(percent)` | 进度范围 0 到 100，`loading(true)` 显示不定进度。可用 `size` 给中央的百分比文字预留空间 |
 | `Popover` | `Popover::new(id).label(text).child(view)` | 默认自管开关，可用 `open` 和 `on_change` 受控。支持 `anchor`、`width`、Esc、外部点击和焦点恢复 |
 | `Tag` | `Tag::new(id).label(text)` | 可用 `variant(Status)` 着色。提供 `on_remove` 时显示移除按钮，宿主更新集合 |
+| `AccordionItem` | `AccordionItem::new(key, label, body)` | 默认朗读条目文字。用 `accessibility_label` 指定朗读名称，用 `accessibility_id` 设置独立标识 |
 | `Accordion` | `Accordion::new(id).item(AccordionItem::new(key, label, body))` | `expanded` 接收展开键集合，`on_change` 返回新的键切片。默认仅展开一项，`multiple(true)` 可同时展开 |
 | `Avatar` | `Avatar::new(id).name(text)` | `src` 设置图片，加载失败时回退至缩写或默认图标。支持 `status`、`on_click` 和禁用态 |
 | `Empty` | `Empty::new(id).title(title)` | 通过 `icon`、`description`、`action` 组合空状态和操作 |
@@ -274,8 +278,8 @@ Gallery 文件示例可保存为 `forest.theme.json`，在“设置”中导入�
 | `Diff::new(&state)` | 用 `DiffFile::parse(patch)?` 解析统一补丁，再创建 `DiffState` | `set_mode` 切换 `Unified` 和 `Split`。支持 `on_change`、`on_line_click` 与 `selected_text`。组件只读，不会写文件 |
 | `Command::new(&state)` | `CommandState::new(window, cx)` 保存搜索和高亮。用 `CommandItem::new(key, label)` 和 `group` 设置命令 | `on_select` 和 `on_confirm` 使用原始键。支持关键词、禁用态、动作派发和取消 |
 | `GridLayout::new(id, &state)` | 在 `GridLayoutState` 上设置列数和 `default_areas`。`GridItem` 与 `GridArea` 使用相同的键 | `on_change` 返回 `GridLayoutEvent`。方向键移动，Shift 加方向键调整尺寸，`set_areas` 恢复布局 |
-| `TextView::new(&state)` | 动态文档保留 `TextViewState`，静态内容可用 `markdown(id, source)` 或 `html(id, source)` | 支持选择、滚动、链接和任务复选框回调。`stream_fade` 遵循减少动效偏好 |
-| `Chart::new(id)` | `data` 接收标签和 `f64` 数值，`variant` 选择柱状图、折线图、面积图、环形图或雷达图 | `candlesticks` 接收 `Candle`，`sankey` 接收节点及 `SankeyLink`。可关闭 `interactive` 或 `animate` |
+| `TextView::new(&state)` | 动态文档保留 `TextViewState`，静态内容可用 `markdown(id, source)` 或 `html(id, source)` | 支持选择、滚动、链接和任务复选框回调。`stream_fade` 遵循减少动效偏好。`TextView::measure` 按渲染样式同步解析文档，仅在渲染或预绘时调用，避免在输入时重复测量长文档 |
+| `Chart::new(id)` | `data` 接收标签和 `f64` 数值，`variant` 选择柱状图、折线图、面积图、环形图或雷达图。散点图和径向条形图用 `Chart::scatter` 和 `Chart::radial_bars`，无需改动 `ChartKind` 匹配 | `candlesticks` 接收 `Candle`，`sankey` 接收节点及 `SankeyLink`。可关闭 `interactive` 或 `animate` |
 | `Carousel::new(id, &state)` | 一次创建 `CarouselState::new(count).with_looping(true)`，通过 `child` 或 `children` 放入内容 | `on_change` 收到从零开始的索引。支持方向键、Home、End、圆点和前后翻页按钮 |
 
 为编辑器、差异视图、图表、轮播和停靠区提供明确的可用高度。命令面板弹出后可在下一轮窗口更新中调用 `CommandState::focus`，避免焦点被外层对话框接管。
