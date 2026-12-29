@@ -6,9 +6,10 @@ license = "MIT"
 description = "Fluent-style desktop components, application themes and interactive examples for GPUI Kit"
 readme = "README.md"
 documentation = "https://docs.rs/elegant-ui"
+repository = "https://github.com/Y-ASLant/ElegantUI"
 exclude = [
     ".cargo/", ".codegraph/", ".github/", ".gitignore", "tools/", "mise.toml",
-    "/tests/visual/*.png", "/docs/components.tsv",
+    "/TODO.md", "/CONTRIBUTING.md", "/tests/visual/*.png", "/docs/components.tsv",
 ]
 keywords = ["gpui", "gui", "desktop", "widgets", "fluent"]
 categories = ["gui"]

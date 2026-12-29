@@ -100,7 +100,10 @@ run = [
 
 [tasks.pack]
 description = "本地打包并验证 crate，允许未提交的改动，不发布"
-run = "cargo package --locked --allow-dirty"
+run = [
+  "cargo package --locked --allow-dirty",
+  "python -B -X utf8 tools/check_package.py --contents-only",
+]
 
 [tasks.publish]
 description = "验证并发布当前版本到 crates.io（追加 -- --dry-run 仅预检）"

@@ -31,6 +31,7 @@ $gallery = ".\target\release\examples\gallery.exe"
 & $gallery --check-frames
 ```
 
+- `--chart-only` 单独测量自动帧率下的均衡档连续图表。详见[性能对照](PERFORMANCE.md#连续图表均衡档专项复测)。
 - `--catalog` 保留默认目录，记录入场的前 450 毫秒和随后 850 毫秒的绘制次数。目录动画提前结束时，窗口会停止请求帧。此时整段平均 FPS 会降低，需同时看 `draws`、`ticks` 和帧间隔。空闲时 FPS 显示可能刷新一次。
 - `--startup-only` 自动打开加载圆环，记录打开后的前 450 毫秒和随后 2 秒。首段包含示例布局、等宽字体首次排版与入场动效。短模式适合在相同条件下多轮交替运行两个版本。
 - 完整模式还会测量节能、均衡、流畅、自定义 75 FPS 和图表调度，最后在同一个窗口重测自动模式。结束后保存 `target/visual/loading-active.png`。

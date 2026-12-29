@@ -89,12 +89,13 @@ const SIDE: f32 = 202.;
 const NAV_EDGE: Pixels = ui::design::space::COMPACT;
 const NAV_ITEM_PAD: Pixels = ui::design::space::ICON_TEXT;
 const NAV_LABEL_GAP: Pixels = ui::design::space::FIELD;
+const PAGE_INSET_Y: Pixels = ui::design::space::CONTROL;
 
 fn page_header_height(chrome: WindowChrome, w: &Window) -> Pixels {
     // Align the search field with the first navigation row, including the
     // content stroke. The same height drives the virtualized viewport.
     let border = w.pixel_snap(chrome.content_border_width());
-    ui::design::navigation::ROW + (NAV_EDGE - border) * 2.
+    ui::design::navigation::ROW + (PAGE_INSET_Y - border) * 2.
 }
 
 // Total distance from the sidebar or window edge, including the frame.
@@ -717,8 +718,8 @@ fn render(ui: &mut View, w: &mut Window, cx: &mut Context<View>) -> Stateful<Div
         cx,
     );
     let main = match state.detail {
-        _ if state.section == Section::Settings => preferences::render(ui, w, cx),
-        Some(entry) => detail(ui, entry, w, cx),
+        _ if state.section == Section::Settings => preferences::render(ui, frame, w, cx),
+        Some(entry) => detail(ui, entry, frame, w, cx),
         None => catalog(ui, frame, w, cx),
     };
     div()
@@ -732,7 +733,7 @@ fn render(ui: &mut View, w: &mut Window, cx: &mut Context<View>) -> Stateful<Div
                 .title_bar(window_title(ui, cx).pl(NAV_EDGE))
                 .title_bar_actions(theme_button(ui, cx))
                 .when(!chrome.sidebar_collapsed, |f| f.sidebar(sidebar(ui, w, cx)))
-                .content(frame.page(main)),
+                .content(main),
         )
 }
 
@@ -871,11 +872,104 @@ fn navigation_button(id: impl Into<ElementId>, p: Palette) -> Button {
         .focus_visible(move |s| s.shadow(ui::design::elevation::keyboard_outline(p)))
 }
 
+// Only the scrolling links are cached. The FPS readout, title bar and live
+// preview must keep rendering independently. GPUI invalidates the cached view
+// for pointer input, layout, focus, and the navigation marker's own animation.
+#[derive(PartialEq)]
+struct NavigationInputs {
+    section: Section,
+    favorites: usize,
+    scroll: Pixels,
+    leading: Pixels,
+    scale: f32,
+    style: theme::ThemeStyle,
+    font_epoch: u32,
+    colors: [Hsla; 6],
+    rtl: bool,
+    reduced: bool,
+}
+
+impl NavigationInputs {
+    fn read(ui: &View, w: &Window, cx: &App) -> Self {
+        let state = ui.model();
+        let chrome = state.preferences.profile.options.chrome;
+        let p = ui.palette();
+        Self {
+            section: state.section,
+            favorites: state.favorites.len(),
+            scroll: state.navigation_scroll.offset().y,
+            leading: PAGE_INSET_Y
+                + if chrome.sidebar_style() == ui::component::WindowSidebar::Inline {
+                    chrome.top_margin()
+                } else {
+                    px(0.)
+                },
+            scale: w.scale_factor(),
+            style: theme::ThemeStyle::current(),
+            font_epoch: theme::font_epoch(),
+            colors: [p.ink, p.muted, p.accent, p.hover, p.hover_strong, p.press],
+            rtl: gpui_kit::base::LayoutDirection::global(cx).is_rtl(),
+            reduced: cx.reduce_motion(),
+        }
+    }
+}
+
+struct Navigation {
+    owner: WeakEntity<View>,
+    rendered: Option<NavigationInputs>,
+}
+
+impl Render for Navigation {
+    fn render(&mut self, w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.owner
+            .update(cx, |ui, cx| {
+                let inputs = NavigationInputs::read(ui, w, cx);
+                let links = navigation_links(ui, inputs.leading, w, cx);
+                self.rendered = Some(inputs);
+                links.into_any_element()
+            })
+            .unwrap_or_else(|_| div().into_any_element())
+    }
+}
+
 fn sidebar(ui: &View, w: &mut Window, cx: &mut Context<View>) -> Div {
-    use ui::component::WindowSidebar;
+    let owner = cx.weak_entity();
+    let links = w.use_keyed_state("gallery-link-list", cx, |_, _| Navigation {
+        owner,
+        rendered: None,
+    });
+    let inputs = NavigationInputs::read(ui, w, cx);
+    let content = if links
+        .read(cx)
+        .rendered
+        .as_ref()
+        .is_some_and(|old| *old != inputs)
+    {
+        // Render changed parent inputs in this frame, even before a deferred notification.
+        links.into_any_element()
+    } else {
+        links
+            .cached(StyleRefinement::default().size_full())
+            .into_any_element()
+    };
+    div()
+        .w(metrics::extent(SIDE))
+        .flex_shrink_0()
+        .flex()
+        .flex_col()
+        .px(NAV_EDGE)
+        .child(div().flex_1().min_h_0().mb(NAV_EDGE).child(content))
+        .child(sidebar_footer(ui, cx))
+}
+
+fn navigation_links(
+    ui: &View,
+    leading: Pixels,
+    w: &mut Window,
+    cx: &mut Context<View>,
+) -> Stateful<Div> {
     let p = ui.palette();
     let state = ui.model();
-    let chrome = state.preferences.profile.options.chrome;
     // Keep the marker in the same scrolling column as the entries. Measure
     // the heading and gaps instead of assuming a particular font or DPI.
     let stops = w.use_keyed_state("gallery-nav-stops", cx, |_, _| Vec::<Pixels>::new());
@@ -889,6 +983,8 @@ fn sidebar(ui: &View, w: &mut Window, cx: &mut Context<View>) -> Div {
             cx,
         )
     });
+    #[cfg(feature = "ui-tests")]
+    ui::motion::trace::mark("navigation-build");
     let link = |section: Section| {
         let active = state.section == section;
         let label = if section == Section::All {
@@ -948,30 +1044,14 @@ fn sidebar(ui: &View, w: &mut Window, cx: &mut Context<View>) -> Div {
                 switch_section(ui, section, w, cx);
             }))
     };
-    // The first item shares the toolbar's centre line. Its leading space
-    // scrolls away with it instead of leaving a permanent blank strip.
-    let leading = NAV_EDGE
-        + if chrome.sidebar_style() == WindowSidebar::Inline {
-            chrome.top_margin()
-        } else {
-            px(0.)
-        };
-    let nav = navigation_list(
+    navigation_list(
         link,
         mark,
         stops.clone(),
         p,
         leading,
         &state.navigation_scroll,
-    );
-    div()
-        .w(metrics::extent(SIDE))
-        .flex_shrink_0()
-        .flex()
-        .flex_col()
-        .px(NAV_EDGE)
-        .child(nav)
-        .child(sidebar_footer(ui, cx))
+    )
 }
 
 fn navigation_list(
@@ -985,9 +1065,7 @@ fn navigation_list(
     div()
         .id("sidebar-links")
         .debug_selector(|| "gallery-navigation".into())
-        .flex_1()
-        .min_h_0()
-        .mb(NAV_EDGE)
+        .size_full()
         // GPUI counts viewport padding toward the scroll range, but excludes
         // the outer margins of its single content child.
         .pt(leading)
@@ -1033,14 +1111,19 @@ fn navigation_list(
                 .child(link(Section::Icons))
                 .child(
                     div()
-                        .mt_5()
+                        .mt(ui::design::space::CONTROL)
                         .mb_1()
                         .mx(NAV_ITEM_PAD)
                         .text_size(ui::design::typography::caption())
                         .text_color(p.muted)
                         .child("组件分类"),
                 )
-                .children(Category::ALL.map(|category| link(Section::Group(category))))
+                // Build one button at a time to avoid a large array on the Windows UI stack.
+                .children(
+                    Category::ALL
+                        .into_iter()
+                        .map(|category| link(Section::Group(category))),
+                )
                 .when_some(mark, |d, y| {
                     d.child(
                         div()
@@ -1242,7 +1325,7 @@ fn catalog(ui: &View, frame: transitions::Frame, w: &mut Window, cx: &mut Contex
             } else {
                 columns(available, 140.)
             };
-            for (i, row) in icons.chunks(columns).enumerate() {
+            for row in icons.chunks(columns) {
                 let height = if state.list { 48. } else { 95. };
                 if !visible(height) {
                     skipped += height + gap;
@@ -1252,9 +1335,9 @@ fn catalog(ui: &View, frame: transitions::Frame, w: &mut Window, cx: &mut Contex
                     view = view.child(div().flex_shrink_0().h(px(skipped - gap)));
                     skipped = 0.;
                 }
-                view = view.child(frame.row(
-                    i,
-                    grid_row(columns, row.iter().map(|name| icon_sample(ui, name, cx))),
+                view = view.child(grid_row(
+                    columns,
+                    row.iter().map(|name| icon_sample(ui, name, cx)),
                 ));
             }
         } else {
@@ -1263,7 +1346,7 @@ fn catalog(ui: &View, frame: transitions::Frame, w: &mut Window, cx: &mut Contex
             } else {
                 columns(available, f32::from(metrics::extent(MIN_CARD)))
             };
-            for (i, row) in entries.chunks(columns).enumerate() {
+            for row in entries.chunks(columns) {
                 let height = 2. * BORDER
                     + if state.list {
                         list_height(row[0].category)
@@ -1278,9 +1361,9 @@ fn catalog(ui: &View, frame: transitions::Frame, w: &mut Window, cx: &mut Contex
                     view = view.child(div().flex_shrink_0().h(px(skipped - gap)));
                     skipped = 0.;
                 }
-                view = view.child(frame.row(
-                    i,
-                    grid_row(columns, row.iter().map(|entry| card(ui, entry, w, cx))),
+                view = view.child(grid_row(
+                    columns,
+                    row.iter().map(|entry| card(ui, entry, w, cx)),
                 ));
             }
         }
@@ -1289,12 +1372,7 @@ fn catalog(ui: &View, frame: transitions::Frame, w: &mut Window, cx: &mut Contex
         }
         view
     };
-    div()
-        .size_full()
-        .flex()
-        .flex_col()
-        .child(header)
-        .child(scroll("catalog", &state.catalog_scroll, p, body))
+    frame.page(header, scroll("catalog", &state.catalog_scroll, p, body))
 }
 
 fn heading(title: impl Into<SharedString>) -> Div {
@@ -1723,7 +1801,13 @@ impl Render for Source {
     }
 }
 
-fn detail(ui: &View, entry: &'static Entry, w: &mut Window, cx: &mut Context<View>) -> Div {
+fn detail(
+    ui: &View,
+    entry: &'static Entry,
+    frame: transitions::Frame,
+    w: &mut Window,
+    cx: &mut Context<View>,
+) -> Div {
     let p = ui.palette();
     let options = &ui.model().preferences.profile.options;
     let gutter = page_gutter(options.chrome);
@@ -1843,7 +1927,6 @@ fn detail(ui: &View, entry: &'static Entry, w: &mut Window, cx: &mut Context<Vie
                 ),
         )
         .child(source);
-    let page = div().size_full().flex().flex_col().child(bar);
     // Keep the same minimum usable preview width as a single-column page.
     let min_preview = metrics::extent(MIN_WINDOW_WIDTH - SIDE - 2. * GUTTER) + gutter * 2.;
     let min_code = metrics::extent(320.);
@@ -1871,14 +1954,12 @@ fn detail(ui: &View, entry: &'static Entry, w: &mut Window, cx: &mut Context<Vie
                     .size_range(min_code..width)
                     .child(pane("detail-source-pane", source)),
             );
-        return page.child(div().min_h_0().flex_1().child(split));
+        return frame.page(bar, div().min_h_0().flex_1().child(split));
     }
-    page.child(scroll(
-        "details",
-        &ui.model().detail_scroll,
-        p,
-        content.child(code),
-    ))
+    frame.page(
+        bar,
+        scroll("details", &ui.model().detail_scroll, p, content.child(code)),
+    )
 }
 
 #[cfg(all(test, feature = "ui-tests"))]

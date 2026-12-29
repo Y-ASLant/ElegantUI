@@ -4,6 +4,17 @@
 
 ElegantUI is a Fluent-style component library for Rust desktop apps. It uses GPUI Kit 1.2.0 and resolves all dependencies from crates.io.
 
+## Install in an application
+
+Once version 0.1.0 is published on crates.io, run `cargo add elegant-ui@0.1.0` or add this entry to your application's `Cargo.toml`.
+
+```toml
+[dependencies]
+elegant-ui = "0.1.0"
+```
+
+Use `elegant_ui::prelude::*` in Rust. To omit syntax highlighting, use `elegant-ui = { version = "0.1.0", default-features = false }`. See the [changelog and migration notes](CHANGELOG.md) for the transition from a local checkout.
+
 ## Start a project
 
 Use `elegant_ui::component::Button` for the Fluent control or `elegant_ui::component::button::Button` for the original Kit builder. The [module and method inventory](docs/kit-parity.md) compares both paths against the locked GPUI Kit dependency.

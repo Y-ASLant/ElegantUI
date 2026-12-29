@@ -1,5 +1,7 @@
 //! The settings page is a composition of public ElegantUI controls.
-use super::super::{heading, narrow_toolbar, page_gutter, page_header_height, page_search, scroll};
+use super::super::{
+    heading, narrow_toolbar, page_gutter, page_header_height, page_search, scroll, transitions,
+};
 use super::{Gallery, Options, Scheme, View, change, theme, ui};
 use gpui_kit::{prelude::FluentBuilder as _, *};
 use ui::{
@@ -822,7 +824,7 @@ impl Controls<'_, '_, '_> {
             "pages",
             "PanelIcon",
             "页面切换动画",
-            "切换分类、打开示例或返回画廊时淡入并滑动内容。",
+            "切换分类、布局或示例时，工具栏保持原位，下方内容淡入。",
             self.toggle(
                 "pref-pages",
                 "页面切换动画",
@@ -1013,7 +1015,12 @@ impl Controls<'_, '_, '_> {
     }
 }
 
-pub(in super::super) fn render(ui: &View, w: &mut Window, cx: &mut Context<View>) -> Div {
+pub(in super::super) fn render(
+    ui: &View,
+    frame: transitions::Frame,
+    w: &mut Window,
+    cx: &mut Context<View>,
+) -> Div {
     let p = ui.palette();
     let settings = &ui.model().preferences;
     let gutter = page_gutter(settings.profile.options.chrome);
@@ -1092,11 +1099,7 @@ pub(in super::super) fn render(ui: &View, w: &mut Window, cx: &mut Context<View>
         })
         .children(groups.into_iter().flatten());
     let body = div().px(gutter).flex().justify_center().child(content);
-    div()
+    frame
+        .page(header, scroll("settings-scroll", &settings.scroll, p, body))
         .debug_selector(|| "gallery-settings".into())
-        .size_full()
-        .flex()
-        .flex_col()
-        .child(header)
-        .child(scroll("settings-scroll", &settings.scroll, p, body))
 }

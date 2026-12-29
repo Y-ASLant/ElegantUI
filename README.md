@@ -2,9 +2,20 @@
 
 ElegantUI 是面向 Rust 桌面应用的 Fluent 风格 GPUI 组件库。普通 `Render` 视图可直接使用输入、导航、对话框、表格、图表、消息和问卷等组件。所有组件共享一套颜色、字体、间距和动效设置。
 
-[组件 API](API.md) · [画廊示例](GALLERY.md) · [GPUI Kit 对照](GPUI_KIT.md) · [组件与交互](PORTING.md) · [视觉回归](VISUAL.md) · [性能测量](PERFORMANCE.md) · [贡献指南](CONTRIBUTING.md)
+[组件 API](API.md) · [画廊示例](GALLERY.md) · [GPUI Kit 对照](GPUI_KIT.md) · [组件与交互](PORTING.md) · [视觉回归](VISUAL.md) · [性能测量](PERFORMANCE.md) · [变更记录](CHANGELOG.md)
 
 [English](README.en.md) · [组件参考](docs/components/README.md) · [Fluent 设计规范](DESIGN.md) · [状态矩阵](VISUAL.md#控件状态矩阵)
+
+## 在应用中安装
+
+`0.1.0` 发布到 crates.io 后，在应用目录执行 `cargo add elegant-ui@0.1.0`，或在 `Cargo.toml` 中添加以下依赖。
+
+```toml
+[dependencies]
+elegant-ui = "0.1.0"
+```
+
+Rust 代码中使用 `use elegant_ui::prelude::*;`。默认启用语法高亮。只需要通用控件时可改用 `elegant-ui = { version = "0.1.0", default-features = false }`。从仓库版本迁移请参阅[升级说明](CHANGELOG.md#从源码版本迁移)。
 
 ## 快速开始
 
@@ -17,7 +28,7 @@ cargo run --locked --no-default-features --example minimal
 cargo run --locked --release --example gallery
 ```
 
-已安装 Mise 时，在仓库根目录运行 `mise build` 构建组件库和 Gallery，或直接用 `mise gallery` 构建并启动。两者默认使用 Release，适合体验高刷动效。调试时可用 `mise dev` 或 `cargo gallery`。运行 `mise tasks` 查看[常用任务](CONTRIBUTING.md#mise-任务)。
+已安装 Mise 时，在仓库根目录运行 `mise build` 构建组件库和 Gallery，或直接用 `mise gallery` 构建并启动。两者默认使用 Release，适合体验高刷动效。调试时可用 `mise dev` 或 `cargo gallery`。运行 `mise tasks` 查看常用任务。贡献说明见源码仓库的 `CONTRIBUTING.md`。
 
 主题接入可运行 `cargo run --locked --example themed`。
 
@@ -31,7 +42,7 @@ cargo run --locked --release --example gallery
 | `themed` | [主题、配色和密度](examples/themed.rs) |
 | `workbench` | [导航、筛选和属性编辑](examples/workbench.rs) |
 
-### 在自己的项目中使用
+### 从本地源码接入
 
 如果宿主项目和 ElegantUI 是同级目录，可在宿主的 `Cargo.toml` 加入以下依赖。请按实际目录调整路径。
 

@@ -94,6 +94,11 @@ async fn run(view: &Entity<View>, cx: &mut AsyncWindowContext) -> Result<()> {
     let timer = cx.background_executor().clone();
     let quick = std::env::args().any(|a| a == "--startup-only");
     let catalog = std::env::args().any(|a| a == "--catalog");
+    let chart_only = std::env::args().any(|a| a == "--chart-only");
+    ensure!(
+        !chart_only || (!quick && !catalog),
+        "--chart-only needs its own run"
+    );
     for (index, (id, rate, charts)) in [
         ("loading", Auto, Mode::Fluid),
         ("loading", PowerSaver, Mode::Fluid),
@@ -110,6 +115,9 @@ async fn run(view: &Entity<View>, cx: &mut AsyncWindowContext) -> Result<()> {
     .into_iter()
     .enumerate()
     {
+        if chart_only && !(id == "clock" && rate == Auto && charts == Mode::Balanced) {
+            continue;
+        }
         let entry = ENTRIES.iter().find(|e| e.id == id).unwrap();
         let startup = Sample::read(cx)?;
         trace::mark("open");
@@ -170,10 +178,59 @@ async fn run(view: &Entity<View>, cx: &mut AsyncWindowContext) -> Result<()> {
         }
     }
     save_trace()?;
-    if catalog || quick {
+    if catalog || quick || chart_only {
         return Ok(());
     }
     // The static snapshot suite deliberately suppresses perpetual animations.
     // Capture the live rings after sampling, outside the timed intervals.
     cx.update(super::visual::capture_loading)?
+}
+
+#[cfg(test)]
+#[test]
+fn chart_frames_reuse_navigation_and_parent_changes_refresh_it() {
+    use gpui_kit::{AppContext as _, TestAppContext, base, px, size};
+    let mut app = TestAppContext::single();
+    app.update(elegant_ui::init);
+    app.update(|cx| cx.set_reduce_motion(true));
+    let mut owner = None;
+    let (_, cx) = app.add_window_view(|w, cx| {
+        let gallery = cx.new(|cx| super::gallery(w, cx));
+        owner = Some(gallery.clone());
+        base::Root::new(gallery, w, cx)
+    });
+    let view = owner.unwrap();
+    cx.simulate_resize(size(px(1200.), px(808.)));
+    cx.update(|w, cx| {
+        let clock = ENTRIES.iter().find(|entry| entry.id == "clock").unwrap();
+        view.update(cx, |ui, cx| open(ui, clock, w, cx));
+        w.draw(cx).clear(cx);
+    });
+    let redraw = |cx: &mut gpui_kit::VisualTestContext, change: bool| {
+        trace::start();
+        cx.update(|_, cx| {
+            view.update(cx, |ui, cx| {
+                if change {
+                    ui.model_mut().favorites.insert("clock");
+                }
+                cx.notify();
+            })
+        });
+        cx.update(|w, cx| w.draw(cx).clear(cx));
+        trace::take()
+            .unwrap()
+            .into_iter()
+            .filter(|(_, stage)| *stage == "navigation-build")
+            .count()
+    };
+    // Warm up the measured row positions.
+    redraw(cx, false);
+    redraw(cx, false);
+    assert_eq!(redraw(cx, false), 0);
+    assert!(redraw(cx, true) > 0);
+    redraw(cx, false);
+    assert_eq!(redraw(cx, false), 0);
+    let at = cx.debug_bounds("gallery-nav-all").unwrap().center();
+    cx.simulate_click(at, Default::default());
+    cx.update(|_, cx| assert!(view.read(cx).model().detail.is_none()));
 }

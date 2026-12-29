@@ -122,6 +122,7 @@ jobs:
       - name: Validate manifests, component reference and starter
         if: matrix.profile == 'default'
         run: |
+          python -B -X utf8 tools/test_release.py
           python -X utf8 tools/release.py
           python -X utf8 tools/reference.py --check
           cargo +stable test --manifest-path tools/new-app/Cargo.toml --locked

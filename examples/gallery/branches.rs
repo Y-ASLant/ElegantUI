@@ -1691,12 +1691,20 @@ fn window_sidebar_toggle_preserves_the_page_and_search_shortcuts() {
         click(cx, "button-toggle-sidebar");
         assert!(cx.debug_bounds("window-sidebar").is_none());
         assert!(cx.debug_bounds("window-content").unwrap().size.width > initial.size.width);
+        let search_top = cx.debug_bounds("page-search").unwrap().top();
+        let preview = cx.debug_bounds(AREA).unwrap();
         key(cx, "ctrl-,");
-        draw(cx, 350);
-        assert!(cx.debug_bounds("gallery-settings").is_some());
+        for ms in [0, 60, 290] {
+            draw(cx, ms);
+            assert!(cx.debug_bounds("gallery-settings").is_some());
+            assert_eq!(cx.debug_bounds("page-search").unwrap().top(), search_top);
+        }
         key(cx, "escape");
-        draw(cx, 350);
-        assert!(cx.debug_bounds(AREA).is_some());
+        for ms in [0, 60, 290] {
+            draw(cx, ms);
+            assert_eq!(cx.debug_bounds("page-search").unwrap().top(), search_top);
+            assert_eq!(cx.debug_bounds(AREA), Some(preview));
+        }
         click(cx, "button-toggle-sidebar");
         draw(cx, 350);
         assert_eq!(cx.debug_bounds("window-content"), Some(initial));
@@ -1742,14 +1750,15 @@ fn window_combinations_preserve_gutters_and_toolbar_alignment() {
         let edge = nav.left() - sidebar.left();
         assert_eq!(edge, px(4.));
         assert_eq!(sidebar.right() - nav.right(), edge);
-        assert_eq!(
-            nav.top() - sidebar.top(),
-            edge + if floating {
-                px(0.)
-            } else {
-                chrome.top_margin()
-            }
+        assert_eq!(nav.top() - content.top(), px(12.));
+        let scroll = cx.debug_bounds("gallery-scroll-settings-scroll").unwrap();
+        let above = search.top() - page.top();
+        let below = scroll.top() - search.bottom();
+        assert!(
+            above >= px(12.) && below >= px(12.),
+            "{chrome:?}: {above:?} {below:?}"
         );
+        assert!((above - below).abs() <= px(1.));
         assert_eq!(settings.left(), nav.left());
         assert_eq!(settings.right(), nav.right());
         assert_eq!(toggle.left(), nav.left());
@@ -1930,7 +1939,7 @@ fn window_navigation_leading_space_scrolls_with_the_first_row() {
         let nav = cx.debug_bounds("gallery-navigation").unwrap();
         let start = cx.debug_bounds("gallery-nav-all").unwrap();
         assert_eq!(nav.top(), cx.debug_bounds("window-sidebar").unwrap().top());
-        assert_eq!(start.top() - nav.top(), px(4.));
+        assert_eq!(start.top() - nav.top(), px(12.));
         let position = nav.center();
         cx.simulate_mouse_move(position, None, Default::default());
         for delta in [-16., 16.] {

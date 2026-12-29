@@ -26,7 +26,9 @@
 | `mise materials` | 在支持系统材质的 Windows 设备检查四种背景、快速切换和高对比度回退 |
 | `mise visual` | 检查卡片和多 DPI 截图，保留原基准 |
 | `mise tour` | 逐项巡检 Gallery 动效和组件配置面板 |
-| `mise pack` | 本地打包并验证 crate，包含打包范围内尚未提交的改动，不发布 |
+| `mise pack` | 本地打包，验证 crate 内容、元数据与文档链接，包含打包范围内尚未提交的改动，不发布 |
+
+`mise frames -- --chart-only` 可单独测量连续图表均衡档，运行前保持窗口在前台。跨版本比较方法见[专项复测](PERFORMANCE.md#连续图表均衡档专项复测)。
 
 `mise frames`、`mise visual` 和 `mise tour` 需要可用的桌面会话，使用开启 `ui-tests` 的 Release 画廊。Windows 上重新链接前请关闭正在运行的同名程序。完整的跨平台和功能组合检查见[构建矩阵](#构建矩阵)。
 
@@ -78,6 +80,13 @@ CI 在 Windows 检查本机目标。PR 同时比较目标分支提交，推送�
 - 公开行为遵照 [API 约定](API.md#值回调与身份)。更改事件分发时补充真实输入回放，覆盖高亮、确认、取消、禁用、重绘后的订阅次数。类型检查无法发现这些行为变化。
 - 有意移除接口需要按 [弃用流程](API.md#兼容与迁移) 提交迁移方案，并单独审核下一条版本线的兼容策略。当前检查没有跳过开关。运行这些检查不会发布包或修改 Git 历史。
 - 新增实现 `Disableable` 的公开控件时同步登记参考页和 [状态清单](tests/visual/control-states.txt)。只作为子选项出现的类型在 `check_disabled` 中关联父控件，并增加 `item-disabled`。详见 [状态矩阵](VISUAL.md#控件状态矩阵)。
+
+## 版本与发布
+
+1. 在 [CHANGELOG.md](CHANGELOG.md) 的未发布部分记录新增能力、修复和迁移方式。修改公开 API 前对照 [兼容与迁移](API.md#兼容与迁移)，在兼容版本中保留旧调用。
+2. 准备版本时同步根清单、锁文件、中英文 README 的依赖示例和变更记录。首次发布前，确认仓库地址能由目标读者访问，检查 crates.io 名称和发布权限。
+3. 执行 `mise pack` 检查本地包。正式发布前在干净工作区执行 `cargo package --locked` 和 `python -B tools/check_package.py`。检查通过后用 `mise publish -- --dry-run` 预演。预演不会上传。
+4. 经维护者确认后再执行 `mise publish`。发布成功后记录发布日期、对应提交和版本标签，并移除 README 中的待发布提示。
 
 ## 验证与打包
 

@@ -1,14 +1,33 @@
 """Check that ElegantUI builds from one manifest and registry dependencies."""
 from pathlib import Path
+import re
 import subprocess
 import tomllib
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def check_release_files(root, package):
+    version = package["version"]
+    url = urlsplit(package.get("repository", ""))
+    if url.scheme != "https" or not url.hostname or url.username or url.password:
+        raise ValueError("Set a credential-free HTTPS repository URL")
+    if not package.get("documentation") or not package.get("description"):
+        raise ValueError("Missing documentation URL or package description")
+    changes = (root / "CHANGELOG.md").read_text(encoding="utf-8")
+    if not re.search(rf"^## {re.escape(version)}(?:$|[ （])", changes, re.M):
+        raise ValueError(f"Missing CHANGELOG.md entry for {version}")
+    for name in ("README.md", "README.en.md"):
+        text = (root / name).read_text(encoding="utf-8")
+        if f'cargo add elegant-ui@{version}' not in text or f'elegant-ui = "{version}"' not in text:
+            raise ValueError(f"Update {name} registry examples to {version}")
 
 
 def check():
     manifest = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))
     lock = tomllib.loads((ROOT / "Cargo.lock").read_text(encoding="utf-8"))
+    check_release_files(ROOT, manifest["package"])
     name = manifest["package"]["name"]
     version = manifest["package"]["version"]
     if not any(p["name"] == name and p["version"] == version for p in lock["package"]):

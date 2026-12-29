@@ -91,24 +91,21 @@ pub fn smooth_run(points: &[(f64, f64)]) -> Vec<(f64, f64)> {
     if points.len() < 2 {
         return points.to_vec();
     }
-    let spans = points
-        .windows(2)
-        .map(|pair| pair[1].0 - pair[0].0)
-        .collect::<Vec<_>>();
     let subdivisions = 12;
     let mut geometry = Vec::with_capacity((points.len() - 1) * subdivisions + 1);
     for (index, (left, right)) in curve_tangents(points).enumerate() {
         let (x, y) = points[index];
         let (end_x, end_y) = points[index + 1];
+        let span = end_x - x;
         for step in 0..subdivisions {
             let t = step as f64 / subdivisions as f64;
             let t2 = t * t;
             let t3 = t2 * t;
             let value = (2. * t3 - 3. * t2 + 1.) * y
-                + (t3 - 2. * t2 + t) * spans[index] * left
+                + (t3 - 2. * t2 + t) * span * left
                 + (-2. * t3 + 3. * t2) * end_y
-                + (t3 - t2) * spans[index] * right;
-            geometry.push((x + (end_x - x) * t, value.clamp(y.min(end_y), y.max(end_y))));
+                + (t3 - t2) * span * right;
+            geometry.push((x + span * t, value.clamp(y.min(end_y), y.max(end_y))));
         }
     }
     geometry.push(*points.last().unwrap());
@@ -400,6 +397,8 @@ impl RenderOnce for TimePlot {
                         let y = |v: f64| {
                             b.bottom() - b.size.height * (v / self.ceiling).clamp(0., 1.) as f32
                         };
+                        #[cfg(feature = "ui-tests")]
+                        crate::motion::trace::mark("plot-start");
                         let rule = |origin, sz| fill(Bounds::new(origin, sz), tone.opacity(0.13));
                         if self.grid {
                             let layout = &theme::design()["layout"];
@@ -442,6 +441,8 @@ impl RenderOnce for TimePlot {
                                     .filter(|l| l.same_data(&self, line, pixels))
                                     .map(|l| std::mem::take(&mut l.runs))
                                     .unwrap_or_else(|| self.visible_curves(line, pixels));
+                                #[cfg(feature = "ui-tests")]
+                                crate::motion::trace::mark("plot-project");
                                 let layer = Layer {
                                     bounds: b,
                                     start: self.start,
@@ -458,6 +459,8 @@ impl RenderOnce for TimePlot {
                                     memory.layers[index] = layer;
                                 }
                             }
+                            #[cfg(feature = "ui-tests")]
+                            crate::motion::trace::mark("plot-emit");
                             for (path, fill) in &memory.layers[index].paths {
                                 if let Some(ratio) = fill {
                                     // The gradient is relative to the whole plot, even for
@@ -534,6 +537,8 @@ impl RenderOnce for TimePlot {
                         if !lines.is_empty() {
                             paint_readout(b, mx, lines, p, window, cx);
                         }
+                        #[cfg(feature = "ui-tests")]
+                        crate::motion::trace::mark("plot-end");
                     },
                 )
                 .size_full(),
@@ -831,9 +836,10 @@ impl TimePlot {
                 area.move_to(point(prev.x, b.bottom()));
                 area.line_to(prev);
             }
-            // Only simplify dense, continuous solid curves. Adjacent
-            // removals would leave no retained endpoints to bound error.
-            let simplify = !line.step && !line.dashed && curve.len() as f32 > pixels * 1.5;
+            // Smooth interpolation also creates nearly collinear vertices in
+            // sparse scrolling plots. Apply the same device-pixel error bound
+            // at any density. Keep dashed lengths and step corners exact.
+            let simplify = !line.step && !line.dashed;
             let mut skipped = false;
             for i in 1..curve.len() {
                 let (t, v) = curve[i];
@@ -1182,6 +1188,37 @@ mod decimation_tests {
 mod screen_geometry_tests {
     use super::redundant_vertex;
     use gpui_kit::{point, px};
+
+    #[test]
+    fn moving_sparse_curve_preserves_peaks_and_subpixel_error() {
+        use super::smooth_run;
+        let samples = (0..30)
+            .map(|i| {
+                let x = i as f64;
+                (x, 38. + 24. * (x * 0.51).sin())
+            })
+            .collect::<Vec<_>>();
+        let line = smooth_run(&samples);
+        for dpi in [1., 1.25, 1.5, 2.] {
+            let points = line
+                .iter()
+                .map(|(x, y)| point(px((*x * 400. / 24.) as f32), px((*y * 68. / 80.) as f32)))
+                .collect::<Vec<_>>();
+            let mut reduced = 0;
+            for triple in points.windows(3) {
+                let (a, b, c) = (triple[0], triple[1], triple[2]);
+                if !redundant_vertex(a, b, c, dpi) {
+                    continue;
+                }
+                let pos = f32::from(b.x - a.x) / f32::from(c.x - a.x);
+                let error = f32::from((a.y + (c.y - a.y) * pos - b.y).abs()) * dpi;
+                assert!(error <= 1. / 16.);
+                assert!(b.y >= a.y.min(c.y) && b.y <= a.y.max(c.y));
+                reduced += 1;
+            }
+            assert!(reduced > 0);
+        }
+    }
 
     #[test]
     fn subpixel_reduction_keeps_extrema_vertical_edges_and_high_dpi_detail() {
