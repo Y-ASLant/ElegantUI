@@ -236,7 +236,7 @@ impl<T: 'static> Surface<T> {
 }
 impl<T: 'static> Render for Surface<T> {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        self.nav.palette = Palette::current(cx);
+        self.nav.palette = Palette::for_surface(window, cx, theme::MaterialLayer::Card);
         self.nav.icon_motions.set_still(cx.reduce_motion());
         if let Some((_, at)) = &self.nav.located {
             if cx.reduce_motion() || at.elapsed().as_secs_f32() >= 1.8 {

@@ -279,7 +279,7 @@ impl Sidebar {
 }
 impl RenderOnce for Sidebar {
     fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
-        let p = Palette::current(cx);
+        let p = Palette::for_inset(w, cx);
         let style = MenuStyle {
             selected: self.selected,
             change: self.change,

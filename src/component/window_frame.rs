@@ -272,7 +272,7 @@ impl WindowFrame {
 
 impl RenderOnce for WindowFrame {
     fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
-        let p = Palette::current(cx);
+        let p = Palette::for_surface(w, cx, theme::MaterialLayer::Frame);
         let chrome = self.chrome;
         let contrast = theme::ThemeStyle::current().high_contrast;
         let stroke = if contrast { p.stroke_strong } else { p.stroke };

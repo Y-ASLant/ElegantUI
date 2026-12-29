@@ -8,7 +8,7 @@ Starts at zero out of five. The maximum is at least one. Store the requested rat
 
 移入星星预览分值，单击或使用键盘更改评分。
 
-[Gallery · rating](../../examples/gallery/general.rs#L282) · [API](../../API.md) · [Index](README.md)
+[Gallery · rating](../../examples/gallery/general.rs#L285) · [API](../../API.md) · [Index](README.md)
 
 Traits · `Sizable` · `Disableable` · `OnChange`
 

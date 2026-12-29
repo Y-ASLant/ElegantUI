@@ -229,6 +229,7 @@ pub mod typography {
 }
 
 pub mod opacity {
+    pub(crate) const ACRYLIC_TINT: f32 = 0.85;
     pub const DISABLED: f32 = 0.5;
     pub const LINK_UNDERLINE: f32 = 0.5;
     pub(crate) const HIGH_CONTRAST_OUTLINE: f32 = 0.58;

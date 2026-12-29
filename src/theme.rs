@@ -125,6 +125,43 @@ pub fn token(name: &str, dark: bool) -> Hsla {
 pub fn role(cx: &App, key: &str) -> Hsla {
     token(key, cx.theme().mode == ThemeMode::Dark)
 }
+/// Translucent background roles. Inputs, selected items and popups retain their
+/// own fills and never inherit the tint of a containing card.
+#[derive(Clone, Copy)]
+pub(crate) enum MaterialLayer {
+    Frame,
+    Card,
+    Inset,
+}
+
+impl MaterialLayer {
+    fn fills(self, dark: bool, opacity: u8) -> [Hsla; 2] {
+        // Only cache immutable color definitions. Windows can share a theme
+        // while opting into different backdrops or changing opacity at runtime.
+        type Fills = std::sync::OnceLock<[[Hsla; 2]; 2]>;
+        static FRAME: Fills = Fills::new();
+        static CARD: Fills = Fills::new();
+        static INSET: Fills = Fills::new();
+        let (cache, key) = match self {
+            Self::Frame => (&FRAME, "material-frame"),
+            Self::Card => (&CARD, "material-card"),
+            Self::Inset => (&INSET, "material-inset"),
+        };
+        let colors = cache.get_or_init(|| {
+            let strong = format!("{key}-strong");
+            ["light", "dark"].map(|mode| {
+                let tokens = &design()[mode];
+                [key, &strong]
+                    .map(|name| parse_color(tokens[name].as_str().expect("material color")))
+            })
+        });
+        colors[usize::from(dark)].map(|mut color| {
+            color.a = (color.a * f32::from(opacity) / 100.).min(1.);
+            color
+        })
+    }
+}
+
 /// What a cached palette depends on: the mode, the accent and the base colours.
 type PaletteKey = (ThemeMode, Hsla, Hsla, Hsla, u64);
 impl Palette {
@@ -152,6 +189,25 @@ impl Palette {
         CACHE.set(Some((key, palette)));
         palette
     }
+
+    /// Resolve surface fills per window. The cached palette and controls stay
+    /// unchanged for opaque windows sharing the same application theme.
+    pub(crate) fn for_surface(window: &Window, cx: &App, layer: MaterialLayer) -> Self {
+        let mut palette = Self::current(cx);
+        if has_material(window, cx) {
+            let style = ThemeStyle::current();
+            if !style.requires_solid_background() {
+                [palette.layer, palette.layer_strong] =
+                    layer.fills(palette.dark, style.tokens.surface_opacity);
+            }
+        }
+        palette
+    }
+
+    pub(crate) fn for_inset(window: &Window, cx: &App) -> Self {
+        Self::for_surface(window, cx, MaterialLayer::Inset)
+    }
+
     fn build(cx: &App) -> Self {
         let theme = cx.theme();
         let colors = &theme.colors;
@@ -1037,7 +1093,7 @@ fn backdrop_opacity(material: Material) -> f32 {
         Material::Mica | Material::MicaAlt => 0.,
         // The desktop behind Acrylic can be pure black or pure white.
         // Bound that variation independently of the card opacity setting.
-        Material::Acrylic => 0.90,
+        Material::Acrylic => crate::design::opacity::ACRYLIC_TINT,
     }
 }
 
@@ -1276,6 +1332,55 @@ mod contrast_tests {
             assert_eq!(backdrop_opacity(Material::Mica), 0.);
             assert_eq!(backdrop_opacity(Material::Solid), 1.);
         }
+    }
+
+    #[test]
+    fn material_surfaces_keep_text_contrast_across_opacity_settings() {
+        use super::MaterialLayer::{Card, Frame, Inset};
+        for dark in [false, true] {
+            let tint = token("window-bg", dark).opacity(backdrop_opacity(Material::Acrylic));
+            for opacity in [30, 50, 75, 100, 125, 150, 180] {
+                let [panel, _] = Frame.fills(dark, opacity);
+                let [inset, header] = Inset.fills(dark, opacity);
+                for behind in [black(), white()] {
+                    let base = behind.blend(tint).blend(panel);
+                    for card in Card.fills(dark, opacity) {
+                        let card = base.blend(card);
+                        let row = card.blend(inset);
+                        for surface in [base, card, row, row.blend(header)] {
+                            for role in ["ink", "ink-2"] {
+                                let ratio = contrast_ratio(token(role, dark), surface);
+                                assert!(
+                                    ratio >= 4.5,
+                                    "{role} dark={dark} opacity={opacity} ratio={ratio}"
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn dark_materials_keep_the_frame_below_the_card_without_stacking_white() {
+        use super::MaterialLayer::{Card, Frame, Inset};
+        let [panel, _] = Frame.fills(true, 100);
+        let [card, hover] = Card.fills(true, 100);
+        let [inset, header] = Inset.fills(true, 100);
+        // Compare the two layers together: a dark tint can look subtle even
+        // when it hides most of the desktop color variation.
+        assert!((1. - panel.a) * (1. - card.a) >= 0.92);
+        let base = token("window-bg", true);
+        let frame = base.blend(panel);
+        let resting = frame.blend(card);
+        let row = resting.blend(inset);
+        assert!(luminance(base) < luminance(frame));
+        assert!(luminance(frame) < luminance(resting));
+        assert!(luminance(resting) < luminance(frame.blend(hover)));
+        assert!(luminance(resting) < luminance(row));
+        assert!(luminance(row) < luminance(row.blend(header)));
+        assert!(panel.l < card.l && inset.l < card.l);
     }
 
     #[test]

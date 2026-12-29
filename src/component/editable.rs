@@ -305,7 +305,7 @@ impl RenderOnce for DataGrid {
             cx,
             |_, cx| cx.observe(&state, move |_, _, cx| App::notify(cx, owner)),
         );
-        let p = Palette::current(cx);
+        let p = Palette::for_inset(w, cx);
         let disabled = self.disabled;
         let h = height(self.size);
         let handle = state.clone();

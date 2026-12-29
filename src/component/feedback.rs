@@ -169,10 +169,10 @@ impl StatusPill {
     }
 }
 impl RenderOnce for StatusPill {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
         let Self { text, status, size } = self;
         let scale = f32::from(height(size)) / 32.;
-        let p = Palette::current(cx);
+        let p = Palette::for_inset(w, cx);
         let color = match status {
             Status::Success => p.success,
             Status::Warning => p.warning,

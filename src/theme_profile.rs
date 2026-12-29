@@ -65,8 +65,8 @@ pub struct ColorOverrides {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Material {
-    Solid,
     #[default]
+    Solid,
     Mica,
     /// Windows 11 alternate Mica backdrop for tabbed or layered workspaces.
     MicaAlt,
@@ -96,7 +96,7 @@ impl Default for FluentTokens {
             border: 1,
             line_height: 140,
             weight: 400,
-            material: Material::Mica,
+            material: Material::default(),
         }
     }
 }

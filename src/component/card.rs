@@ -176,8 +176,8 @@ impl SettingCard {
     }
 }
 impl RenderOnce for SettingCard {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
-        let p = Palette::current(cx);
+    fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
+        let p = Palette::for_surface(w, cx, theme::MaterialLayer::Card);
         self.build(p, p.stroke, p.layer, None)
     }
 }

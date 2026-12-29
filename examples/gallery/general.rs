@@ -233,9 +233,12 @@ pub(super) fn hover_card(ui: &View, _: &mut Window, cx: &mut Context<View>) -> A
         .into_any_element()
 }
 
-pub(super) fn status_bar(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
+pub(super) fn status_bar(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElement {
     let online = ui.model().general.online;
     StatusBar::new()
+        .when(ui::theme::has_material(w, cx), |bar| {
+            bar.bg(ui.palette().layer)
+        })
         .w_full()
         .max_w(px(390.))
         .left(

@@ -8,7 +8,7 @@ Choose a position, optional indicator and loading state.
 
 在阅读位置和加载状态之间切换。
 
-[Gallery · marker](../../examples/gallery/general.rs#L301) · [API](../../API.md) · [Index](README.md)
+[Gallery · marker](../../examples/gallery/general.rs#L304) · [API](../../API.md) · [Index](README.md)
 
 ## 构造与属性 · Construction and properties
 

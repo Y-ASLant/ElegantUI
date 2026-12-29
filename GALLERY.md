@@ -18,10 +18,10 @@
 | [复制按钮](examples/gallery/general.rs#L188) | Clipboard | 点击将 elegant-ui 写入剪贴板，复制成功后显示反馈。 |
 | [悬停卡片](examples/gallery/general.rs#L200) | HoverCard | 悬停在成员名上 250 毫秒，移入卡片即可切换关注状态。移出后延迟关闭。 |
 | [状态栏](examples/gallery/general.rs#L236) | StatusBar | 点击右侧的连接状态切换离线和已连接。仅在当前会话生效。 |
-| [动态播报](examples/gallery/general.rs#L262) | LiveRegion | 点击新增提醒。内容变化会通过无障碍树通知屏幕阅读器，不转移焦点。 |
-| [评分](examples/gallery/general.rs#L282) | Rating | 移入星星预览分值，单击或使用键盘更改评分。 |
-| [内容标记](examples/gallery/general.rs#L301) | Marker | 在阅读位置和加载状态之间切换。 |
-| [文字流光](examples/gallery/general.rs#L333) | ShimmerText | 点击开始播放文字流光，完成后停止。开启减少动效可查看静态显示。 |
+| [动态播报](examples/gallery/general.rs#L265) | LiveRegion | 点击新增提醒。内容变化会通过无障碍树通知屏幕阅读器，不转移焦点。 |
+| [评分](examples/gallery/general.rs#L285) | Rating | 移入星星预览分值，单击或使用键盘更改评分。 |
+| [内容标记](examples/gallery/general.rs#L304) | Marker | 在阅读位置和加载状态之间切换。 |
+| [文字流光](examples/gallery/general.rs#L336) | ShimmerText | 点击开始播放文字流光，完成后停止。开启减少动效可查看静态显示。 |
 
 ## 消息与协作（7）
 

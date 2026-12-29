@@ -137,7 +137,7 @@ impl RenderOnce for Segments {
         let id = self.id;
         let state = w.use_keyed_state((id.clone(), "segments"), cx, |_, _| State::default());
         let state = state.read(cx);
-        let p = Palette::current(cx);
+        let p = Palette::for_inset(w, cx);
         let left = state.left.clone();
         let selected = self
             .selected

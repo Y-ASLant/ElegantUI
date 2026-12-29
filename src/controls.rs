@@ -580,7 +580,8 @@ impl Sortable {
 }
 impl Render for Sortable {
     fn render(&mut self, w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = Palette::current(cx);
+        let p = Palette::for_inset(w, cx);
+        let material = crate::theme::has_material(w, cx);
         let now = cx.background_executor().now();
         if !cx.reduce_motion() && self.motion.moving(now) {
             crate::motion::request_frame(w, cx);
@@ -656,7 +657,14 @@ impl Render for Sortable {
                             .items_center()
                             .border_1()
                             .border_color(if lifted.is_some() { p.accent } else { p.stroke })
-                            .bg(p.raised)
+                            // An item that crosses another row needs an opaque face.
+                            .bg(
+                                if material && lifted.is_none() && offset == Point::default() {
+                                    p.layer_strong
+                                } else {
+                                    p.raised
+                                },
+                            )
                             .child(grip)
                             .child(div().flex_1().truncate().child(key.clone()))
                             .children(

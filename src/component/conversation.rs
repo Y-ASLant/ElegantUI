@@ -84,11 +84,11 @@ impl Attachment {
     }
 }
 impl RenderOnce for Attachment {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+    fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
         use attachment::{
             AttachmentContent, AttachmentDescription, AttachmentMedia, AttachmentTitle,
         };
-        let p = Palette::current(cx);
+        let p = Palette::for_inset(w, cx);
         let media = self
             .media
             .unwrap_or_else(|| AttachmentMedia::new().child(crate::icon("DocumentIcon", p.muted)));
@@ -101,6 +101,7 @@ impl RenderOnce for Attachment {
             .id(self.id)
             .with_size(self.size)
             .status(self.status)
+            .when(crate::theme::has_material(w, cx), |file| file.bg(p.layer))
             .media(media)
             .content(self.content.unwrap_or(content));
         if let Some(percent) = self.progress {

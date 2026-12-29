@@ -51,8 +51,8 @@ impl FileDropZone {
     }
 }
 impl RenderOnce for FileDropZone {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
-        let p = Palette::current(cx);
+    fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
+        let p = Palette::for_inset(w, cx);
         let tint = if self.error.is_some() {
             p.danger
         } else {

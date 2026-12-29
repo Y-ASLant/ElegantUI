@@ -41,7 +41,7 @@ let checkbox = observe(Checkbox::new("send"));
 
 ### Fluent 设计与界面语言
 
-在 `WindowOptions` 中指定 `window_background: elegant_ui::theme::preferred_background()`，创建后先调用 `elegant_ui::apply`，再调用 `elegant_ui::theme::mica(true, window, cx)`。使用 `elegant_ui::set_reduce_motion(enabled, cx)` 同步动效偏好和滚动曲线。有关平台回退及示例配置见[视觉与动效](VISUAL.md)。
+窗口默认使用实色。要启用系统材质，先设置 `style.tokens.material`，再用 `window_background: style.preferred_background()` 创建窗口。依次调用 `style.apply(mode, window, cx)` 和 `elegant_ui::theme::mica(true, window, cx)`。使用 `elegant_ui::set_reduce_motion(enabled, cx)` 同步动效偏好和滚动曲线。有关平台回退及示例配置见[视觉与动效](VISUAL.md)。
 
 自定义控件可以使用 [设计常量](src/design.rs) 和 `Palette::current(cx)`。例如 `design::radius::CONTROL` 控制圆角，`design::space::RELATED` 用于相关元素间距，`design::typography::body()` 跟随文字缩放，`design::timing::control(cx)` 在开启减少动效后直接到达目标值。边框内侧的对齐量使用 `design::space::inside`。成功、警告、危险和强调色分别由 `Palette` 的 `success`、`warning`、`danger` 和 `accent` 提供。
 
@@ -148,7 +148,7 @@ Gallery 文件示例可保存为 `forest.theme.json`，在“设置”中导入�
 
 主窗口创建时可调用 `elegant_ui::theme::follow_system(window, cx)`，立即同步外观并订阅后续变化。始终跟随系统的应用可以对返回值调用 `.detach()`。支持手动切换模式的应用应持有返回的订阅，固定浅色或深色之前先释放订阅，再调用 `elegant_ui::apply`。
 
-`ThemeStyle.tokens` 接受 `FluentTokens`。默认间距和阴影为 100%，描边为 1 px，行高为 140%，字重为 400。使用 `Material::Solid`、`Mica`、`Acrylic` 选择系统背景。系统无法提供材质时使用实色。可为浅色和深色分别覆盖 `success`、`warning`、`danger` 和强调色。高对比度和减少动效优先。自定义绘制可用 `design::space::scaled` 和 `design::border_width` 跟随设置。
+`ThemeStyle.tokens` 接受 `FluentTokens`。默认间距和阴影为 100%，描边为 1 px，行高为 140%，字重为 400。`Material` 可选 `Solid`（默认）、`Mica`、`MicaAlt` 或 `Acrylic`。系统无法提供材质时使用实色。可为浅色和深色分别覆盖 `success`、`warning`、`danger` 和强调色。高对比度和减少动效优先。自定义绘制可用 `design::space::scaled` 和 `design::border_width` 跟随设置。
 
 ## 选择组件
 

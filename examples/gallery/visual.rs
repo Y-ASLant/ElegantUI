@@ -813,10 +813,9 @@ impl CardBatch {
     }
 
     pub(super) fn render(self, ui: &View, w: &mut Window, cx: &mut Context<View>) -> Stateful<Div> {
-        div()
+        let cards = div()
             .id("card-audit")
             .size_full()
-            .bg(ui.palette().background)
             .children(self.items().map(|(entry, x, y, width, _)| {
                 div()
                     .absolute()
@@ -825,8 +824,140 @@ impl CardBatch {
                     .w(px(width as f32))
                     .flex()
                     .child(super::card(ui, entry, w, cx))
-            }))
+            }));
+        if cx.has_global::<Mode>() {
+            cards.bg(ui.palette().background)
+        } else {
+            // The material audit needs the same frame and stacked fills as the
+            // real gallery. The screenshot baseline above stays opaque.
+            div().id("material-audit").size_full().child(
+                elegant_ui::component::WindowFrame::new("material-frame").content(cards.relative()),
+            )
+        }
     }
+}
+
+#[cfg(windows)]
+pub(super) async fn measure_material_cards(
+    view: &Entity<View>,
+    cx: &mut gpui_kit::AsyncWindowContext,
+    material: elegant_ui::theme::Material,
+    report: &mut String,
+) -> Result<()> {
+    use elegant_ui::{component::WindowChrome, theme::Material};
+    use std::fmt::Write as _;
+
+    let chrome = WindowChrome::default();
+    let left = f32::from(chrome.content_inset()) as u32;
+    let top =
+        f32::from(chrome.height() + chrome.top_margin() + chrome.content_border_width()) as u32;
+    let dark = cx.update(|_, cx| view.read(cx).palette().dark)?;
+    for list in [false, true] {
+        let layout = if list { "list" } else { "grid" };
+        let mut batch = CardBatch { start: 0, list };
+        while batch.start < ENTRIES.len() {
+            cx.update(|w, cx| {
+                w.set_scale_factor(1.);
+                w.simulate_mouse_move(point(px(810.), px(510.)), cx);
+                if batch.start == 0 {
+                    view.update(cx, |ui, _| super::set_list(ui, list));
+                }
+                cx.set_global(batch);
+                draw_at_scale(w, cx, 1.)
+            })??;
+            let frame = cx.update(|w, cx| {
+                draw_at_scale(w, cx, 1.)?;
+                w.render_to_image()
+            })??;
+            let mut count = 0;
+            for (entry, x, y, width, height) in batch.items() {
+                let (x, y) = (x + left, y + top);
+                ensure!(
+                    x + width <= frame.width() && y + height <= frame.height(),
+                    "{} outside material audit target",
+                    entry.id
+                );
+                let (label, caption_top, caption_end) = caption_edges(width, height, list);
+                let (start, bottom) = if list {
+                    (label, height)
+                } else {
+                    (1, caption_top - 1)
+                };
+                // Exclude the caption, outline and rounded corners. Keep text,
+                // graphics and opaque controls in the reported coverage.
+                let mut pixels = 0u32;
+                let mut alpha_sum = 0u32;
+                let mut min = u8::MAX;
+                let mut max = 0;
+                for row in y + 8..y + bottom - 8 {
+                    for col in x + start + 8..x + width - 8 {
+                        let alpha = frame.get_pixel(col, row)[3];
+                        min = min.min(alpha);
+                        max = max.max(alpha);
+                        alpha_sum += u32::from(alpha);
+                        pixels += 1;
+                    }
+                }
+                let mean = f64::from(alpha_sum) / f64::from(pixels);
+                let scheme = if dark { "dark" } else { "light" };
+                writeln!(
+                    report,
+                    "{scheme},{material:?},{layout},{},{min},{mean:.2},{max}",
+                    entry.id
+                )?;
+                ensure!(
+                    match material {
+                        Material::Solid => min == 255,
+                        Material::Mica | Material::MicaAlt => min < 160,
+                        Material::Acrylic => (215..=243).contains(&min),
+                    },
+                    "{scheme} {material:?} {layout} {}: alpha {min}..{max}",
+                    entry.id
+                );
+                if material != Material::Solid {
+                    // A repeated card fill behind the caption should not silently
+                    // hide the backdrop. Sample the empty leading gutter.
+                    let gutter = frame.get_pixel(x + 6, y + (caption_top + caption_end) / 2)[3];
+                    ensure!(
+                        gutter.abs_diff(min) <= 3,
+                        "{scheme} {material:?} {layout} {}: caption {gutter}, card {min}",
+                        entry.id
+                    );
+                    if matches!(
+                        entry.id,
+                        "reorder"
+                            | "wrap_order"
+                            | "attachment"
+                            | "data_grid"
+                            | "accordion"
+                            | "side_menu"
+                            | "file_drop_zone"
+                    ) {
+                        // Compare with this card's own base, so the test also
+                        // works over the much stronger Acrylic legibility tint.
+                        let retained = (255. - mean) / f64::from(255 - min);
+                        ensure!(
+                            retained >= 0.62,
+                            "{scheme} {material:?} {layout} {}: retained fraction {retained:.3}",
+                            entry.id
+                        );
+                    }
+                }
+                count += 1;
+            }
+            batch.start += count;
+            cx.background_executor()
+                .timer(Duration::from_millis(1))
+                .await;
+        }
+        println!("{material:?} {layout}: {} previews", batch.start);
+    }
+    cx.update(|w, cx| {
+        cx.remove_global::<CardBatch>();
+        view.update(cx, |ui, _| super::set_list(ui, false));
+        w.refresh();
+    })?;
+    Ok(())
 }
 
 // Default geometry at 100% scale. Keep the expected gutter independent of

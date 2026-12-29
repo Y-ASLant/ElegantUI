@@ -433,7 +433,7 @@ impl Alert {
 }
 impl RenderOnce for Alert {
     fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
-        let p = Palette::current(cx);
+        let p = Palette::for_inset(w, cx);
         if !self.visible {
             return div().size(px(0.)).into_any_element();
         }

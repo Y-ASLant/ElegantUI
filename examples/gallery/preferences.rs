@@ -90,7 +90,7 @@ impl Default for Options {
             split_details: false,
             font_size: 13,
             families: Default::default(),
-            mica: true,
+            mica: false,
             accent: false,
             animations: true,
             window_transitions: true,
@@ -489,10 +489,35 @@ mod tests {
     }
 
     #[test]
+    fn new_and_reset_windows_are_solid_and_explicit_choices_round_trip() {
+        use super::theme::Material;
+        assert_eq!(Material::default(), Material::Solid);
+        for options in [Options::default(), serde_json::from_str("{}").unwrap()] {
+            assert_eq!(options.style.tokens.material, Material::Solid);
+            assert!(!options.material());
+        }
+        assert!(matches!(
+            super::Profile::default().background(),
+            super::WindowBackgroundAppearance::Opaque
+        ));
+        for material in [
+            Material::Mica,
+            Material::MicaAlt,
+            Material::Acrylic,
+            Material::Solid,
+        ] {
+            let mut options = Options::default();
+            options.select_material(material);
+            let saved = serde_json::to_vec(&options).unwrap();
+            let loaded: Options = serde_json::from_slice(&saved).unwrap();
+            assert_eq!(loaded.style.tokens.material, material);
+            assert_eq!(loaded.material(), material != Material::Solid);
+        }
+    }
+
+    #[test]
     fn re_enabling_a_solid_material_restores_a_supported_backdrop() {
         let mut options = Options::default();
-        options.style.tokens.material = super::theme::Material::Solid;
-        options.enable_material(false);
         assert!(!options.material());
         options.enable_material(true);
         assert!(options.material());

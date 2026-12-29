@@ -8,7 +8,7 @@ Use for transient loading or emphasis. Avoid continuously animating offscreen co
 
 点击开始播放文字流光，完成后停止。开启减少动效可查看静态显示。
 
-[Gallery · shimmer_text](../../examples/gallery/general.rs#L333) · [API](../../API.md) · [Index](README.md)
+[Gallery · shimmer_text](../../examples/gallery/general.rs#L336) · [API](../../API.md) · [Index](README.md)
 
 ## 构造与属性 · Construction and properties
 

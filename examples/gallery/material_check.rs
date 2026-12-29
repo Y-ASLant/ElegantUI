@@ -54,14 +54,14 @@ async fn settled(cx: &mut AsyncWindowContext, target: Material) -> Result<()> {
             "uncovered frame, alpha {alpha}"
         );
         ensure!(
-            kind != DWMSBT_TRANSIENTWINDOW || alpha >= 228,
+            kind != DWMSBT_TRANSIENTWINDOW || alpha >= 215,
             "untinted acrylic frame, alpha {alpha}"
         );
         let ready = match target {
             Material::Solid => kind == DWMSBT_NONE,
             Material::Mica => kind == DWMSBT_MAINWINDOW && alpha == 0,
             Material::MicaAlt => kind == DWMSBT_TABBEDWINDOW && alpha == 0,
-            Material::Acrylic => kind == DWMSBT_TRANSIENTWINDOW && alpha <= 231,
+            Material::Acrylic => kind == DWMSBT_TRANSIENTWINDOW && alpha <= 218,
         };
         if ready {
             return Ok(());
@@ -88,13 +88,52 @@ fn select(view: &Entity<View>, target: Material, cx: &mut AsyncWindowContext) ->
     })?
 }
 
+// The minimum alone can be a single uncovered pixel at the window edge.
+// Report the dominant surface opacities before DWM adds the wallpaper.
+fn check_layers(cx: &mut AsyncWindowContext, target: Material) -> Result<()> {
+    cx.update(|w, _| -> Result<()> {
+        let image = w.render_to_image()?;
+        let mut histogram = [0usize; 256];
+        for pixel in image.pixels() {
+            histogram[pixel[3] as usize] += 1;
+        }
+        let total = image.width() as usize * image.height() as usize;
+        let layers: Vec<_> = histogram
+            .iter()
+            .enumerate()
+            .filter(|(_, count)| **count > total / 20)
+            .map(|(alpha, count)| (alpha, count * 100 / total))
+            .collect();
+        println!(
+            "{target:?}: DWM={}, (alpha, % of window) {layers:?}",
+            native(w)?.0
+        );
+        // Allow opaque glyphs and controls, but catch stacked fills hiding
+        // the backdrop over most of the settings page.
+        let limit = match target {
+            Material::Solid => return Ok(()),
+            Material::Mica | Material::MicaAlt => 140, // 55% cover
+            Material::Acrylic => 240,                  // includes the 85% legibility tint
+        };
+        let visible: usize = histogram[..=limit].iter().sum();
+        ensure!(
+            visible > total / 2,
+            "{target:?} obscured on the settings page"
+        );
+        Ok(())
+    })?
+}
+
 async fn check(view: &Entity<View>, cx: &mut AsyncWindowContext) -> Result<()> {
     use Material::{Acrylic, Mica, MicaAlt, Solid};
     ensure!(
         super::theme::supports_mica(),
         "Windows system backdrops unavailable"
     );
+    // Exercise the first transition from an opaque swap chain, just like a new profile.
+    settled(cx, Solid).await?;
     cx.update(|w, cx| view.update(cx, |ui, cx| toggle_page(ui, w, cx)))?;
+    let mut report = String::from("theme,material,layout,entry,min_alpha,mean_alpha,max_alpha\n");
     for scheme in [Scheme::Light, Scheme::Dark] {
         for animations in [false, true] {
             cx.update(|w, cx| {
@@ -105,10 +144,17 @@ async fn check(view: &Entity<View>, cx: &mut AsyncWindowContext) -> Result<()> {
                     })
                 })
             })?;
-            settled(cx, Mica).await?;
-            for target in [Solid, Mica, MicaAlt, Acrylic, Solid, Acrylic, MicaAlt, Mica] {
+            for (index, target) in [Solid, Mica, MicaAlt, Acrylic, Solid, Acrylic, MicaAlt, Mica]
+                .into_iter()
+                .enumerate()
+            {
                 select(view, target, cx)?;
                 settled(cx, target).await?;
+                if !animations && index < 4 {
+                    check_layers(cx, target)?;
+                    super::super::visual::measure_material_cards(view, cx, target, &mut report)
+                        .await?;
+                }
             }
             // Reverse while a commit or a fade may still be queued.
             select(view, Solid, cx)?;
@@ -130,6 +176,9 @@ async fn check(view: &Entity<View>, cx: &mut AsyncWindowContext) -> Result<()> {
             );
         }
     }
+    let output = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/visual/materials");
+    std::fs::create_dir_all(&output)?;
+    std::fs::write(output.join("coverage.csv"), report)?;
     Ok(())
 }
 

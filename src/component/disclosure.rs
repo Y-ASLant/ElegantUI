@@ -186,7 +186,7 @@ impl Accordion {
 }
 impl RenderOnce for Accordion {
     fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
-        let p = Palette::current(cx);
+        let p = Palette::for_inset(w, cx);
         let multiple = self.multiple;
         let mut keys = Vec::new();
         let order = self.by_index.map(|f| {

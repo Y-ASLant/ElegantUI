@@ -1577,6 +1577,7 @@ fn card(ui: &View, entry: &'static Entry, w: &mut Window, cx: &mut Context<View>
     } else {
         (label, favorite)
     };
+    let material = theme::has_material(w, cx);
     let description = div()
         .flex()
         .items_center()
@@ -1586,7 +1587,7 @@ fn card(ui: &View, entry: &'static Entry, w: &mut Window, cx: &mut Context<View>
         .when(!list, |d| {
             d.border_t_1()
                 .border_color(p.stroke)
-                .bg(p.layer)
+                .when(!material, |d| d.bg(p.layer))
                 .rounded_b(ui::design::radius::inner_surface())
         })
         .when(list, |d| d.w(px(LIST_LABEL)).min_w_0())
@@ -1619,7 +1620,6 @@ fn card(ui: &View, entry: &'static Entry, w: &mut Window, cx: &mut Context<View>
     );
     // A shadow paints through a translucent card. Raise the surface tint
     // on Mica and reserve the shadow for cards with an opaque base.
-    let material = theme::has_material(w, cx);
     let card = surface(p)
         .bg(if material {
             theme::mix(p.layer, p.layer_strong, highlight)

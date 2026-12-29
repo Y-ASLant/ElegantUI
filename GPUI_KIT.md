@@ -85,7 +85,7 @@
 | [`link`](https://docs.rs/gpui-component/1.2.0/gpui_component/link/) | `Link` | [链接](examples/gallery/general.rs#L52) | 支持键盘、本地回调和显式 URL。 |
 | [`message`](https://docs.rs/gpui-component/1.2.0/gpui_component/message/) | `Message`、`MessageGroup` | [消息](examples/gallery/communication.rs#L129) | 支持头像、作者、气泡和页脚。 |
 | [`questionnaire`](https://docs.rs/gpui-component/1.2.0/gpui_component/questionnaire/) | `Questionnaire` | [问卷](examples/gallery/communication.rs#L211) | 复用问卷状态、校验、前后导航和提交事件。 |
-| [`rating`](https://docs.rs/gpui-component/1.2.0/gpui_component/rating/) | `Rating` | [评分](examples/gallery/general.rs#L282) | 星数、禁用状态和选值回调。 |
+| [`rating`](https://docs.rs/gpui-component/1.2.0/gpui_component/rating/) | `Rating` | [评分](examples/gallery/general.rs#L285) | 星数、禁用状态和选值回调。 |
 
 ## 直接接入的 GPUI Kit 能力（22）
 
@@ -98,8 +98,8 @@
 | [`description_list`](https://docs.rs/gpui-component/1.2.0/gpui_component/description_list/) | `DescriptionList` | [属性列表](examples/gallery/general.rs#L152) | 支持行列布局、标签宽度与跨列。 |
 | [`group_box`](https://docs.rs/gpui-component/1.2.0/gpui_component/group_box/) | `GroupBox` | [分组框](examples/gallery/general.rs#L124) | 支持标题、子元素、页脚和边框变体。 |
 | [`hover_card`](https://docs.rs/gpui-component/1.2.0/gpui_component/hover_card/) | `HoverCard` | [悬停卡片](examples/gallery/general.rs#L200) | 独立触发器，可设置进入与离开延时。 |
-| [`live_region`](https://docs.rs/gpui-component/1.2.0/gpui_component/live_region/) | `LiveRegion` | [动态播报](examples/gallery/general.rs#L262) | 显示变化文字并向辅助技术发布公告。 |
-| [`marker`](https://docs.rs/gpui-component/1.2.0/gpui_component/marker/) | `Marker` | [内容标记](examples/gallery/general.rs#L301) | 内容位置、分隔线和加载状态。 |
+| [`live_region`](https://docs.rs/gpui-component/1.2.0/gpui_component/live_region/) | `LiveRegion` | [动态播报](examples/gallery/general.rs#L265) | 显示变化文字并向辅助技术发布公告。 |
+| [`marker`](https://docs.rs/gpui-component/1.2.0/gpui_component/marker/) | `Marker` | [内容标记](examples/gallery/general.rs#L304) | 内容位置、分隔线和加载状态。 |
 | [`message_scroller`](https://docs.rs/gpui-component/1.2.0/gpui_component/message_scroller/) | `MessageScroller` | [消息滚动](examples/gallery/communication.rs#L172) | 支持分页插入、尾部跟随和跳转。 |
 | [`native_menu`](https://docs.rs/gpui-component/1.2.0/gpui_component/native_menu/) | `NativeMenu` | [原生菜单](examples/gallery/communication.rs#L323) | 接收 GPUI Action，菜单外观由平台提供。 |
 | [`notification`](https://docs.rs/gpui-component/1.2.0/gpui_component/notification/) | `Notification`、`WindowExt` | [通知中心](examples/gallery/integrations.rs#L89) | 应用内消息队列与通知操作。 |
@@ -108,7 +108,7 @@
 | [`separator`](https://docs.rs/gpui-component/1.2.0/gpui_component/separator/) | `Separator` | [分隔线](examples/gallery/general.rs#L75) | 水平、垂直、虚线与带标签的分隔线。 |
 | [`setting`](https://docs.rs/gpui-component/1.2.0/gpui_component/setting/) | `Settings`、`SettingPage` | [设置页](examples/gallery/integrations.rs#L273) | 按页组织字段和分组，支持搜索与重置。 |
 | [`sheet`](https://docs.rs/gpui-component/1.2.0/gpui_component/sheet/) | `Sheet`、`WindowExt` | [多方向抽屉](examples/gallery/integrations.rs#L337) | 可从四个方向打开，大小可调整。 |
-| [`shimmer`](https://docs.rs/gpui-component/1.2.0/gpui_component/shimmer/) | `ShimmerText`、`ShimmerStyle` | [文字流光](examples/gallery/general.rs#L333) | 支持一次播放、反向和高亮颜色。 |
+| [`shimmer`](https://docs.rs/gpui-component/1.2.0/gpui_component/shimmer/) | `ShimmerText`、`ShimmerStyle` | [文字流光](examples/gallery/general.rs#L336) | 支持一次播放、反向和高亮颜色。 |
 | [`speech`](https://docs.rs/gpui-component/1.2.0/gpui_component/speech/) | `SpeechButton`、`SpeechState` | [语音输入](examples/gallery/communication.rs#L286) | 音频源和识别器均可注入，Gallery 使用模拟输入。 |
 | [`status_bar`](https://docs.rs/gpui-component/1.2.0/gpui_component/status_bar/) | `StatusBar` | [状态栏](examples/gallery/general.rs#L236) | 左右区域可放置任意控件。 |
 | [`tab`](https://docs.rs/gpui-component/1.2.0/gpui_component/tab/) | `TabBar`、`Tab` | [标签栏](examples/gallery/integrations.rs#L393) | 支持点击切换和拖动重排。 |

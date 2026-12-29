@@ -67,7 +67,7 @@ impl dock::Panel for DockPane {
 }
 impl Render for DockPane {
     fn render(&mut self, w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let p = Palette::current(cx);
+        let p = Palette::for_inset(w, cx);
         div()
             .id("pane")
             .track_focus(&self.focus)
@@ -126,7 +126,7 @@ impl RenderOnce for Dock {
                 cx,
             );
         }
-        let p = Palette::current(cx);
+        let p = Palette::for_inset(w, cx);
         div()
             .size_full()
             .min_h_0()
@@ -198,7 +198,7 @@ impl RenderOnce for GridLayout {
                 cx,
             );
         }
-        let p = Palette::current(cx);
+        let p = Palette::for_inset(w, cx);
         let state = self.state.read(cx);
         let editable = state.is_draggable() || state.is_resizable();
         let radius = design::radius::group();
