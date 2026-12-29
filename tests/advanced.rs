@@ -132,6 +132,12 @@ impl Render for Demo {
                         ["A", "B", "C"],
                         [SankeyLink::new(0, 1, 2.), SankeyLink::new(0, 2, 1.)],
                     ),
+                    7 => {
+                        Chart::scatter("points", [(1., 3.), (5., 2.), (f64::NAN, 0.)]).legend(true)
+                    }
+                    8 => Chart::radial_bars("rings", data, 50.).legend(true),
+                    9 => Chart::scatter("empty-points", [(f64::NAN, 0.)]),
+                    10 => Chart::radial_bars("empty-rings", data, 0.),
                     _ => Chart::new("empty").data([("a", f64::NAN)]),
                 };
                 graph.label("Test chart").into_any_element()
@@ -410,7 +416,7 @@ fn rich_text_and_all_chart_families_render_in_both_themes() {
     draw(cx);
     for mode in [ThemeMode::Light, ThemeMode::Dark] {
         cx.update(|w, cx| elegant_ui::apply(mode, w, cx));
-        for i in 0..8 {
+        for i in 0..12 {
             cx.update(|_, cx| {
                 view.update(cx, |d, cx| {
                     d.page = Page::Chart(i);
@@ -421,4 +427,36 @@ fn rich_text_and_all_chart_families_render_in_both_themes() {
             cx.simulate_mouse_move(point(px(220.), px(110.)), None, Default::default());
         }
     }
+}
+
+#[test]
+fn editor_search_and_undo_share_the_retained_document() {
+    let mut app = TestAppContext::single();
+    let (view, cx) = setup(&mut app, Page::Editor);
+    let editor = cx.update(|w, cx| {
+        let state = view.read(cx).editor.clone();
+        state.update(cx, |s, cx| {
+            s.set_value("item-12 and item-34", w, cx);
+            s.focus(w, cx);
+        });
+        state
+    });
+    draw(cx);
+    cx.dispatch_action(kit::component::input::SelectAll);
+    cx.simulate_input("x");
+    cx.update(|_, cx| assert_eq!(editor.read(cx).value().as_ref(), "x"));
+    cx.dispatch_action(kit::component::input::Undo);
+    cx.update(|_, cx| {
+        editor.update(cx, |s, cx| {
+            assert_eq!(s.value().as_ref(), "item-12 and item-34");
+            s.set_search_regex(true, cx);
+            s.set_search_query(r"item-[0-9]+", false, cx);
+            assert!(s.search_session().is_regex());
+            let first = s.next_search_match(cx).unwrap();
+            let second = s.next_search_match(cx).unwrap();
+            assert_ne!(first, second);
+            assert_eq!(s.next_search_match(cx), Some(first));
+            s.close_search(cx);
+        })
+    });
 }

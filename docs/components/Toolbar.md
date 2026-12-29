@@ -8,7 +8,7 @@ Group related actions together and provide accessible names for icon-only button
 
 点击工具栏中的按钮切换编辑状态，工具组共享控件尺寸。
 
-[Gallery · toolbar_group](../../examples/gallery/integrations.rs#L549) · [API](../../API.md) · [Index](README.md)
+[Gallery · toolbar_group](../../examples/gallery/integrations.rs#L555) · [API](../../API.md) · [Index](README.md)
 
 Traits · `Sizable`
 

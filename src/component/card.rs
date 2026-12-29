@@ -92,12 +92,12 @@ impl SettingCard {
             .min_w_0()
             .flex_grow(1.)
             // Leave room for one switch or a short action on a narrow card.
-            .flex_basis(px(120.))
+            .flex_basis(design::layout::SETTING_TEXT_WIDTH)
             .flex()
             .items_center()
             .gap(crate::design::space::scaled(design::space::SECTION))
             // A card is at least 68 high: this less its padding and border.
-            .min_h(px(42.))
+            .min_h(design::layout::extent(design::layout::SETTING_TEXT_HEIGHT))
             .child(
                 div()
                     .w(design::enlarged(design::glyph::SETTING))

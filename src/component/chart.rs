@@ -44,6 +44,8 @@ impl Candle {
     }
 }
 enum Data {
+    Scatter(Vec<(f64, f64)>),
+    Radial(Vec<(SharedString, f64)>, f64),
     Values(Vec<(SharedString, f64)>),
     Candles(Vec<Candle>),
     Flow(Vec<SharedString>, Vec<SankeyLink>),
@@ -92,6 +94,35 @@ impl Chart {
     pub fn variant(mut self, kind: ChartKind) -> Self {
         self.kind = kind;
         self
+    }
+    /// Plot finite (x, y) pairs, keeping both coordinates numeric.
+    pub fn scatter(id: impl Into<ElementId>, points: impl IntoIterator<Item = (f64, f64)>) -> Self {
+        Self {
+            data: Data::Scatter(
+                points
+                    .into_iter()
+                    .filter(|(x, y)| x.is_finite() && y.is_finite())
+                    .collect(),
+            ),
+            ..Self::new(id)
+        }
+    }
+    /// Draw one ring per nonnegative value, with a common positive maximum.
+    /// Invalid maxima and empty data show the standard empty state.
+    pub fn radial_bars<K: Into<SharedString>>(
+        id: impl Into<ElementId>,
+        values: impl IntoIterator<Item = (K, f64)>,
+        maximum: f64,
+    ) -> Self {
+        let values = values
+            .into_iter()
+            .filter(|(_, v)| v.is_finite() && *v >= 0.)
+            .map(|(k, v)| (k.into(), v))
+            .collect();
+        Self {
+            data: Data::Radial(values, maximum),
+            ..Self::new(id)
+        }
     }
     pub fn candlesticks(
         id: impl Into<ElementId>,
@@ -151,6 +182,51 @@ impl Chart {
         self
     }
 }
+// Keep labels on the same band scale as the bars. The Kit axis uses a fixed
+// text size, so it cannot follow the user's typography settings.
+fn bar_axis(keys: Vec<SharedString>, ink: Hsla) -> impl IntoElement {
+    use gpui_kit::base::plot::scale::{Scale, ScaleBand};
+    let font = crate::design::typography::detail();
+    let line_height = (font * 1.4).ceil();
+    canvas(
+        |_, _, _| (),
+        move |bounds, _, w, cx| {
+            let scale = ScaleBand::new(keys.iter().cloned(), [0., f32::from(bounds.size.width)])
+                .padding_inner(0.4)
+                .padding_outer(0.2)
+                .max_band_width(30.);
+            let mut next = bounds.left();
+            for key in &keys {
+                let Some(start) = scale.tick(key) else {
+                    continue;
+                };
+                let center = bounds.left() + px(start + scale.band_width() / 2.);
+                if center < next {
+                    continue;
+                }
+                let mut run = theme::text_run(key, FontWeight::NORMAL, cx);
+                run.color = ink;
+                let line = w.text_system().shape_line(key.clone(), font, &[run], None);
+                let x = center - line.width() / 2.;
+                if x < next || x + line.width() > bounds.right() {
+                    continue;
+                }
+                let _ = line.paint(
+                    point(x, bounds.top()),
+                    line_height,
+                    TextAlign::Left,
+                    None,
+                    w,
+                    cx,
+                );
+                next = x + line.width() + crate::design::space::COMPACT;
+            }
+        },
+    )
+    .w_full()
+    .h(line_height)
+    .flex_shrink_0()
+}
 impl RenderOnce for Chart {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let p = Palette::current(cx);
@@ -162,7 +238,22 @@ impl RenderOnce for Chart {
         } else {
             format!("{} ({})", self.label, self.unit).into()
         };
-        let legend = if let Data::Values(values) = &self.data
+        let scatter = matches!(self.data, Data::Scatter(..));
+        let radial = matches!(self.data, Data::Radial(..));
+        let scatter_labels;
+        let legend_data = match &self.data {
+            Data::Radial(data, max) if *max > 0. && max.is_finite() => Some(data),
+            Data::Scatter(points) if self.legend => {
+                scatter_labels = points
+                    .iter()
+                    .map(|(x, y)| (format!("({x},").into(), *y))
+                    .collect();
+                Some(&scatter_labels)
+            }
+            Data::Values(data) => Some(data),
+            _ => None,
+        };
+        let legend = if let Some(values) = legend_data
             && self.legend
             && !values.is_empty()
             && (self.kind != ChartKind::Radar || values.len() >= 3)
@@ -191,7 +282,7 @@ impl RenderOnce for Chart {
                             .items_center()
                             .min_w_0()
                             .gap(crate::design::space::scaled(crate::design::space::COMPACT))
-                            .when(pie, |d| {
+                            .when(pie || radial, |d| {
                                 d.child(
                                     div()
                                         .size(crate::design::space::RELATED)
@@ -201,7 +292,11 @@ impl RenderOnce for Chart {
                                 )
                             })
                             .child(div().min_w_0().truncate().child(key.clone()))
-                            .child(format!("{value}{}", self.unit))
+                            .child(if scatter {
+                                format!("{value}{})", self.unit)
+                            } else {
+                                format!("{value}{}", self.unit)
+                            })
                     }))
             })
         } else {
@@ -229,6 +324,20 @@ impl RenderOnce for Chart {
             };
         }
         let plot = match self.data {
+            Data::Scatter(data) if !data.is_empty() => plot!(
+                kit::ScatterChart::new(data)
+                    .x(|point| point.0)
+                    .y(|point| point.1)
+                    .fill(accent)
+            ),
+            Data::Radial(data, max) if !data.is_empty() && max.is_finite() && max > 0. => plot!(
+                kit::RadialBarChart::new(data.into_iter().enumerate())
+                    .value(|(_, item)| item.1)
+                    .max_value(max)
+                    .color(move |(i, _)| colors[*i % colors.len()])
+                    .tooltip_name(|(_, item)| item.0.clone())
+                    .tooltip_value(move |(_, item), _| format!("{}{}", item.1, self.unit).into())
+            ),
             Data::Candles(data) if !data.is_empty() => plot!(
                 kit::CandlestickChart::new(data)
                     .x(|v| v.label.clone())
@@ -247,14 +356,28 @@ impl RenderOnce for Chart {
                     .node_corner_radius(crate::design::radius::inset())
             ),
             Data::Values(data) if !data.is_empty() => match self.kind {
-                ChartKind::Bar => plot!(
-                    kit::BarChart::new(data)
-                        .band(|v| v.0.clone())
-                        .value(|v| v.1)
-                        .fill(move |_, _, _, _| accent)
-                        .corner_radii(crate::design::radius::inset())
-                        .grid(true)
-                ),
+                ChartKind::Bar => {
+                    let keys = data.iter().map(|(k, _)| k.clone()).collect();
+                    let bars = plot!(
+                        kit::BarChart::new(data)
+                            .band(|v| v.0.clone())
+                            .value(|v| v.1)
+                            .label_axis(false)
+                            .padding_inner(0.4)
+                            .padding_outer(0.2)
+                            .max_band_width(px(30.))
+                            .fill(move |_, _, _, _| accent)
+                            .corner_radii(crate::design::radius::inset())
+                            .grid(true)
+                    );
+                    div()
+                        .size_full()
+                        .flex()
+                        .flex_col()
+                        .child(div().min_h_0().flex_1().child(bars))
+                        .child(bar_axis(keys, p.muted))
+                        .into_any_element()
+                }
                 ChartKind::Line => plot!(
                     kit::LineChart::new(data)
                         .x(|v| v.0.clone())

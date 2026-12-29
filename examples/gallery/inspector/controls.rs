@@ -42,7 +42,18 @@ impl Inspector {
                     choices.iter().map(|v| v.to_string()).collect(),
                     Some(value),
                     false,
-                    move |ui, i, _, cx| update(ui, cx, |p| apply(p, i)),
+                    move |ui, i, w, cx| {
+                        update(ui, cx, |p| apply(p, i));
+                        if key == "status"
+                            && let Some(lab) = ui.model().inspector.as_ref()
+                            && lab.props.kind == Pill
+                            && !lab.props.custom_label
+                        {
+                            lab.label.update(cx, |input, cx| {
+                                input.set_value(lab.props.text.clone(), w, cx)
+                            });
+                        }
+                    },
                     cx,
                 ),
             )
@@ -115,7 +126,7 @@ impl Inspector {
                 "状态",
                 &["中性", "成功", "警告", "错误", "忙碌"],
                 s.color,
-                |p, i| p.color = i,
+                Props::set_status,
                 cx,
             ));
         }

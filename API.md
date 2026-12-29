@@ -1,5 +1,12 @@
 # ElegantUI 组件接口
 
+对照 [GPUI Kit 1.2.0 标准组件清单](docs/kit-catalog.tsv)查找原生入口与 Fluent 入口。[标准组件接入指南](docs/kit-guide.md)包含组合式表格、确认弹窗和焦点管理示例。
+
+- `AccordionItem` 支持独立的 `accessibility_label` 与 `accessibility_id`。默认使用条目文字作为可访问名称。
+- `Select` 和 `Combobox` 默认使用等高行。多行内容可用 `variable_item_height(true)`。
+- `TextView::measure` 复用渲染样式，须在渲染或预绘阶段调用。测量会同步解析文档，避免在输入时反复测量长文档。
+- 使用 `Chart::scatter` 和 `Chart::radial_bars` 创建数值散点图和径向条形图。原有 `ChartKind` 及其匹配方式保持兼容。
+
 新视图从 `use elegant_ui::prelude::*` 开始。希望精确控制导入时，从 `elegant_ui::component` 选择需要的类型即可。建议通过 `kit::` 访问框架的同名菜单类型，避免两组通配导入引起歧义。
 
 ## 公共接口约定

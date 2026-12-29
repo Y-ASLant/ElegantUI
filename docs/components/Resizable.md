@@ -8,7 +8,7 @@ Keep panel state and size constraints in the host. Persist sizes only when neede
 
 拖动中间分隔线调整两侧宽度。点击还原重置左侧宽度。
 
-[Gallery · resizable](../../examples/gallery/controls.rs#L365) · [API](../../API.md) · [Index](README.md)
+[Gallery · resizable](../../examples/gallery/controls.rs#L372) · [API](../../API.md) · [Index](README.md)
 
 Traits · `OnChange`
 

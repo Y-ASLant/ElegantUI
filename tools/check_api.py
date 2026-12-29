@@ -267,6 +267,35 @@ def checker():
         "cargo-semver-checks", path=str(ROOT / "target/api-tools"))
 
 
+def kit_changes(before, after):
+    return {
+        "added": sorted(after.keys() - before.keys()),
+        "removed": sorted(before.keys() - after.keys()),
+        "changed": sorted(k for k in before.keys() & after.keys() if before[k] != after[k]),
+    }
+
+
+def review_kit_upgrade(previous, work, ref):
+    def version(root):
+        packages = tomllib.loads((root / "Cargo.lock").read_text())["package"]
+        return next((p["version"] for p in packages if p["name"] == "gpui-component"), None)
+
+    old, new = version(previous), version(ROOT)
+    if not old or old == new:
+        return
+
+    def surface(root, name):
+        output = work / name
+        rustdoc(root, "default", output, "gpui-component", compare_kit=True)
+        return signatures(json.loads(output.read_bytes()))
+
+    delta = kit_changes(surface(previous, "kit-old.json"), surface(ROOT, "kit-new.json"))
+    path = BUILD / f"kit-{ref}.json"
+    path.write_text(json.dumps(delta, indent=2), encoding="utf-8")
+    for kind, members in delta.items():
+        print(f"GPUI Component {old} -> {new} {kind}: {', '.join(members) or 'none'}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", help="PR base or pre-push SHA to protect a changed pin")
@@ -291,6 +320,8 @@ def main():
                         dest.parent.mkdir(parents=True, exist_ok=True)
                         dest.write_bytes(archive.extractfile(member).read())
             check_manifest(manifest(root), manifest(ROOT))
+            if "default" in (args.profile or PROFILES):
+                review_kit_upgrade(root, work, ref)
         for profile in args.profile or PROFILES:
             print(f"Checking public API ({profile})", flush=True)
             current = work / "current.json"

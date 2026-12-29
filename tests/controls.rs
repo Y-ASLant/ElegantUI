@@ -364,3 +364,28 @@ fn sidebar_dispatches_and_resize_handle_redistributes_space() {
         "{b:?} => {after:?}"
     );
 }
+
+#[test]
+fn closing_a_window_with_a_popup_releases_the_list_and_its_owner() {
+    let mut app = TestAppContext::single();
+    for _ in 0..4 {
+        let (view, cx) = setup(&mut app);
+        let owner = view.downgrade();
+        let (list, sizes) = cx.update(|_, cx| {
+            let state = view.read(cx);
+            (state.list.downgrade(), Rc::downgrade(&state.sizes))
+        });
+        let area = cx.debug_bounds("split-button").unwrap();
+        cx.simulate_click(
+            point(area.right() - px(14.), area.center().y),
+            Default::default(),
+        );
+        draw(cx);
+        drop(view);
+        cx.update(|window, _| window.remove_window());
+        app.run_until_parked();
+        assert!(owner.upgrade().is_none());
+        assert!(list.upgrade().is_none());
+        assert!(sizes.upgrade().is_none());
+    }
+}

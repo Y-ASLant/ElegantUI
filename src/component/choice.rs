@@ -13,6 +13,7 @@ struct Popup {
     opened: Option<(Instant, f32)>,
     leaving: Option<(Instant, f32)>,
     scroll: UniformListScrollHandle,
+    variable: gpui_kit::ListState,
 }
 impl Popup {
     fn fraction(&self, now: Instant) -> f32 {
@@ -61,6 +62,7 @@ struct Search {
     placeholder: Option<SharedString>,
     highlight: bool,
     bounce: bool,
+    variable: bool,
     empty: Option<EmptyBuilder>,
 }
 
@@ -113,6 +115,11 @@ impl Select {
     }
     pub fn highlight_matches(mut self, enabled: bool) -> Self {
         self.search.highlight = enabled;
+        self
+    }
+    /// Wrap long labels and measure options individually. Fixed rows remain the default.
+    pub fn variable_item_height(mut self, variable: bool) -> Self {
+        self.search.variable = variable;
         self
     }
     pub fn scroll_bounce(mut self, enabled: bool) -> Self {
@@ -273,7 +280,12 @@ impl List {
                 popup.active = self.items.get(index).map(|item| item.key.clone());
                 popup.begin(cx.background_executor().now(), cx.reduce_motion());
                 popup.focus.focus(w, cx);
-                popup.scroll.scroll_to_item(index, ScrollStrategy::Nearest);
+                if self.search.variable {
+                    // Seed estimates on the first layout, once we know the row pitch.
+                    popup.variable.reset(0);
+                } else {
+                    popup.scroll.scroll_to_item(index, ScrollStrategy::Nearest);
+                }
                 cx.notify();
             } else {
                 popup.close(cx);
@@ -354,7 +366,11 @@ impl List {
         .unwrap_or(i);
         self.state.update(cx, |s, cx| {
             s.active = Some(self.items[next].key.clone());
-            s.scroll.scroll_to_item(next, ScrollStrategy::Nearest);
+            if self.search.variable {
+                s.variable.scroll_to_reveal_item(next);
+            } else {
+                s.scroll.scroll_to_item(next, ScrollStrategy::Nearest);
+            }
             cx.notify();
         });
         cx.stop_propagation();
@@ -387,31 +403,53 @@ impl List {
         let room_below = vp.height - bounds.bottom() - px(12.);
         let frame = (layout.inset + layout.border) * 2.;
         let header = if self.input.is_some() { row } else { px(0.) };
-        let wanted = layout.height(self.items.len().max(1)) + header;
-        let capped = wanted.min(
-            self.menu_max_h
-                .unwrap_or_else(|| layout.height(9))
-                .max(layout.height(1) + header),
-        );
-        let above = room_below < capped && room_above > room_below;
-        let h = capped
-            .min(if above { room_above } else { room_below })
-            .max(px(12.));
-        let gutter = if wanted > h {
+        let variable = self.search.variable;
+        let limit = self
+            .menu_max_h
+            .unwrap_or_else(|| layout.height(9))
+            .max(layout.height(1) + header);
+        let available = room_above.max(room_below).max(px(12.));
+        let minimum = layout.height(self.items.len().max(1)) + header;
+        let scrollable = minimum > limit.min(available);
+        let gutter = if scrollable || variable {
             px(crate::scrollbar::SIZE)
         } else {
             px(0.)
         };
+        let padding = frame + layout.padding * 2. + gutter;
         let width = self
             .menu_width
-            .unwrap_or_else(|| {
-                bounds
-                    .size
-                    .width
-                    .max(label_width + layout.padding * 2. + frame + gutter)
-            })
-            .max(frame + gutter + layout.padding * 2.)
+            .unwrap_or_else(|| bounds.size.width.max(label_width + padding))
+            .max(padding)
             .min((vp.width - px(16.)).max(px(1.)));
+        // A single filtered option may still wrap. Measure only if the fixed
+        // lower bound fits, stopping as soon as the menu reaches its cap.
+        let mut wanted = minimum;
+        if variable && !scrollable {
+            let font = design::typography::body();
+            let line = font * (f32::from(theme::ThemeStyle::current().tokens.line_height) / 100.);
+            let inner = (width - padding).max(px(1.));
+            for item in self.items.iter() {
+                let run = theme::text_run(&item.label, FontWeight::NORMAL, cx);
+                if let Ok(lines) =
+                    w.text_system()
+                        .shape_text(item.label.clone(), font, &[run], Some(inner), None)
+                {
+                    let content: Pixels = lines.iter().map(|l| l.size(line).height).sum();
+                    let text_height =
+                        content.ceil() + design::space::scaled(design::space::TIGHT) * 2.;
+                    wanted += (text_height - row).max(px(0.));
+                }
+                if wanted >= limit.min(available) {
+                    break;
+                }
+            }
+        }
+        let capped = wanted.min(limit);
+        let above = room_below < capped && room_above > room_below;
+        let h = capped
+            .min(if above { room_above } else { room_below })
+            .max(px(12.));
         let anchor = if layout.rtl {
             bounds.right() - width
         } else {
@@ -426,57 +464,103 @@ impl List {
         };
         let active = self.active(cx);
         let list = self.clone();
-        let rows = uniform_list("options", self.items.len(), move |range, _, _| {
-            range
-                .map(|i| {
-                    let choice = &list.items[i];
-                    let selected = list.selected.as_ref() == Some(&choice.key);
-                    let owner = list.clone();
-                    let cursor = list.state.clone();
-                    let key = choice.key.clone();
-                    div()
-                        .id(key.clone())
-                        .w_full()
-                        .role(Role::ListBoxOption)
-                        .aria_label(choice.label.clone())
-                        .aria_position_in_set(i + 1)
-                        .aria_size_of_set(list.items.len())
-                        .aria_selected(selected)
-                        .h(layout.pitch)
-                        .flex()
-                        .items_center()
-                        .child(
-                            layout
-                                .face(p, selected, i == active)
-                                .debug_selector(move || format!("choice-face-{i}"))
-                                .child(div().min_w_0().truncate().child(
-                                    if list.search.highlight && !list.query.is_empty() {
-                                        label::Label::new(choice.label.clone())
-                                            .highlights(list.query.clone())
-                                            .into_any_element()
-                                    } else {
-                                        choice.label.clone().into_any_element()
-                                    },
-                                )),
-                        )
-                        .when(choice.disabled, |d| d.opacity(design::opacity::DISABLED))
-                        .when(interactive && !choice.disabled, |d| {
-                            d.on_mouse_move(move |_, _, cx| {
-                                if cursor.read(cx).active.as_ref() != Some(&key) {
-                                    cursor.update(cx, |s, cx| {
-                                        s.active = Some(key.clone());
-                                        cx.notify()
-                                    });
-                                }
-                            })
-                            .on_click(move |_, w, cx| owner.choose(i, w, cx))
+        let render_row = move |i: usize| {
+            let choice = &list.items[i];
+            let selected = list.selected.as_ref() == Some(&choice.key);
+            let owner = list.clone();
+            let cursor = list.state.clone();
+            let key = choice.key.clone();
+            div()
+                .id(key.clone())
+                .w_full()
+                .role(Role::ListBoxOption)
+                .aria_label(choice.label.clone())
+                .aria_position_in_set(i + 1)
+                .aria_size_of_set(list.items.len())
+                .aria_selected(selected)
+                .when_else(
+                    variable,
+                    |d| d.py((layout.pitch - row) / 2.),
+                    |d| d.h(layout.pitch),
+                )
+                .flex()
+                .items_center()
+                .child(
+                    layout
+                        .face(p, selected, i == active)
+                        .when(variable, |d| {
+                            d.h_auto()
+                                .min_h(row)
+                                .py(design::space::scaled(design::space::TIGHT))
                         })
-                        .a11y_disabled(choice.disabled)
+                        .debug_selector(move || format!("choice-face-{i}"))
+                        .child(
+                            div()
+                                .min_w_0()
+                                .when_else(
+                                    variable,
+                                    |d| d.w_full().line_height(theme::line_height()),
+                                    |d| d.truncate(),
+                                )
+                                .child(if list.search.highlight && !list.query.is_empty() {
+                                    label::Label::new(choice.label.clone())
+                                        .highlights(list.query.clone())
+                                        .into_any_element()
+                                } else {
+                                    choice.label.clone().into_any_element()
+                                }),
+                        ),
+                )
+                .when(choice.disabled, |d| d.opacity(design::opacity::DISABLED))
+                .when(interactive && !choice.disabled, |d| {
+                    d.on_mouse_move(move |_, _, cx| {
+                        if cursor.read(cx).active.as_ref() != Some(&key) {
+                            cursor.update(cx, |s, cx| {
+                                s.active = Some(key.clone());
+                                cx.notify()
+                            });
+                        }
+                    })
+                    .on_click(move |_, w, cx| owner.choose(i, w, cx))
                 })
-                .collect()
-        })
-        .track_scroll(&state.scroll)
-        .size_full();
+                .a11y_disabled(choice.disabled)
+        };
+        let bounce = self.search.bounce && !cx.reduce_motion();
+        let rows = if variable {
+            if state.variable.item_count() != self.items.len() {
+                state
+                    .variable
+                    .reset_with_uniform_height(self.items.len(), layout.pitch);
+                state.variable.scroll_to(ListOffset {
+                    item_ix: active,
+                    offset_in_item: px(0.),
+                });
+            }
+            let rows = gpui_kit::list(state.variable.clone(), move |ix, _, _| {
+                render_row(ix).into_any_element()
+            })
+            .size_full();
+            if bounce {
+                base::ScrollBounce::new("choice-bounce", &state.variable, rows)
+                    .enabled(true)
+                    .into_any_element()
+            } else {
+                rows.into_any_element()
+            }
+        } else {
+            let rows = uniform_list("options", self.items.len(), move |range, _, _| {
+                range.map(&render_row).collect()
+            })
+            .track_scroll(&state.scroll)
+            .size_full();
+            if bounce {
+                base::ScrollBounce::new("choice-bounce", &state.scroll, rows)
+                    .enabled(true)
+                    .into_any_element()
+            } else {
+                rows.into_any_element()
+            }
+        };
         let rows = if self.items.is_empty() {
             match &self.search.empty {
                 Some(build) => build(w, cx),
@@ -486,12 +570,8 @@ impl List {
                     .child(labels().no_items)
                     .into_any_element(),
             }
-        } else if self.search.bounce && !cx.reduce_motion() {
-            base::ScrollBounce::new("choice-bounce", &state.scroll, rows)
-                .enabled(true)
-                .into_any_element()
         } else {
-            rows.into_any_element()
+            rows
         };
         let rows = if let Some(input) = &self.input {
             let popup = self.state.clone();
@@ -512,7 +592,11 @@ impl List {
                                 .on_change(move |_, _, cx| {
                                     popup.update(cx, |s, cx| {
                                         s.active = None;
-                                        s.scroll.scroll_to_item(0, ScrollStrategy::Top);
+                                        if variable {
+                                            s.variable.scroll_to(ListOffset::default());
+                                        } else {
+                                            s.scroll.scroll_to_item(0, ScrollStrategy::Top);
+                                        }
                                         cx.notify();
                                     })
                                 }),
@@ -549,7 +633,10 @@ impl List {
                     .text_color(p.ink)
                     .on_scroll(|_, _, cx| cx.stop_propagation())
                     .child(rows)
-                    .when(wanted > h, |d| {
+                    .when(variable, |d| {
+                        d.child(scroll::Scrollbar::vertical(&state.variable).viewport_from_layout())
+                    })
+                    .when(!variable && wanted > h, |d| {
                         d.child(crate::scrollbar::scrollbar(
                             "choices-scroll",
                             &state.scroll.0.borrow().base_handle,
@@ -587,6 +674,7 @@ impl RenderOnce for Select {
             opened: None,
             leaving: None,
             scroll: Default::default(),
+            variable: gpui_kit::ListState::new(0, ListAlignment::Top, px(100.)),
         });
         let disabled = self.disabled
             || if self.items.is_empty() {
@@ -793,7 +881,7 @@ impl RenderOnce for Select {
 #[cfg(all(test, feature = "ui-tests"))]
 mod tests {
     use super::{Cell, Popup, design};
-    use gpui_kit::{AppContext, TestAppContext};
+    use gpui_kit::{AppContext, ListAlignment, TestAppContext, px};
 
     #[test]
     fn a_reopened_popup_continues_from_the_closing_frame() {
@@ -807,6 +895,7 @@ mod tests {
                 opened: None,
                 leaving: None,
                 scroll: Default::default(),
+                variable: gpui_kit::ListState::new(0, ListAlignment::Top, px(100.)),
             });
             popup.update(cx, |popup, cx| {
                 let now = cx.background_executor().now();

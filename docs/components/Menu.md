@@ -4,7 +4,7 @@
 
 ## 使用与默认行为 · Usage and defaults
 
-Use stable command keys. Disabled rows cannot commit a selection.
+Use stable command keys. Disabled rows cannot commit a selection. on_change reports activation of a leaf. Use Command when highlighting and confirming must be handled separately.
 
 打开菜单并选择视图。回调使用选项键显示通知。
 

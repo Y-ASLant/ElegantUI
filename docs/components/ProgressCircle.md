@@ -8,7 +8,7 @@ Set a percentage from zero to 100 or use loading(true) for indeterminate work. P
 
 每次推进 20%，到达 100% 后可重置。
 
-[Gallery · progress_circle](../../examples/gallery/families.rs#L256) · [API](../../API.md) · [Index](README.md)
+[Gallery · progress_circle](../../examples/gallery/families.rs#L268) · [API](../../API.md) · [Index](README.md)
 
 Traits · `Sizable`
 

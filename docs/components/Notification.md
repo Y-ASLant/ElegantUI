@@ -29,6 +29,7 @@ pub fn delivery(self, delivery: NotificationDelivery) -> Notification
 pub fn system(self) -> Notification
 pub fn in_app_and_system(self) -> Notification
 pub fn autohide(self, autohide: bool) -> Notification
+pub fn timeout(self, timeout: Option<Duration>) -> Notification
 pub fn closable(self, closable: bool) -> Notification
 pub fn action<F>(self, action: F) -> Notificationwhere F: Fn(&mut Notification, &mut Window, &mut Context<'_, Notification>) -> Button + 'static,
 pub fn dismiss( &mut self, window: &mut Window, cx: &mut Context<'_, Notification>, )

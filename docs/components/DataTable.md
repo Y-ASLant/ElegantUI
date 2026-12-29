@@ -4,11 +4,11 @@
 
 ## 使用与默认行为 · Usage and defaults
 
-Implement the table delegate for column metadata, sorting and cell rendering.
+Implement the table delegate for column metadata, sorting and cell rendering. For a small, manually composed table, use Table. For controlled cell edits, use DataGrid.
 
-打开委托驱动的数据表，点击列头排序，拖动列边缘调整宽度。
+点击列头排序，拖动列边缘调整宽度。选中单元格后用 Shift 和方向键扩选，再复制所选区域。
 
-[Gallery · data_table](../../examples/gallery/integrations.rs#L517) · [API](../../API.md) · [Index](README.md)
+[Gallery · data_table](../../examples/gallery/integrations.rs#L521) · [API](../../API.md) · [Index](README.md)
 
 Traits · `Sizable`
 

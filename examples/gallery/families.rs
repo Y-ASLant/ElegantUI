@@ -97,6 +97,7 @@ impl State {
 pub(super) fn button_group(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     let (size, disabled) = suite_options(ui, ControlSize::Medium);
     let selected = ui.model().families.alignment;
+    let palette = Palette::current(cx);
     ButtonGroup::new("align")
         .outline()
         .with_size(size)
@@ -109,6 +110,13 @@ pub(super) fn button_group(ui: &View, _: &mut Window, cx: &mut Context<View>) ->
                     GroupButton::new(key)
                         .label(label)
                         .selected(index == selected)
+                        .aria_selected(index == selected)
+                        .when(index == selected, |b| {
+                            b.font_weight(elegant_ui::theme::LABEL_WEIGHT)
+                                .when(ThemeStyle::current().high_contrast, |b| {
+                                    b.bg(palette.accent).text_color(palette.on_accent)
+                                })
+                        })
                 }),
         )
         .on_change(cx.listener(|ui, indices: &[usize], _, cx| {
@@ -161,7 +169,7 @@ pub(super) fn toggle_group(ui: &View, _: &mut Window, cx: &mut Context<View>) ->
         .into_any_element()
 }
 
-pub(super) fn input_group(ui: &View, _: &mut Window, _: &mut Context<View>) -> AnyElement {
+pub(super) fn input_group(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     let (size, disabled) = suite_options(ui, ControlSize::Medium);
     let domain = ui.model().families.domain.clone();
     div()
@@ -172,9 +180,13 @@ pub(super) fn input_group(ui: &View, _: &mut Window, _: &mut Context<View>) -> A
                 .with_size(size)
                 .disabled(disabled)
                 .aria_label("域名")
-                .input(InputGroupInput::new(&domain))
+                .input(InputGroupInput::new(&domain).text_left())
                 .addon(
-                    InputGroupAddon::new("scheme").child(InputGroupText::new().child("https://")),
+                    InputGroupAddon::new("scheme")
+                        .when(kit::base::LayoutDirection::global(cx).is_rtl(), |a| {
+                            a.align(InputGroupAddonAlignment::InlineEnd)
+                        })
+                        .child(InputGroupText::new().child("https://")),
                 )
                 .addon(
                     InputGroupAddon::new("actions")
@@ -290,6 +302,9 @@ pub(super) fn interval_input(ui: &View, _: &mut Window, cx: &mut Context<View>) 
     div()
         .w_full()
         .max_w(px(220.))
+        .flex()
+        .flex_col()
+        .gap_1()
         .child(
             TextField::new(model)
                 .label("刷新间隔")
@@ -302,6 +317,15 @@ pub(super) fn interval_input(ui: &View, _: &mut Window, cx: &mut Context<View>) 
                 .disabled(disabled)
                 .on_change(cx.listener(|_, _, _, cx| cx.notify())),
         )
+        .when(invalid, |d| {
+            d.child(
+                div()
+                    .debug_selector(|| "interval-error".into())
+                    .text_size(elegant_ui::design::typography::caption())
+                    .text_color(Palette::current(cx).danger)
+                    .child("请输入 1–60 的整数"),
+            )
+        })
         .into_any_element()
 }
 

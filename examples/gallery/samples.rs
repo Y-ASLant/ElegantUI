@@ -145,7 +145,7 @@ pub(super) const ENTRIES: &[Entry] = &[
         Advanced,
         "通用图表",
         "Chart",
-        "点击箭头切换图表，悬停查看数据。支持柱状、折线、面积、环形、雷达、蜡烛和桑基图。"
+        "点击箭头切换图表，悬停查看数据。支持柱状、折线、面积、环形、雷达、蜡烛、桑基、散点和径向条形图。"
     ),
     example!(
         advanced,
@@ -1553,7 +1553,7 @@ pub(super) const ENTRIES: &[Entry] = &[
         Tables,
         "通用数据表",
         "DataTable",
-        "打开委托驱动的数据表，点击列头排序，拖动列边缘调整宽度。"
+        "点击列头排序，拖动列边缘调整宽度。选中单元格后用 Shift 和方向键扩选，再复制所选区域。"
     ),
     example!(
         integrations,

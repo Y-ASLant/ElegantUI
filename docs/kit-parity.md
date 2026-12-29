@@ -1,6 +1,6 @@
 # GPUI Kit 组件接口对照
 
-从 Windows 默认构建的 gpui-component 1.1.0 与 ElegantUI 0.1.0 Rustdoc 生成。共核对 75 个公开模块的来源路径。
+从 Windows 默认构建的 gpui-component 1.2.0 与 ElegantUI 0.1.0 Rustdoc 生成。共核对 75 个公开模块的来源路径。
 
 表中的原生类型保留 Kit 的属性、委托、键盘和事件实现。子模块、外部类型与扩展 trait 通过对应模块访问。方法表统计组件包内类型的公开固有方法及 trait 声明，单列 on_ 回调。
 
@@ -21,7 +21,7 @@
 | [`button`](#button) | `Button` `ButtonCustomVariant` `ButtonGroup` `ButtonRounded` `ButtonVariant` `ButtonVariants` `DropdownButton` `Toggle` `ToggleGroup` `ToggleVariant` `ToggleVariants` |
 | [`calendar`](#calendar) | `Calendar` `CalendarEvent` `CalendarState` `Date` `Matcher` |
 | [`carousel`](#carousel) | `Carousel` `CarouselContent` `CarouselEvent` `CarouselItem` `CarouselNext` `CarouselPagination` `CarouselPaginationItem` `CarouselPrevious` `CarouselState` |
-| [`chart`](#chart) | `AreaChart` `BarChart` `CandlestickChart` `LineChart` `PieChart` `RadarChart` `RadarLabel` `SankeyChart` `SankeyLabel` |
+| [`chart`](#chart) | `AreaChart` `BarChart` `CandlestickChart` `LineChart` `PieChart` `RadarChart` `RadarLabel` `RadialBarChart` `SankeyChart` `SankeyLabel` `ScatterChart` |
 | [`checkbox`](#checkbox) | `Checkbox` |
 | [`clipboard`](#clipboard) | `Clipboard` |
 | [`collapsible`](#collapsible) | `Collapsible` |
@@ -41,14 +41,14 @@
 | [`highlighter`](#highlighter) | `Diagnostic` `DiagnosticEntry` `DiagnosticRelatedInformation` `DiagnosticSet` `DiagnosticSeverity` `DiagnosticSummary` `DiagnosticTag` `FontStyle` `FontWeightContent` `GrammarConfig` `HighlightTheme` `HighlightThemeStyle` `Language` `LanguageConfig` `LanguageRegistry` `RelatedInformation` `StatusColors` `SyntaxColors` `SyntaxHighlighter` `ThemeStyle` |
 | [`history`](#history) | `History` `UndoHistory` |
 | [`hover_card`](#hover_card) | `HoverCard` `HoverCardState` |
-| [`input`](#input) | `ActivateToken` `AnyInputState` `AutoClosingPair` `Backspace` `BracketPair` `BufferPoint` `CodeActionItem` `CodeActionProvider` `CompletionHighlighter` `CompletionMenuOptions` `CompletionProvider` `Copy` `CorrectSpelling` `CursorBlink` `Cut` `DefinitionProvider` `Delete` `DeleteToBeginningOfLine` `DeleteToEndOfLine` `DeleteToNextWordEnd` `DeleteToPreviousWordStart` `DisplayMap` `DisplayPoint` `DocumentColorProvider` `DocumentRangeSemanticTokensProvider` `Editor` `EditorMode` `EditorState` `Enter` `Escape` `FoldRange` `GoToDefinition` `GutterColumn` `GutterDecoration` `GutterDecorationCollection` `GutterStyle` `HighlightStyleResolver` `HoverPopoverState` `HoverProvider` `Indent` `IndentInline` `IndentationRules` `InlayHintProvider` `InlineToken` `InlineTokenClickEvent` `InlineTokenContext` `InlineTokenError` `InlineTokenHoverEvent` `InlineTokenSpan` `Input` `InputContent` `InputContentType` `InputEdit` `InputEditsEvent` `InputEvent` `InputGroup` `InputGroupAddon` `InputGroupAddonAlignment` `InputGroupButton` `InputGroupControl` `InputGroupInput` `InputGroupText` `InputGroupTextarea` `InputHighlighter` `InputHighlighterFactory` `InputHit` `InputHitArea` `InputMode` `InputModeKind` `InputState` `InputToken` `LanguageProvider` `LearnSpelling` `LineDecoration` `LineDecorationCollection` `LineDecorationProvider` `Lsp` `MaskPattern` `Misspelling` `MoveDown` `MoveEnd` `MoveHome` `MoveLeft` `MovePageDown` `MovePageUp` `MoveRight` `MoveToEnd` `MoveToEndOfLine` `MoveToNextWord` `MoveToPreviousWord` `MoveToStart` `MoveToStartOfLine` `MoveUp` `NumberInput` `NumberInputEvent` `NumberStep` `OtpEvent` `OtpInput` `OtpState` `Outdent` `OutdentInline` `OverviewRulerDecoration` `OverviewRulerDecorationCollection` `OverviewRulerLane` `Paste` `Point` `Position` `RangeDecoration` `RangeDecorationCollection` `RangeDecorationStyle` `Redo` `Replace` `ReplaceAll` `ReplaceNext` `Rope` `RopeExt` `RopeLines` `Search` `SelectAll` `SelectToEnd` `SelectToEndOfLine` `SelectToNextWordEnd` `SelectToPreviousWordStart` `SelectToStart` `SelectToStartOfLine` `Selection` `ShowCharacterPalette` `ShowCompletions` `ShowDocumentHandler` `ShowHover` `Spacer` `SpacerProvider` `SpellChecker` `StepAction` `SyntaxContext` `SyntaxContextProvider` `TabSize` `TextDecoration` `TextDecorationCollection` `Textarea` `TextareaMode` `TextareaState` `ToggleCodeActions` `Tree` `Undo` `WrappingIndent` `default_context_menu` `highlight_characters` `highlight_contains` `highlight_prefix` `language_config` `set_language_config` `set_language_provider` `set_native_touch_selection` `spelling_context_menu` |
+| [`input`](#input) | `ActivateToken` `AnyInputState` `AutoClosingPair` `Backspace` `BracketPair` `BufferPoint` `CodeActionItem` `CodeActionProvider` `CompletionHighlighter` `CompletionMenuOptions` `CompletionProvider` `Copy` `CopyLineDown` `CopyLineUp` `CorrectSpelling` `CursorBlink` `Cut` `DefinitionProvider` `Delete` `DeleteLine` `DeleteToBeginningOfLine` `DeleteToEndOfLine` `DeleteToNextWordEnd` `DeleteToPreviousWordStart` `DisplayMap` `DisplayPoint` `DocumentColorProvider` `DocumentHighlightProvider` `DocumentRangeSemanticTokensProvider` `Editor` `EditorMode` `EditorState` `Enter` `Escape` `FoldRange` `GoToDefinition` `GutterColumn` `GutterDecoration` `GutterDecorationCollection` `GutterStyle` `HighlightStyleResolver` `HoverPopoverState` `HoverProvider` `Indent` `IndentInline` `IndentationRules` `InlayHintProvider` `InlineToken` `InlineTokenClickEvent` `InlineTokenContext` `InlineTokenError` `InlineTokenHoverEvent` `InlineTokenSpan` `Input` `InputContent` `InputContentType` `InputEdit` `InputEditsEvent` `InputEvent` `InputGroup` `InputGroupAddon` `InputGroupAddonAlignment` `InputGroupButton` `InputGroupControl` `InputGroupInput` `InputGroupText` `InputGroupTextarea` `InputHighlighter` `InputHighlighterFactory` `InputHit` `InputHitArea` `InputMode` `InputModeKind` `InputState` `InputToken` `LanguageProvider` `LearnSpelling` `LineDecoration` `LineDecorationCollection` `LineDecorationProvider` `Lsp` `MaskPattern` `Misspelling` `MoveDown` `MoveEnd` `MoveHome` `MoveLeft` `MoveLineDown` `MoveLineUp` `MovePageDown` `MovePageUp` `MoveRight` `MoveToEnd` `MoveToEndOfLine` `MoveToNextWord` `MoveToPreviousWord` `MoveToStart` `MoveToStartOfLine` `MoveUp` `NumberInput` `NumberInputEvent` `NumberStep` `OtpEvent` `OtpInput` `OtpState` `Outdent` `OutdentInline` `OverviewRulerDecoration` `OverviewRulerDecorationCollection` `OverviewRulerLane` `Paste` `Point` `Position` `RangeDecoration` `RangeDecorationCollection` `RangeDecorationStyle` `Redo` `Rename` `RenameProvider` `Replace` `ReplaceAll` `ReplaceNext` `Rope` `RopeExt` `RopeLines` `Search` `SelectAll` `SelectAllOccurrences` `SelectNextOccurrence` `SelectToEnd` `SelectToEndOfLine` `SelectToNextWordEnd` `SelectToPreviousWordStart` `SelectToStart` `SelectToStartOfLine` `Selection` `ShowCharacterPalette` `ShowCompletions` `ShowDocumentHandler` `ShowHover` `ShowSignatureHelp` `SignatureHelpNext` `SignatureHelpPrevious` `SignatureHelpProvider` `Spacer` `SpacerProvider` `SpellChecker` `StepAction` `SyntaxContext` `SyntaxContextProvider` `TabSize` `TextDecoration` `TextDecorationCollection` `Textarea` `TextareaMode` `TextareaState` `ToggleCodeActions` `ToggleComments` `ToggleSearchRegex` `Tree` `Undo` `WrappingIndent` `default_context_menu` `highlight_characters` `highlight_contains` `highlight_prefix` `language_config` `set_language_config` `set_language_provider` `set_native_touch_selection` `spelling_context_menu` |
 | [`kbd`](#kbd) | `Kbd` |
 | [`label`](#label) | `HighlightsMatch` `Label` |
 | [`link`](#link) | `Link` |
 | [`list`](#list) | `List` `ListDelegate` `ListEvent` `ListItem` `ListSeparatorItem` `ListSettings` `ListState` |
 | [`live_region`](#live_region) | `LiveRegion` |
 | [`marker`](#marker) | `Marker` `MarkerAlignment` `MarkerContent` `MarkerIcon` `MarkerLoadingStyle` `MarkerVariant` |
-| [`menu`](#menu) | `AppMenuBar` `ContextMenu` `ContextMenuExt` `ContextMenuState` `DropdownMenu` `PopupMenu` `PopupMenuItem` `ShowContextMenu` |
+| [`menu`](#menu) | `AppMenuBar` `ContextMenu` `ContextMenuExt` `ContextMenuState` `DropdownMenu` `PopupMenu` `PopupMenuItem` `ShowContextMenu` `set_window_menu` |
 | [`message`](#message) | `Message` `MessageAlignment` `MessageAvatar` `MessageContent` `MessageFooter` `MessageGroup` `MessageHeader` |
 | [`message_scroller`](#message_scroller) | `MessageScroller` `MessageScrollerState` |
 | [`native_menu`](#native_menu) | `NativeMenu` |
@@ -93,7 +93,7 @@
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
 | `Accordion` | `bordered` `disabled` `item` `multiple` `new` | `on_toggle_click` | [`Accordion`](components/Accordion.md) 独立封装。通过 `Disableable::disabled` 提供。封装独有方法名 `expanded` `items` `on_change` |
-| `AccordionItem` | `content_style` `disabled` `hover` `icon` `new` `open` `title` `title_style` | — | [`AccordionItem`](components/AccordionItem.md) 独立封装。封装独有方法名 — |
+| `AccordionItem` | `accessibility_id` `accessibility_label` `content_style` `disabled` `hover` `icon` `new` `open` `title` `title_style` | — | [`AccordionItem`](components/AccordionItem.md) 独立封装。封装独有方法名 — |
 
 ## alert
 
@@ -139,7 +139,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Badge` | `color` `count` `dot` `icon` `max` `new` | — | [`Badge`](components/Badge.md) 独立封装。封装独有方法名 `child` `show_zero` `variant` |
+| `Badge` | `color` `count` `dot` `icon` `max` `new` | — | [`Badge`](components/Badge.md) 独立封装。封装独有方法名 `child` `inline` `show_zero` `variant` |
 
 ## breadcrumb
 
@@ -208,12 +208,14 @@
 | --- | --- | --- | --- |
 | `AreaChart` | `accessibility_label` `appear` `appear_key` `fill` `grid` `grid_columns` `grid_dashed` `id` `interactive` `linear` `name` `natural` `new` `point_count` `reference_line` `step_after` `stroke` `tick_margin` `tooltip_content` `tooltip_title` `tooltip_value` `tooltip_value_color` `x` `x_axis` `x_tick_count` `y` `y_axis` `y_axis_label_placement` `y_domain` `y_padding` `y_tick_count` `y_tick_format` | — | 使用模块路径 |
 | `BarChart` | `accessibility_label` `alignment` `appear` `appear_key` `band` `band_count` `band_tick_count` `corner_radii` `fill` `fill_gradient` `grid` `grid_dashed` `id` `interactive` `label` `label_axis` `label_color` `max_band_width` `min_length` `name` `new` `padding_inner` `padding_outer` `tick_margin` `tooltip_content` `tooltip_title` `tooltip_value` `tooltip_value_color` `value` `value_axis` `value_axis_label_placement` `value_tick_count` `value_tick_format` | — | 使用模块路径 |
-| `CandlestickChart` | `accessibility_label` `appear` `appear_key` `bearish` `body_width_ratio` `bullish` `close` `grid` `high` `id` `interactive` `low` `max_band_width` `new` `open` `tick_margin` `tooltip_content` `tooltip_title` `tooltip_value` `tooltip_value_color` `x` `x_axis` | — | 使用模块路径 |
+| `CandlestickChart` | `accessibility_label` `appear` `appear_key` `bearish` `body_width_ratio` `bullish` `close` `grid` `high` `id` `interactive` `line` `low` `max_band_width` `new` `open` `tick_margin` `tooltip_content` `tooltip_title` `tooltip_value` `tooltip_value_color` `x` `x_axis` `y_axis` `y_axis_label_placement` `y_domain` `y_tick_count` `y_tick_format` | — | 使用模块路径 |
 | `LineChart` | `accessibility_label` `appear` `appear_key` `dot` `grid` `grid_columns` `grid_dashed` `id` `interactive` `linear` `name` `natural` `new` `point_count` `reference_line` `step_after` `stroke` `tick_margin` `tooltip_content` `tooltip_title` `tooltip_value` `tooltip_value_color` `x` `x_axis` `x_tick_count` `y` `y_axis` `y_axis_label_placement` `y_domain` `y_padding` `y_tick_count` `y_tick_format` | — | 使用模块路径 |
 | `PieChart` | `accessibility_label` `appear` `appear_key` `color` `id` `inner_radius` `inner_radius_fn` `inner_radius_ratio` `interactive` `label` `label_color` `label_gap` `label_line_color` `name` `new` `outer_radius` `outer_radius_fn` `pad_angle` `tooltip_name` `tooltip_value` `value` | — | 使用模块路径 |
 | `RadarChart` | `accessibility_label` `appear` `appear_key` `dot` `fill` `grid` `grid_levels` `id` `interactive` `label` `label_color` `label_gap` `max_value` `name` `new` `outer_radius` `stroke` `tooltip_content` `tooltip_title` `tooltip_value` `tooltip_value_color` `value` | — | 使用模块路径 |
+| `RadialBarChart` | `accessibility_label` `appear` `appear_key` `color` `end_angle` `id` `inner_radius` `interactive` `max_value` `new` `outer_radius` `start_angle` `tooltip_name` `tooltip_value` `track` `value` | — | 使用模块路径 |
 | `SankeyChart` | `accessibility_label` `appear` `appear_key` `id` `interactive` `iterations` `label_gap` `labels` `link_opacity` `min_link_width` `new` `node_align` `node_color` `node_corner_radius` `node_label` `node_padding` `node_width` `tooltip_name` `tooltip_value` `value_label` `value_scale` | — | 使用模块路径 |
 | `SankeyLabel` | `color` `font_size` `new` | — | 使用模块路径 |
+| `ScatterChart` | `accessibility_label` `appear` `appear_key` `fill` `id` `interactive` `name` `new` `tooltip_title` `tooltip_value` `x` `x_domain` `x_tick_format` `y` `y_axis` `y_domain` `y_tick_format` | — | 使用模块路径 |
 
 ## checkbox
 
@@ -255,7 +257,7 @@
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
 | `Caret` | `new` `text_color` | — | 使用模块路径 |
-| `Combobox` | `appearance` `check_icon` `cleanable` `disabled` `empty` `footer` `highlight_matches` `icon` `menu_max_h` `menu_width` `new` `placeholder` `render_trigger` `search_placeholder` | — | [`Combobox`](components/Combobox.md) 独立封装。通过 `Disableable::disabled` 提供。封装独有方法名 `clearable` `empty_text` `on_change` `on_open_change` `state` |
+| `Combobox` | `appearance` `check_icon` `cleanable` `disabled` `empty` `footer` `highlight_matches` `icon` `menu_max_h` `menu_width` `new` `placeholder` `render_trigger` `search_placeholder` `variable_item_height` | — | [`Combobox`](components/Combobox.md) 独立封装。通过 `Disableable::disabled` 提供。封装独有方法名 `clearable` `empty_text` `on_change` `on_open_change` `state` |
 | `ComboboxState` | `add_selected_index` `clear_selection` `focus` `multiple` `new` `query` `remove_selected_index` `searchable` `selected_value` `selected_values` `selection` `set_items` `set_query` `set_selected_indices` `set_selected_values` | — | 使用模块路径 |
 | `ComboboxTriggerContext` | `is_disabled` `is_open` `placeholder` `selection` `size` | — | 使用模块路径 |
 
@@ -277,7 +279,7 @@
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
 | `DatePicker` | `accessibility_id` `accessibility_label` `appearance` `cleanable` `new` `number_of_months` `placeholder` `presets` | — | [`DatePicker`](components/DatePicker.md) 独立封装。封装独有方法名 `clearable` `on_change` |
-| `DatePickerState` | `date` `date_format` `date_time` `default_time` `disabled_matcher` `first_day_of_week` `hour_cycle` `new` `number_of_months` `range` `set_date` `set_date_time` `set_time_zone` `set_year_range` `time_precision` `time_zone` | — | `DatePickerState` 原类型 |
+| `DatePickerState` | `date` `date_format` `date_formatter` `date_time` `default_time` `disabled_matcher` `first_day_of_week` `hour_cycle` `new` `number_of_months` `range` `set_date` `set_date_time` `set_time_zone` `set_year_range` `time_precision` `time_zone` | — | `DatePickerState` 原类型 |
 | `DateRangePreset` | `date_time` `range` `single` | — | `DateRangePreset` 原类型 |
 | `DateTime` | `date` `end` `format` `is_complete` `is_some` `start` | — | 使用模块路径 |
 
@@ -316,7 +318,7 @@
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
 | `Diff` | `annotation_content` `annotations` `change_background` `change_indicator` `decorations` `gutter_markers` `header` `header_prefix` `header_suffix` `header_title_suffix` `header_visible` `horizontal_scrollbar_mode` `hover_highlight` `hunk_separator` `line_number` `new` `notice` `render_annotation` `render_gutter_marker` `render_header` `render_header_prefix` `render_header_suffix` `render_header_title_suffix` `soft_wrap` `span_highlights` `split_ratio` `sticky_header` `syntax_highlight` `text_cursor` | `on_add_annotation` `on_line_click` `on_line_hover` `on_text_click` `on_text_hover` | [`Diff`](components/Diff.md) 独立封装。封装独有方法名 `on_change` |
-| `DiffAnnotation` | `file` `id` `line` `path` `position` | — | 使用模块路径 |
+| `DiffAnnotation` | `file` `full_width` `id` `is_full_width` `line` `path` `position` | — | 使用模块路径 |
 | `DiffConflict` | `base_label` `base_lines` `current_label` `current_lines` `incoming_label` `incoming_lines` `lines` | — | 使用模块路径 |
 | `DiffDecoration` | `background` `new` `range` `with_background` | — | 使用模块路径 |
 | `DiffFile` | `additions` `conflicts` `deletions` `excerpts` `extended_headers` `has_changes` `is_binary` `is_truncated` `language` `modified_path` `original_path` `parse` `parse_conflicts` `parse_with` `path` `source_lines` `status` `unchanged` `with_language` | — | `DiffFile` 原类型 |
@@ -466,7 +468,7 @@
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
 | `List` | `new` `scroll_bounce` `scrollbar_visible` `search_placeholder` | — | [`List`](components/List.md) 独立封装。封装独有方法名 `on_change` `on_confirm` `state` |
-| `ListDelegate` | `cancel` `confirm` `has_more` `is_item_disabled` `item_accessibility_label` `item_key` `items_count` `load_more` `load_more_threshold` `loading` `perform_search` `render_empty` `render_initial` `render_item` `render_loading` `render_section_footer` `render_section_header` `sections_count` `set_right_clicked_index` `set_selected_index` | — | `ListDelegate` 原类型 |
+| `ListDelegate` | `cancel` `confirm` `has_more` `is_item_disabled` `item_accessibility_label` `item_key` `items_count` `load_more` `load_more_threshold` `loading` `perform_search` `render_empty` `render_initial` `render_item` `render_loading` `render_section_footer` `render_section_header` `sections_count` `set_right_clicked_index` `set_selected_index` `variable_item_height` | — | `ListDelegate` 原类型 |
 | `ListItem` | `accessibility_label` `check_icon` `confirmed` `disabled` `new` `selected` `separator` `suffix` | `on_click` `on_mouse_down` `on_mouse_enter` | [`ListItem`](components/ListItem.md) 独立封装。封装独有方法名 `detail` `icon` `key` `label` |
 | `ListSeparatorItem` | `new` | — | 使用模块路径 |
 | `ListState` | `delegate` `delegate_mut` `focus` `multiple` `new` `right_clicked_index` `scroll_handle` `scroll_to_item` `scroll_to_selected_item` `searchable` `selectable` `selected_index` `selected_indices` `selection_events` `set_item_to_measure_index` `set_query` `set_right_clicked_index` `set_searchable` `set_selectable` `set_selected_index` `set_selected_indices` | — | 使用模块路径 |
@@ -538,7 +540,7 @@
 
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
-| `Notification` | `action` `autohide` `closable` `content` `delivery` `dismiss` `error` `icon` `id` `id1` `in_app_and_system` `info` `message` `new` `placement` `success` `system` `title` `warning` `with_type` | `on_click` `on_close` | `Notification` 原类型 |
+| `Notification` | `action` `autohide` `closable` `content` `delivery` `dismiss` `error` `icon` `id` `id1` `in_app_and_system` `info` `message` `new` `placement` `success` `system` `timeout` `title` `warning` `with_type` | `on_click` `on_close` | `Notification` 原类型 |
 | `NotificationDelivery` | `includes_in_app` `includes_system` | — | `NotificationDelivery` 原类型 |
 | `NotificationList` | `clear` `new` `notifications` `push` | — | `NotificationList` 原类型 |
 
@@ -648,7 +650,7 @@
 | --- | --- | --- | --- |
 | `Caret` | `new` `text_color` | — | 使用模块路径 |
 | `SearchableVec` | `new` `push` | — | `SearchableVec` 原类型 |
-| `Select` | `accessibility_id` `accessibility_label` `appearance` `cleanable` `disabled` `empty` `highlight_matches` `icon` `id` `menu_max_h` `menu_width` `new` `placeholder` `scroll_bounce` `search_placeholder` `title_prefix` | — | [`Select`](components/Select.md) 独立封装。通过 `Disableable::disabled` 提供。封装独有方法名 `compact` `item` `item_disabled` `items` `label` `on_change` `on_clear` `on_open_change` `selected` |
+| `Select` | `accessibility_id` `accessibility_label` `appearance` `cleanable` `disabled` `empty` `highlight_matches` `icon` `id` `menu_max_h` `menu_width` `new` `placeholder` `scroll_bounce` `search_placeholder` `title_prefix` `variable_item_height` | — | [`Select`](components/Select.md) 独立封装。通过 `Disableable::disabled` 提供。封装独有方法名 `compact` `item` `item_disabled` `items` `label` `on_change` `on_clear` `on_open_change` `selected` |
 | `SelectDelegate` | `is_item_checked` `is_item_enabled` `item` `items_count` `perform_search` `position` `render_item` `render_section_header` `section` `sections_count` | `on_confirm` `on_will_change` | 使用模块路径 |
 | `SelectGroup` | `item` `items` `new` | — | 使用模块路径 |
 | `SelectItem` | `disabled` `display_title` `matches` `render` `render_highlighted` `title` `value` | — | 使用模块路径 |
@@ -802,12 +804,12 @@
 | `TableBody` | `child` `children` `new` | — | `TableBody` 原类型 |
 | `TableCaption` | `new` | — | `TableCaption` 原类型 |
 | `TableCell` | `col_span` `new` `text_center` `text_right` | — | `TableCell` 原类型 |
-| `TableDelegate` | `cell_label` `cell_text` `column` `columns_count` `context_menu` `fit_column` `group_headers` `has_more` `load_more` `load_more_threshold` `loading` `move_column` `perform_multi_sort` `perform_sort` `render_empty` `render_group_th` `render_header` `render_last_empty_col` `render_loading` `render_td` `render_th` `render_tr` `row_key` `row_label` `rows_count` `th_bg` `visible_columns_changed` `visible_rows_changed` | — | `TableDelegate` 原类型 |
+| `TableDelegate` | `cell_label` `cell_text` `column` `columns_count` `context_menu` `fill_column` `fit_column` `group_headers` `has_more` `load_more` `load_more_threshold` `loading` `move_column` `perform_multi_sort` `perform_sort` `render_empty` `render_group_th` `render_header` `render_last_empty_col` `render_loading` `render_td` `render_th` `render_tr` `row_key` `row_label` `rows_count` `th_bg` `visible_columns_changed` `visible_rows_changed` | — | `TableDelegate` 原类型 |
 | `TableFooter` | `child` `children` `new` | — | `TableFooter` 原类型 |
 | `TableHead` | `col_span` `new` `text_center` `text_right` | — | `TableHead` 原类型 |
 | `TableHeader` | `child` `children` `new` | — | `TableHeader` 原类型 |
 | `TableRow` | `child` `children` `hover` `id` `new` | — | `TableRow` 原类型 |
-| `TableState` | `cell_selectable` `clear_selection` `col_movable` `col_resizable` `col_selectable` `col_width` `delegate` `delegate_mut` `dump` `dump_range` `fit_col` `frozen_row_count` `frozen_rows` `headers` `is_row_selected` `loop_selection` `multi_sort` `multiple` `new` `refresh` `refresh_header_layout` `right_clicked_cell` `right_clicked_row` `row_header` `row_selectable` `scroll_to_col` `scroll_to_row` `select_on_modifier_click` `selected_cell` `selected_col` `selected_row` `selected_row_count` `selected_rows` `selection` `selection_events` `set_frozen_rows` `set_right_clicked_row` `set_selected_cell` `set_selected_col` `set_selected_row` `set_selected_rows` `set_selection` `sortable` `visible_range` | — | `TableState` 原类型 |
+| `TableState` | `cell_selectable` `clear_selection` `col_movable` `col_resizable` `col_selectable` `col_width` `delegate` `delegate_mut` `dump` `dump_range` `fit_col` `frozen_row_count` `frozen_rows` `headers` `is_row_selected` `loop_selection` `multi_sort` `multiple` `new` `refresh` `refresh_header_layout` `right_clicked_cell` `right_clicked_row` `row_header` `row_selectable` `scroll_to_col` `scroll_to_row` `select_on_modifier_click` `selected_cell` `selected_cells` `selected_col` `selected_row` `selected_row_count` `selected_rows` `selection` `selection_events` `set_frozen_rows` `set_right_clicked_row` `set_selected_cell` `set_selected_col` `set_selected_row` `set_selected_rows` `set_selection` `sortable` `visible_range` | — | `TableState` 原类型 |
 | `TableVisibleRange` | `cols` `rows` | — | 使用模块路径 |
 
 ## tag
@@ -826,7 +828,7 @@
 | --- | --- | --- | --- |
 | `FrontmatterPlugin` | `new` | — | 使用模块路径 |
 | `Text` | `style` | — | 使用模块路径 |
-| `TextView` | `blockquote_style` `code_block_actions` `html` `image_source` `inline_code_style` `link` `link_tooltip` `list_style` `markdown` `markdown_block_parser` `markdown_block_renderer` `markdown_extensions` `markdown_mdx` `max_lines` `motion` `new` `plugin` `scrollable` `selectable` `selection_format` `stream_fade` `style` `table_actions` | `on_link_click` `on_link_hover` `on_reveal` `on_task_toggle` | [`TextView`](components/TextView.md) 独立封装。封装独有方法名 — |
+| `TextView` | `blockquote_style` `code_block_actions` `html` `image_source` `inline_code_style` `link` `link_tooltip` `list_style` `markdown` `markdown_block_parser` `markdown_block_renderer` `markdown_extensions` `markdown_mdx` `max_lines` `measure` `motion` `new` `plugin` `scrollable` `selectable` `selection_format` `stream_fade` `style` `table_actions` | `on_link_click` `on_link_hover` `on_reveal` `on_task_toggle` | [`TextView`](components/TextView.md) 独立封装。封装独有方法名 — |
 | `TextViewPlugin` | `setup` | — | 使用模块路径 |
 | `TextViewStyle` | `code_block` `heading_font_size` `inline_code` `paragraph_gap` `table` `table_cell` `table_head` | — | 使用模块路径 |
 

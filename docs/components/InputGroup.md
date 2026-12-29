@@ -8,7 +8,7 @@ Use one InputGroupInput or InputGroupTextarea with a host-owned editing entity. 
 
 编辑域名，协议前缀保持固定。点击清空可重新输入。
 
-[Gallery · input_group](../../examples/gallery/families.rs#L164) · [API](../../API.md) · [Index](README.md)
+[Gallery · input_group](../../examples/gallery/families.rs#L172) · [API](../../API.md) · [Index](README.md)
 
 Traits · `Sizable`
 

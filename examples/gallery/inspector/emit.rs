@@ -51,7 +51,10 @@ impl Props {
             Pill => format!("StatusPill::new({label})"),
             Tag => format!("Tag::new(\"tag\").label({label})"),
             Alert => format!("Alert::new(\"alert\", {label})"),
-            Badge => format!("Badge::new().count({}).child({label})", self.value * 20),
+            Badge => format!(
+                "Badge::new().inline(true).count({}).child({label})",
+                self.value * 20
+            ),
             Avatar => format!("Avatar::new(\"avatar\").name({label})"),
             Link => format!("Link::new(\"link\").label({label})"),
             Label => format!("Label::new({label})"),

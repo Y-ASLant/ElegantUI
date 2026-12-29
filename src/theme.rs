@@ -386,7 +386,15 @@ pub fn apply(mode: ThemeMode, window: &mut Window, cx: &mut App) {
     tokens.colors.destructive = color("danger");
     tokens.colors.destructive_foreground = legible_ink(color("danger"), color("on-danger"));
     tokens.colors.border = color("stroke");
-    tokens.colors.input = color("control");
+    // Kit uses input for cell and outline borders. In high contrast
+    // the control fill intentionally matches the window background.
+    tokens.colors.input = if ThemeStyle::current().high_contrast {
+        // Outline buttons blend this stroke into their selected fill. Leave
+        // contrast for both the border against the page and text on the fill.
+        color("ink").opacity(crate::design::opacity::HIGH_CONTRAST_OUTLINE)
+    } else {
+        color("stroke-strong")
+    };
     tokens.colors.ring = accent;
     tokens.typography.md.size = font(base_font_size());
     tokens.typography.sans = sans;
@@ -410,11 +418,9 @@ pub fn apply(mode: ThemeMode, window: &mut Window, cx: &mut App) {
     theme.colors.table_active = theme.colors.primary.opacity(SELECTED_TINT);
     theme.colors.table_active_border = theme.colors.primary.opacity(0.);
     theme.list.active_highlight = true;
-    // The library's danger role colours the caption close button: Windows red, white glyph.
-    theme.colors.danger = color("caption-danger");
+    // Destructive text is also used on neutral surfaces (e.g. a failed file).
     theme.colors.danger_hover = theme.colors.danger;
     theme.colors.danger_active = theme.colors.danger.opacity(0.9);
-    theme.colors.danger_foreground = gpui_kit::gpui::white();
     theme.colors.tab_foreground = secondary_ink;
     theme.colors.tab_active_foreground = color("ink");
     theme.colors.tab_active = color("control-checked");

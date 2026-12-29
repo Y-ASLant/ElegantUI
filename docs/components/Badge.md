@@ -4,7 +4,7 @@
 
 ## 使用与默认行为 · Usage and defaults
 
-Choose a numeric count or a dot. Configure the count cap and whether zero should appear.
+Choose a numeric count or a dot. Configure the count cap and whether zero should appear. Use inline(true) next to text. The default overlays the trailing corner of an icon.
 
 点击铃铛清空未读数量，点击加号增加数量，超过 99 显示 99+。
 
@@ -16,6 +16,7 @@ Traits · `Sizable`
 
 ```text
 pub fn new() -> Self
+pub fn inline(self, inline: bool) -> Self
 pub fn count(self, value: usize) -> Self
 pub fn dot(self) -> Self
 pub fn color(self, color: impl Into<Hsla>) -> Self

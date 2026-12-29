@@ -4,7 +4,7 @@
 
 ## 使用与默认行为 · Usage and defaults
 
-The host commits stable keys. Set search_placeholder to filter by key or label. Empty lists are disabled unless an empty builder is supplied. The clear button needs on_clear.
+The host commits stable keys. Set search_placeholder to filter by key or label. Empty lists are disabled unless an empty builder is supplied. The clear button needs on_clear. Use variable_item_height(true) for multiline options. The default virtual list uses one uniform row height.
 
 打开列表，用方向键移动、Enter 确认或 Esc 取消。
 
@@ -21,6 +21,7 @@ pub fn appearance(self, visible: bool) -> Self
 pub fn cleanable(self, enabled: bool) -> Self
 pub fn search_placeholder(self, text: impl Into<SharedString>) -> Self
 pub fn highlight_matches(self, enabled: bool) -> Self
+pub fn variable_item_height(self, variable: bool) -> Self
 pub fn scroll_bounce(self, enabled: bool) -> Self
 pub fn empty<E: IntoElement + 'static>( self, build: impl Fn(&mut Window, &App) -> E + 'static, ) -> Self
 pub fn new(id: impl Into<ElementId>) -> Self

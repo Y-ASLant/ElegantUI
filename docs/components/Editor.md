@@ -4,7 +4,7 @@
 
 ## 使用与默认行为 · Usage and defaults
 
-Keep an EditorState alive. Syntax highlighting is a default feature that can be disabled.
+Keep an EditorState alive. Syntax highlighting is a default feature that can be disabled. Language services such as rename and signature help require providers registered by the host.
 
 编辑示例代码，试用缩进、撤销和查找。可切换只读模式或还原示例。
 

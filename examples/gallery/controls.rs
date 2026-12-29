@@ -7,7 +7,7 @@ use std::rc::Rc;
 pub(super) struct State {
     pub(super) expanded: Vec<SharedString>,
     person: usize,
-    page: usize,
+    pub(super) page: usize,
     format: SharedString,
     time: Entity<TimeFieldState>,
     twelve: bool,
@@ -155,7 +155,14 @@ pub(super) fn pagination(ui: &View, _: &mut Window, cx: &mut Context<View>) -> A
         .gap_2()
         .child(
             Pagination::new("pages", page, 18)
-                .small()
+                // The 1.2 paginator reserves an extra page at either end.
+                .with_size(
+                    if ui.model().detail.is_none() && theme::font(13.) > px(14.) {
+                        ControlSize::XSmall
+                    } else {
+                        ControlSize::Small
+                    },
+                )
                 .on_change(cx.listener(|ui, n: &usize, _, cx| {
                     ui.model_mut().controls.page = *n;
                     cx.notify();

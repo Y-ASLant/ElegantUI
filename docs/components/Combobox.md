@@ -4,7 +4,7 @@
 
 ## 使用与默认行为 · Usage and defaults
 
-Search is enabled by the state helper. A custom render_trigger owns its contents, including the clear button. Listen for committed keys separately from free text.
+Search is enabled by the state helper. A custom render_trigger owns its contents, including the clear button. Listen for committed keys separately from free text. Enable variable_item_height(true) for individually sized rows.
 
 按名称或英文标识搜索城市。用方向键选择，回车确认，Esc 关闭。
 
@@ -15,6 +15,7 @@ Traits · `Sizable` · `Disableable` · `OnChange`
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn variable_item_height(self, variable: bool) -> Self
 pub fn appearance(self, visible: bool) -> Self
 pub fn cleanable(self, enabled: bool) -> Self
 pub fn empty<E: IntoElement + 'static>( self, draw: impl Fn(&mut Window, &App) -> E + 'static, ) -> Self

@@ -244,6 +244,11 @@ pub struct Combobox {
     change: Option<Callback<[SharedString]>>,
 }
 impl Combobox {
+    /// Let the Kit delegate measure each option at its natural height.
+    pub fn variable_item_height(mut self, variable: bool) -> Self {
+        self.inner = self.inner.variable_item_height(variable);
+        self
+    }
     pub fn appearance(mut self, visible: bool) -> Self {
         self.appearance = visible;
         self

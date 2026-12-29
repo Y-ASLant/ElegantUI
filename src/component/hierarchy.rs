@@ -397,7 +397,7 @@ impl RenderOnce for TransferList {
                 .flex_1()
                 .flex()
                 .flex_col()
-                .h(px(118.))
+                .h(design::layout::extent(design::layout::TRANSFER_PANE_HEIGHT))
                 .overflow_y_scroll()
                 .rounded(design::radius::surface())
                 .border(design::border_width())

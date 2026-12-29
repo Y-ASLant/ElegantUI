@@ -53,6 +53,7 @@ run = [
   "python -B -X utf8 tools/test_api.py",
   "python -X utf8 tools/check_api.py",
   "python -B -X utf8 tools/kit_parity.py --check",
+  "python -B -X utf8 tools/kit_catalog.py",
 ]
 
 [tasks.perf]

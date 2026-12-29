@@ -8,7 +8,7 @@ Keep tree state outside render. Selection and expansion have distinct callbacks.
 
 点击文件夹或使用左右键展开和收起，用上下键选择节点。
 
-[Gallery · tree_view](../../examples/gallery/controls.rs#L413) · [API](../../API.md) · [Index](README.md)
+[Gallery · tree_view](../../examples/gallery/controls.rs#L420) · [API](../../API.md) · [Index](README.md)
 
 Traits · `Sizable` · `OnChange`
 

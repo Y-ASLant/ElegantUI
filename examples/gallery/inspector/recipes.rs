@@ -32,7 +32,7 @@ pub(super) fn recipe(
                 .color(p.success).checked(self.sync).on_change(cx.listener(|s,v:&bool,_,cx|{s.sync=*v;cx.notify();}))"#.into()),
         "button_group"=>("selected:usize","selected:0",
             r#"ButtonGroup::new("align").outline()
-                .children(["左对齐","居中","右对齐"].into_iter().enumerate().map(|(i,text)| GroupButton::new(i).label(text).selected(i==self.selected)))
+                .children(["左对齐","居中","右对齐"].into_iter().enumerate().map(|(i,text)| GroupButton::new(i).label(text).selected(i==self.selected).aria_selected(i==self.selected).when(i==self.selected, |b| b.font_weight(elegant_ui::theme::LABEL_WEIGHT).when(ThemeStyle::current().high_contrast, |b| b.bg(p.accent).text_color(p.on_accent)))))
                 .on_change(cx.listener(|view,indices:&[usize],_,cx|{if let Some(&index)=indices.first(){view.selected=index;cx.notify();}}))"#.into()),
         "toggle_button"=>("pinned:bool","pinned:false",
             r#"Toggle::new("pin").label("置顶").outline().checked(self.pinned)
@@ -42,8 +42,8 @@ pub(super) fn recipe(
                 .children(["粗体","斜体","下划线"].into_iter().enumerate().map(|(i,text)| Toggle::new(i).label(text).checked(self.styles[i])))
                 .on_change(cx.listener(|view,values:&[bool],_,cx|{view.styles.copy_from_slice(values);cx.notify();}))"#.into()),
         "input_group"=>("input:Entity<InputState>",r#"input:_cx.new(|cx| InputState::new(w,cx).default_value("example.org"))"#,
-            r#"InputGroup::new("website").aria_label("域名").input(InputGroupInput::new(&self.input))
-                .addon(InputGroupAddon::new("scheme").child(InputGroupText::new().child("https://")))
+            r#"InputGroup::new("website").aria_label("域名").input(InputGroupInput::new(&self.input).text_left())
+                .addon(InputGroupAddon::new("scheme").when(kit::base::LayoutDirection::global(cx).is_rtl(), |a| a.align(InputGroupAddonAlignment::InlineEnd)).child(InputGroupText::new().child("https://")))
                 .addon(InputGroupAddon::new("actions").align(InputGroupAddonAlignment::InlineEnd)
                     .child(InputGroupButton::new("clear").label("清空").on_click(cx.listener(|view,_,w,cx|{
                         view.input.update(cx,|s,cx|{s.set_value("",w,cx);s.focus(w,cx);});
@@ -75,7 +75,11 @@ pub(super) fn recipe(
     };
     let widget = format!("{widget}.with_size(ControlSize::{size:?}).disabled({disabled})");
     let widget = match id {
-        "interval_input" => format!("div().w_full().max_w(px(220.)).child({widget})"),
+        "interval_input" => format!(
+            r#"div().w_full().max_w(px(220.)).flex().flex_col().gap_1().child({widget})
+            .when(!self.interval.read(cx).value().is_empty() && !matches!(self.interval.read(cx).value().parse::<u16>(), Ok(1..=60)), |d|
+                d.child(div().text_color(Palette::current(cx).danger).child("请输入 1–60 的整数")))"#
+        ),
         "vertical_slider" => format!(
             r#"div().flex().items_center().gap_3().h(px(108.)).child({widget}).child(format!("剩余 {{:.0}}%",100.-self.usage.read(cx).value().end()))"#
         ),

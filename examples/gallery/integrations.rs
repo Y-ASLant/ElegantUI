@@ -443,6 +443,10 @@ const FILES: [(&str, usize); 5] = [
     ("日程", 8),
 ];
 impl TableDelegate for Documents {
+    fn row_key(&self, index: usize, _: &App) -> Option<kit::component::SelectionKey> {
+        self.rows.get(index).map(|row| row.0.into())
+    }
+
     fn columns_count(&self, _: &App) -> usize {
         2
     }
@@ -528,6 +532,8 @@ pub(super) fn data_table(_: &View, _: &mut Window, cx: &mut Context<View>) -> An
                     w,
                     cx,
                 )
+                .cell_selectable(true)
+                .multiple(true)
             });
             ui.show_panel(
                 Panel::<super::Gallery>::new("文件列表", move |_, _, _| {
@@ -618,4 +624,59 @@ pub(super) fn rich_tooltip(ui: &View, _: &mut Window, cx: &mut Context<View>) ->
         cx.notify();
     }))
     .into_any_element()
+}
+
+#[cfg(all(test, feature = "ui-tests"))]
+#[test]
+fn document_table_copies_the_selected_rectangle() {
+    struct Preview(Entity<TableState<Documents>>);
+    impl Render for Preview {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            DataTable::new(&self.0)
+        }
+    }
+    let mut app = kit::TestAppContext::single();
+    app.update(ui::init);
+    let (view, cx) = app.add_window_view(|w, cx| {
+        Preview(cx.new(|cx| {
+            TableState::new(
+                Documents {
+                    rows: FILES.to_vec(),
+                    sort: None,
+                },
+                w,
+                cx,
+            )
+            .cell_selectable(true)
+            .multiple(true)
+        }))
+    });
+    cx.simulate_resize(size(px(680.), px(260.)));
+    let table = cx.update(|w, cx| {
+        w.draw(cx).clear(cx);
+        let table = view.read(cx).0.clone();
+        table.update(cx, |state, cx| {
+            state.set_selected_cell(0, 0, cx);
+            state.focus_handle(cx).focus(w, cx);
+        });
+        w.draw(cx).clear(cx);
+        table
+    });
+    cx.simulate_keystrokes("shift-right shift-down");
+    cx.update(|_, cx| assert_eq!(table.read(cx).selected_cells(), Some((0..2, 0..2))));
+    cx.dispatch_action(kit::component::input::Copy);
+    assert_eq!(
+        cx.read_from_clipboard()
+            .and_then(|item| item.text())
+            .as_deref(),
+        Some("项目简报\t24\n会议纪要\t12")
+    );
+    cx.update(|w, cx| {
+        table.update(cx, |s, cx| {
+            s.scroll_to_row(4, cx);
+            s.delegate_mut()
+                .perform_sort(1, table::ColumnSort::Ascending, w, cx);
+            assert_eq!(s.delegate().rows.first(), Some(&("日程", 8)));
+        })
+    });
 }

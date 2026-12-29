@@ -46,6 +46,7 @@ mod ui {
         hovers: Vec<bool>,
         disabled: bool,
         extensions: bool,
+        multiline: bool,
     }
 
     impl Render for Demo {
@@ -60,7 +61,15 @@ mod ui {
                     Select::new("export")
                         .selected(self.selected.clone())
                         .item_disabled("locked", "Locked", true)
-                        .item("png", "PNG")
+                        .variable_item_height(self.multiline)
+                        .item(
+                            "png",
+                            if self.multiline {
+                                "PNG\nLossless\nAlpha channel"
+                            } else {
+                                "PNG"
+                            },
+                        )
                         .item_disabled("pdf", "PDF", true)
                         .item("svg", "SVG")
                         .item("webp", "WebP")
@@ -104,6 +113,7 @@ mod ui {
                 )
                 .child(
                     Combobox::new(&self.combo)
+                        .variable_item_height(self.multiline)
                         .clearable(true)
                         .disabled(self.disabled)
                         .highlight_matches(false)
@@ -170,6 +180,7 @@ mod ui {
                 hovers: vec![],
                 disabled: false,
                 extensions: false,
+                multiline: false,
             });
             handle = Some(view.clone());
             kit::base::Root::new(view, w, cx)
@@ -188,6 +199,52 @@ mod ui {
     fn click(cx: &mut VisualTestContext, id: &'static str) {
         let pos = cx.debug_bounds(id).expect(id).center();
         cx.simulate_click(pos, Default::default());
+        draw(cx);
+    }
+
+    #[test]
+    fn variable_options_wrap_and_keep_keyboard_and_pointer_selection_in_sync() {
+        let mut app = TestAppContext::single();
+        let (model, cx) = setup(&mut app);
+        model.update(cx, |s, cx| {
+            s.multiline = true;
+            cx.notify();
+        });
+        draw(cx);
+        click(cx, "select-trigger");
+        let long = cx.debug_bounds("choice-face-1").expect("wrapped PNG");
+        let short = cx.debug_bounds("choice-face-2").expect("disabled PDF");
+        assert!(long.size.height > short.size.height, "{long:?} / {short:?}");
+        assert!(long.bottom() < short.top());
+        click(cx, "choice-face-2");
+        assert!(cx.debug_bounds("choice-body").is_some());
+        cx.simulate_keystrokes("end");
+        draw(cx);
+        click(cx, "choice-face-4");
+        cx.update(|_, cx| assert_eq!(model.read(cx).selected.as_ref(), "webp"));
+        click(cx, "select-trigger");
+        cx.simulate_keystrokes("home enter");
+        cx.update(|_, cx| assert_eq!(model.read(cx).selected.as_ref(), "png"));
+    }
+
+    #[test]
+    fn styled_text_measurement_wraps_with_the_available_width() {
+        let mut app = TestAppContext::single();
+        app.update(elegant_ui::init);
+        struct Measured;
+        impl Render for Measured {
+            fn render(&mut self, w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+                let view = TextView::markdown(
+                    "measure-sample",
+                    "Measure this long line with **bold text** and several words in the same paragraph.",
+                );
+                let wide = view.measure(px(420.), w, cx).unwrap();
+                let narrow = view.measure(px(112.), w, cx).unwrap();
+                assert!(narrow.height > wide.height, "{wide:?} / {narrow:?}");
+                div().w(px(112.)).child(view)
+            }
+        }
+        let (_, cx) = app.add_window_view(|_, _| Measured);
         draw(cx);
     }
 
@@ -374,7 +431,12 @@ mod ui {
                 )
                 .child(
                     Accordion::new("details")
-                        .item(AccordionItem::new("one", "One", "First").open(true))
+                        .item(
+                            AccordionItem::new("one", "One", "First")
+                                .accessibility_id("sections.first")
+                                .accessibility_label("First section")
+                                .open(true),
+                        )
                         .item(AccordionItem::new("two", "Two", "Second").disabled(true))
                         .item(AccordionItem::new("three", "Three", "Third").title("Details"))
                         .multiple(true)
@@ -410,9 +472,21 @@ mod ui {
         cx.simulate_resize(size(px(640.), px(520.)));
         draw(cx);
         assert!(cx.debug_bounds("extension").is_some());
+        let assert_named_header = |cx: &mut VisualTestContext| {
+            cx.update(|w, _| {
+                let nodes = kit::base::test_support::snapshots(w);
+                let first = nodes
+                    .iter()
+                    .find(|node| node.author_id() == Some("sections.first"))
+                    .expect("accordion trigger retains its automation identifier");
+                assert_eq!(first.label(), Some("First section"));
+            });
+        };
+        assert_named_header(cx);
         click(cx, "crumb-home");
         click(cx, "accordion-two");
         click(cx, "accordion-three");
+        assert_named_header(cx);
         click(cx, "row");
         cx.update(|_, cx| {
             let s = handle.as_ref().unwrap().read(cx);

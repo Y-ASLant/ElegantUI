@@ -109,7 +109,7 @@ pub(in super::super) fn apply(
         _ => 0,
     };
     if case == "error" {
-        s.color = 3;
+        s.set_status(3);
     }
     if case == "min" {
         s.value = 0;

@@ -8,7 +8,7 @@ Search is off by default in the helper. Disabled rows are skipped by keyboard na
 
 搜索项目名称或类型，点击或按回车确认选中项。禁用项不可选择。
 
-[Gallery · list_view](../../examples/gallery/controls.rs#L423) · [API](../../API.md) · [Index](README.md)
+[Gallery · list_view](../../examples/gallery/controls.rs#L430) · [API](../../API.md) · [Index](README.md)
 
 Traits · `Sizable` · `OnChange`
 

@@ -4,7 +4,7 @@
 
 ## 使用与默认行为 · Usage and defaults
 
-Choose static Markdown or HTML, or retain a state entity. Use plugins for custom Markdown blocks and builders for table and code actions.
+Choose static Markdown or HTML, or retain a state entity. Use plugins for custom Markdown blocks and builders for table and code actions. Call measure(width, window, cx) during render or prepaint. It parses synchronously and uses the same typography as rendering.
 
 切换 Markdown 与 HTML 内容。在预览中选中并复制文字。
 
@@ -36,6 +36,7 @@ pub fn html(id: impl Into<ElementId>, source: impl Into<SharedString>) -> Self
 pub fn selectable(self, value: bool) -> Self
 pub fn scrollable(self, value: bool) -> Self
 pub fn stream_fade(self, value: bool) -> Self
+pub fn measure( &self, width: Pixels, window: &mut Window, cx: &mut App, ) -> Result<Size<Pixels>, SharedString>
 ```
 
 ## 事件 · Events

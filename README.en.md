@@ -2,7 +2,7 @@
 
 [中文](README.md) · [Component reference](docs/components/README.md) · [Interactive examples](GALLERY.md) · [Fluent design guidelines (中文)](DESIGN.md) · [State matrix](VISUAL.md#控件状态矩阵)
 
-ElegantUI is a Fluent-style component library for Rust desktop apps. It uses GPUI Kit 1.1.0 and resolves all dependencies from crates.io.
+ElegantUI is a Fluent-style component library for Rust desktop apps. It uses GPUI Kit 1.2.0 and resolves all dependencies from crates.io.
 
 ## Start a project
 

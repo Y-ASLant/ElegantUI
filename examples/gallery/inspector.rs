@@ -125,6 +125,7 @@ struct Props {
     text: String,
     tone: usize,
     color: usize,
+    custom_label: bool,
     checked: bool,
     disabled: bool,
     readonly: bool,
@@ -147,6 +148,12 @@ struct Props {
 }
 
 impl Props {
+    fn set_status(&mut self, index: usize) {
+        self.color = index;
+        if self.kind == Pill && !self.custom_label {
+            self.text = ["待处理", "正常", "警告", "错误", "忙碌"][index].into();
+        }
+    }
     fn initial(entry: &Entry) -> Self {
         let id = entry.id;
         Self {
@@ -173,6 +180,7 @@ impl Props {
             },
             tone: 1,
             color: 1,
+            custom_label: false,
             checked: true,
             disabled: id == "disabled",
             readonly: false,
@@ -245,7 +253,11 @@ pub(super) fn toggle(ui: &mut View, entry: &'static Entry, w: &mut Window, cx: &
             {
                 lab.record("on_change · 文字");
                 lab.code.take();
-                lab.props.text = field.read(cx).value().to_string();
+                let text = field.read(cx).value();
+                if text.as_ref() != lab.props.text {
+                    lab.props.custom_label = true;
+                    lab.props.text = text.to_string();
+                }
                 cx.notify();
             }
         });

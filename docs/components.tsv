@@ -18,11 +18,11 @@ Textarea|textarea|Keep TextareaState across frames. Configure rows on the state,
 MaskedInput|masked_input|Pass the input pattern to state once. Kit handles separators, selection and undo.
 NumberInput|number_input|Pass inclusive bounds, step and precision to state. An empty edit is reported as None.
 AutoComplete|auto_complete|The host supplies suggestions. Changes start queries and confirmation accepts a match.
-Select|select|The host commits stable keys. Set search_placeholder to filter by key or label. Empty lists are disabled unless an empty builder is supplied. The clear button needs on_clear.
+Select|select|The host commits stable keys. Set search_placeholder to filter by key or label. Empty lists are disabled unless an empty builder is supplied. The clear button needs on_clear. Use variable_item_height(true) for multiline options. The default virtual list uses one uniform row height.
 TreeSelect|tree_select|Branches start expanded. Multi-select reports leaf keys and skips disabled descendants.
 Cascader|cascader|An empty path starts at the first level. Selecting an ancestor truncates the path. Lazy nodes request children from the host.
 TransferList|transfer_list|The selected collection contains the destination keys. Checkmarks are temporary until a transfer is requested.
-Combobox|combobox|Search is enabled by the state helper. A custom render_trigger owns its contents, including the clear button. Listen for committed keys separately from free text.
+Combobox|combobox|Search is enabled by the state helper. A custom render_trigger owns its contents, including the clear button. Listen for committed keys separately from free text. Enable variable_item_height(true) for individually sized rows.
 DatePicker|date|Keep DatePickerState outside render. Use range state to collect two dates.
 DateTimePicker|date_time_picker|Set minute or second precision when creating the underlying calendar state.
 TimeField|time_field|Kit owns the active time segment. Changes are user edits. Programmatic updates are silent.
@@ -37,7 +37,7 @@ Label|label|Plain text by default. Connect the target focus handle for keyboard 
 PropertyGrid|property_grid|Use group_with_id for dynamic groups. Group keys survive translation and reordering. Match edits by property key.
 FileDropZone|file_drop_zone|The callback receives local paths only. Browsing, reads, retries and uploads belong to the host.
 Avatar|avatar|The name supplies fallback initials. Provide an optional image, status and activation handler.
-Badge|badge|Choose a numeric count or a dot. Configure the count cap and whether zero should appear.
+Badge|badge|Choose a numeric count or a dot. Configure the count cap and whether zero should appear. Use inline(true) next to text. The default overlays the trailing corner of an icon.
 Alert|alert|Inline message with optional title and close action. The parent controls visibility.
 StatusPill|pill|Neutral by default. Use button to make the entire rounded face interactive.
 Tag|tag|Stable ID and optional removal action. Handle removal in the parent collection.
@@ -54,12 +54,12 @@ HoverCard|hover_card|Configure independent opening and closing delays. Keep impo
 Popover|popover|Content is built lazily. An explicit open flag makes the popover controlled. A custom trigger should implement Selectable and Disableable.
 Dialog|window_dialog|Basic panels use the Fluent host. Modal options such as on_ok and on_cancel select the Kit dialog stack. Return false to keep the dialog open. Provide footer buttons explicitly.
 Sheet|side_sheet|Attach a sheet to the current window. Choose placement and size in the host.
-Menu|menu|Use stable command keys. Disabled rows cannot commit a selection.
+Menu|menu|Use stable command keys. Disabled rows cannot commit a selection. on_change reports activation of a leaf. Use Command when highlighting and confirming must be handled separately.
 DropdownButton|dropdown_button|Supply keyed items and on_change for a Fluent menu. For a Kit popup, provide dropdown_menu and optionally a primary button with its own action.
 Tour|tour|Keep step anchors in the view model. None closes the tour. Arrow keys navigate and Escape closes.
 Timeline|event_timeline|Items start collapsed unless expanded keys are supplied. Use timestamps and semantic status variants.
 Accordion|accordion|Store expanded keys in the host. Explicit group keys override individual open flags. on_toggle_click receives indices in display order.
-AccordionItem|accordion|Set open for the initial row description, or supply expanded keys on the group. Use title, title_style and content_style to customize each row.
+AccordionItem|accordion|Set open for the initial row description, or supply expanded keys on the group. Use title, title_style and content_style to customize each row. Use accessibility_label for custom headers and accessibility_id for a stable automation identifier.
 Collapsible|collapsible|Initially closed. A single boolean controls expansion.
 Pagination|pagination|Apply requested page changes in the host. Compact mode shows only previous and next controls.
 Sidebar|side_menu|Use stable selection and expansion keys when changing the item hierarchy.
@@ -80,13 +80,13 @@ SearchableList|searchable_list|Provide a Kit delegate that can filter and group 
 Grid|large_grid|The first column remains pinned. Use background scheduling for large data and retain row keys.
 DataGrid|data_grid|Use numeric_columns([1]) to align quantities. Enter or F2 starts editing. Tab commits and advances, Shift+Tab goes back. A failed paste leaves all original values in place.
 MetricTable|table|Keep the scroll handle and rows outside render. Use height_for_rows to fit complete rows. The header reserves a summary line only if a column has a summary.
-DataTable|data_table|Implement the table delegate for column metadata, sorting and cell rendering.
-Editor|editor|Keep an EditorState alive. Syntax highlighting is a default feature that can be disabled.
+DataTable|data_table|Implement the table delegate for column metadata, sorting and cell rendering. For a small, manually composed table, use Table. For controlled cell edits, use DataGrid.
+Editor|editor|Keep an EditorState alive. Syntax highlighting is a default feature that can be disabled. Language services such as rename and signature help require providers registered by the host.
 Diff|diff|Read-only patch comparison with optional sticky headers, line annotations and gutter markers. Text click handlers return whether they consumed the event.
-TextView|text_view|Choose static Markdown or HTML, or retain a state entity. Use plugins for custom Markdown blocks and builders for table and code actions.
+TextView|text_view|Choose static Markdown or HTML, or retain a state entity. Use plugins for custom Markdown blocks and builders for table and code actions. Call measure(width, window, cx) during render or prepaint. It parses synchronously and uses the same typography as rendering.
 Command|command|Use header, footer and empty for custom slots. on_change reports the highlighted key. Only on_confirm executes a command.
 CommandItem|command|Keep a stable command key. Use label for filtering and child to render custom content. Disabled commands cannot be confirmed.
-Chart|chart|Set a label and unit, then use legend(true) to show category values. Use TimePlot for continuous time data.
+Chart|chart|Set a label and unit, then use legend(true) to show category values. Use TimePlot for continuous time data. Use scatter for numeric pairs and radial_bars with a positive maximum for concentric rings. Empty data displays a placeholder.
 TimePlot|plot|The domain is a time range and ceiling. Missing samples split the line. Reuse Series handles between frames.
 Plot|plot_primitives|Implement drawing through Kit plot primitives when a custom chart needs its own scales.
 PlotGrid|core_grid|Supply plot cells from the host. Keep sample buffers separate from the view layout.

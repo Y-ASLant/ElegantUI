@@ -8,9 +8,30 @@ import unittest
 
 import check_api as api
 import kit_parity
+import kit_catalog
 
 
 class PolicyTests(unittest.TestCase):
+    def test_catalog_rejects_lost_topics_invalid_imports_and_missing_demos(self):
+        rows = [{"topic": "Calendar", "native": "component::calendar::Calendar",
+                 "entry": "component::Calendar", "usage": "docs/kit-guide.md", "example": "calendar"}]
+        kit_catalog.validate(rows, {"calendar"})
+        with self.assertRaisesRegex(ValueError, "AlertDialog"):
+            kit_catalog.check_topics(rows, ["AlertDialog", "Calendar"])
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            kit_catalog.check_topics(rows + rows)
+        with self.assertRaisesRegex(ValueError, "missing example"):
+            kit_catalog.validate(rows, set())
+        with self.assertRaisesRegex(ValueError, "invalid entry"):
+            kit_catalog.validate([dict(rows[0], entry="component::")], {"calendar"})
+
+    def test_changed_kit_callback_signature_is_reported(self):
+        before = {"Button::on_click": {"click"}, "Select::label": {"old"}}
+        after = {"Button::on_click": {"key"}, "Select::disabled": {"new"}}
+        self.assertEqual(api.kit_changes(before, after), {
+            "added": ["Select::disabled"], "removed": ["Select::label"], "changed": ["Button::on_click"],
+        })
+
     def test_kit_methods_and_flat_entries_cannot_silently_disappear(self):
         compare = kit_parity.compare_methods
         self.assertEqual(compare("x", {"disabled", "on_click"}, {"on_click"}, {"Disableable"}),

@@ -487,6 +487,8 @@ pub(super) fn chart(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEle
         "雷达图",
         "蜡烛图",
         "桑基图",
+        "散点图",
+        "径向条形图",
     ];
     let data = [
         ("周一", 18.),
@@ -515,6 +517,17 @@ pub(super) fn chart(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEle
                 SankeyLink::new(1, 3, 3.),
             ],
         ),
+        7 => Chart::scatter(
+            "points",
+            [(1., 18.), (2., 36.), (3., 24.), (4., 42.), (5., 30.)],
+        )
+        .label("工作日与处理量")
+        .unit("件")
+        .legend(ui.model().detail.is_some()),
+        8 => Chart::radial_bars("rings", data, 50.)
+            .label("每周处理量")
+            .unit("件")
+            .legend(ui.model().detail.is_some()),
         _ => Chart::new("series")
             .variant(
                 [

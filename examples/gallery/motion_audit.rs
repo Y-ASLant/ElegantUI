@@ -162,6 +162,10 @@ fn motion_sweep() {
                     _ => panic!("missing state assertion for {}", entry.id),
                 }
             }),
+            "pagination" => {
+                assert_ne!(before, hover, "pagination missing hover feedback");
+                cx.update(|_, cx| assert_eq!(root.read(cx).model().controls.page, 2));
+            }
             "link" => cx.update(|_, cx| assert_eq!(root.read(cx).model().general.link_visits, 1)),
             "rating" => {
                 cx.update(|_, cx| assert!((1..=5).contains(&root.read(cx).model().general.stars)))
@@ -177,7 +181,7 @@ fn motion_sweep() {
             "release_changed": down != mid,
             "transition_changed": mid != settled,
             "settled_changed": before != settled,
-            "value_checked": entry.module == "families" || matches!(entry.id, "link" | "rating"),
+            "value_checked": entry.module == "families" || matches!(entry.id, "link" | "rating" | "pagination"),
         }));
         if matches!(
             entry.id,
@@ -222,6 +226,7 @@ fn target(id: &str, area: Bounds<Pixels>, cx: &mut VisualTestContext) -> Point<P
         return point(track.center().x, track.top() + track.size.height * 0.25);
     }
     let selector = match id {
+        "pagination" => Some("pagination-next"),
         "progress_circle" => Some("button-advance-progress"),
         "tour" => Some("button-start-tour"),
         "file_drop_zone" => Some("button-browse-files"),

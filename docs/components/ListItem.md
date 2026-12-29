@@ -8,7 +8,7 @@ Use stable keys. A suffix builder runs when the row renders. Use cx.listener or 
 
 搜索项目名称或类型，点击或按回车确认选中项。禁用项不可选择。
 
-[Gallery · list_view](../../examples/gallery/controls.rs#L423) · [API](../../API.md) · [Index](README.md)
+[Gallery · list_view](../../examples/gallery/controls.rs#L430) · [API](../../API.md) · [Index](README.md)
 
 Traits · `Disableable`
 

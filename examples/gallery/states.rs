@@ -1,4 +1,6 @@
 //! Capture a matrix separately from the fixed-size snapshot baselines.
+#[path = "state_checks.rs"]
+mod state_checks;
 use super::super::{inspector, open};
 use super::*;
 use elegant_ui::theme::ThemeStyle;
@@ -58,7 +60,7 @@ pub(super) fn scene(
     };
     div().id("state-matrix").size_full().bg(p.background).child(
         div()
-            .w(px(W as f32))
+            .w(px(W as f32).min(w.viewport_size().width))
             .h(px(H as f32))
             .flex()
             .flex_col()
@@ -83,7 +85,10 @@ fn apply_profile(case: &str, w: &mut Window, cx: &mut App) {
     } else {
         ThemeMode::Light
     };
-    let rtl = case == "rtl";
+    if case == "compact" {
+        style.density = elegant_ui::theme::Density::Compact;
+    }
+    let rtl = case == "rtl" || case == "hc-rtl-dark";
     let locale = if rtl { "ar" } else { "zh-CN" };
     elegant_ui::set_locale(locale, cx);
     elegant_ui::theme::set_font_size(if case == "zoom" { 16. } else { 13. });
@@ -152,6 +157,9 @@ pub(super) async fn run(view: Entity<View>, cx: &mut gpui_kit::AsyncWindowContex
                     Ok(image::imageops::crop_imm(&frame, 0, 0, W, H).to_image())
                 })??;
                 let file = format!("{}-{case}.png", entry.id);
+                if let Err(reason) = state_checks::check(entry.id, case, &image) {
+                    failures.push(format!("{file}: {reason}"));
+                }
                 if image.pixels().all(|pixel| pixel == image.get_pixel(0, 0)) {
                     failures.push(format!("{file}: blank"));
                 }
@@ -252,5 +260,30 @@ fn state_matrix_mounts_all_registered_cases() {
             }
         }
     }
+    // Pair risky options explicitly. Each case uses the same rendered controls as the gallery.
+    for (id, profile, case, width) in [
+        ("input", "zoom", "long", 258.),
+        ("search_field", "zoom", "long", 258.),
+        ("switch", "hc-dark", "disabled", 320.),
+        ("button_group", "hc-light", "disabled", 320.),
+        ("badge", "rtl", "long", 520.),
+        ("input", "compact", "focus", 320.),
+        ("list_view", "hc-rtl-dark", "rtl", 320.),
+    ] {
+        let entry = ENTRIES.iter().find(|entry| entry.id == id).unwrap();
+        cx.simulate_resize(size(px(width), px(440.)));
+        cx.update(|w, cx| {
+            apply_profile(profile, w, cx);
+            view.update(cx, |ui, cx| mount(ui, entry, case, w, cx));
+            w.draw(cx).clear(cx);
+            w.draw(cx).clear(cx);
+        });
+        let bounds = cx.debug_bounds("state-content").expect(id);
+        assert!(
+            bounds.left() >= px(0.) && bounds.right() <= px(width) && bounds.size.height > px(0.),
+            "{id} {profile} {case} {bounds:?}"
+        );
+    }
+    cx.update(|w, cx| apply_profile("light", w, cx));
     println!("STATES {count} virtual renders, {} examples", ENTRIES.len());
 }

@@ -8,7 +8,7 @@ Attach to a trigger and keep keyboard equivalents available without hover.
 
 悬停查看带图标的提示内容，点击切换提示文字。
 
-[Gallery · rich_tooltip](../../examples/gallery/integrations.rs#L592) · [API](../../API.md) · [Index](README.md)
+[Gallery · rich_tooltip](../../examples/gallery/integrations.rs#L598) · [API](../../API.md) · [Index](README.md)
 
 ## 构造与属性 · Construction and properties
 

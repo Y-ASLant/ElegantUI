@@ -74,6 +74,7 @@ impl Inspector {
                 .disabled(s.disabled)
                 .into_any_element(),
             Badge => c::Badge::new()
+                .inline(true)
                 .count(s.value * 20)
                 .child(label)
                 .variant(status)

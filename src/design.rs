@@ -57,6 +57,10 @@ pub mod title_bar {
 pub mod layout {
     use super::*;
     pub const PROPERTY_EDITOR: Pixels = px(168.);
+    pub(crate) const SETTING_TEXT_HEIGHT: f32 = 42.;
+    pub(crate) const TRANSFER_PANE_HEIGHT: f32 = 118.;
+    /// Wrapping threshold, independent of the text line height and display scale.
+    pub(crate) const SETTING_TEXT_WIDTH: Pixels = px(120.);
     /// A 128 px sample with an 8 px vertical gutter on each side.
     pub const PREVIEW: f32 = 144.;
     pub const DETAIL_PREVIEW: f32 = 254.;
@@ -76,6 +80,11 @@ pub mod navigation {
     pub const GAP: Pixels = px(4.);
     pub const MARK_WIDTH: Pixels = px(3.);
     pub const MARK_HEIGHT: Pixels = px(16.);
+
+    pub(crate) fn tree_indent(depth: usize) -> Pixels {
+        super::space::scaled(super::space::ICON_TEXT)
+            + super::space::scaled(super::space::SECTION) * depth as f32
+    }
 }
 
 /// Corner radii, from inset indicators to raised panels.
@@ -222,6 +231,7 @@ pub mod typography {
 pub mod opacity {
     pub const DISABLED: f32 = 0.5;
     pub const LINK_UNDERLINE: f32 = 0.5;
+    pub(crate) const HIGH_CONTRAST_OUTLINE: f32 = 0.58;
     pub const SELECTED: f32 = 0.15;
     pub const SELECTED_HOVER: f32 = 0.20;
     pub const SELECTED_PRESS: f32 = 0.25;

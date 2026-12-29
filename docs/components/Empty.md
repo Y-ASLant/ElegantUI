@@ -8,7 +8,7 @@ Supply a title and optionally a description, icon and recovery action.
 
 点击新建显示第一条记录，移除后返回空状态。
 
-[Gallery · empty_state](../../examples/gallery/controls.rs#L220) · [API](../../API.md) · [Index](README.md)
+[Gallery · empty_state](../../examples/gallery/controls.rs#L227) · [API](../../API.md) · [Index](README.md)
 
 Traits · `Sizable`
 

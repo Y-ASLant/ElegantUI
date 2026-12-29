@@ -41,6 +41,8 @@ impl RenderOnce for RowChevron {
 }
 
 pub struct AccordionItem {
+    accessibility_label: Option<SharedString>,
+    accessibility_id: Option<SharedString>,
     title: Option<AnyElement>,
     open: bool,
     title_style: Option<StyleRefinement>,
@@ -53,6 +55,15 @@ pub struct AccordionItem {
     pub(super) disabled: bool,
 }
 impl AccordionItem {
+    /// Override the trigger's accessible name without changing the visible title.
+    pub fn accessibility_label(mut self, label: impl Into<SharedString>) -> Self {
+        self.accessibility_label = Some(label.into());
+        self
+    }
+    pub fn accessibility_id(mut self, id: impl Into<SharedString>) -> Self {
+        self.accessibility_id = Some(id.into());
+        self
+    }
     pub fn title(mut self, title: impl IntoElement) -> Self {
         self.title = Some(title.into_any_element());
         self
@@ -81,6 +92,8 @@ impl AccordionItem {
     ) -> Self {
         Self {
             key: key.into(),
+            accessibility_label: None,
+            accessibility_id: None,
             title: None,
             open: false,
             title_style: None,
@@ -228,7 +241,13 @@ impl RenderOnce for Accordion {
             let trigger = base::AccordionTrigger::new(id.clone())
                 .debug_selector(move || format!("accordion-{selector}"))
                 .track_focus(&focus)
-                .aria_label(item.label.clone())
+                .aria_label(
+                    item.accessibility_label
+                        .unwrap_or_else(|| item.label.clone()),
+                )
+                .when_some(item.accessibility_id, |trigger, id| {
+                    trigger.accessibility_id(id)
+                })
                 // The panel clips descendants during expansion. Reserve an
                 // inset focus stroke so tabbing never moves or clips the label.
                 .border_1()
@@ -424,7 +443,15 @@ impl RenderOnce for Pagination {
                 ("ChevronRight", labels().next_page, state.next_page())
             };
             crate::icon_motion::action_icon(
-                button(name.into(), target, label.into(), None).relative(),
+                button(name.into(), target, label.into(), None)
+                    .debug_selector(move || {
+                        if back {
+                            "pagination-previous".into()
+                        } else {
+                            "pagination-next".into()
+                        }
+                    })
+                    .relative(),
                 name,
                 p.ink,
                 px(14.),
@@ -434,6 +461,9 @@ impl RenderOnce for Pagination {
         base::Pagination::new(self.id, state.clone())
             .accessibility_label(labels().pagination)
             .flex()
+            .when(base::LayoutDirection::global(cx).is_rtl(), |d| {
+                d.flex_row_reverse()
+            })
             .gap(crate::design::space::scaled(design::space::TIGHT))
             .items_center()
             .when(self.disabled, |d| d.opacity(design::opacity::DISABLED))

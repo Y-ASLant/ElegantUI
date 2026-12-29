@@ -8,7 +8,7 @@ Supply keyed items and on_change for a Fluent menu. For a Kit popup, provide dro
 
 使用右侧箭头选择导出格式，点击左侧主操作预览结果。不会写入文件。
 
-[Gallery · dropdown_button](../../examples/gallery/controls.rs#L173) · [API](../../API.md) · [Index](README.md)
+[Gallery · dropdown_button](../../examples/gallery/controls.rs#L180) · [API](../../API.md) · [Index](README.md)
 
 Traits · `Sizable` · `Disableable` · `OnChange`
 

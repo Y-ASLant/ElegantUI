@@ -8,7 +8,7 @@ Keep a loading placeholder mounted until the real content is ready.
 
 切换加载和就绪状态。减少动效时占位图保持静止。
 
-[Gallery · skeleton](../../examples/gallery/controls.rs#L255) · [API](../../API.md) · [Index](README.md)
+[Gallery · skeleton](../../examples/gallery/controls.rs#L262) · [API](../../API.md) · [Index](README.md)
 
 Traits · `Sizable`
 

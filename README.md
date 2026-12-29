@@ -10,7 +10,7 @@ ElegantUI 是面向 Rust 桌面应用的 Fluent 风格 GPUI 组件库。普通 `
 
 可从 [GPUI Kit 对照](GPUI_KIT.md) 选择入口。比如 `elegant_ui::component::Button` 提供 Fluent 样式，`elegant_ui::component::button::Button` 则保留 Kit 原生构造器。详见 [75 个模块的属性和事件索引](docs/kit-parity.md)。
 
-使用 Rust stable。在 Windows 上安装 MSVC 和 Windows SDK。使用官方 GPUI Kit 1.1.0，所有依赖来自 crates.io。Windows 上使用系统 SDK 的 FXC 编译随库提供的着色器。详见[渲染配置](VISUAL.md#渲染配置)。在仓库根目录运行以下命令，先试用精简应用，再打开完整画廊。
+使用 Rust stable。在 Windows 上安装 MSVC 和 Windows SDK。使用官方 GPUI Kit 1.2.0，所有依赖来自 crates.io。Windows 上使用系统 SDK 的 FXC 编译随库提供的着色器。详见[渲染配置](VISUAL.md#渲染配置)。在仓库根目录运行以下命令，先试用精简应用，再打开完整画廊。
 
 ```powershell
 cargo run --locked --no-default-features --example minimal

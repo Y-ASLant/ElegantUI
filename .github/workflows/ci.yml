@@ -50,6 +50,17 @@ jobs:
         run: python -X utf8 tools/check_api.py "--base=$env:BASE_SHA"
       - name: Check Kit module identity and Fluent method coverage
         run: python -B -X utf8 tools/kit_parity.py --check
+      - name: Check official catalog and compile consumer imports
+        shell: pwsh
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          $flags = @()
+          if ($env:BASE_SHA -and $env:BASE_SHA -notmatch '^0+$') {
+            $changed = git diff --name-only $env:BASE_SHA HEAD -- Cargo.lock docs/kit-catalog.tsv
+            if ($changed) { $flags += '--upstream' }
+          }
+          python -B -X utf8 tools/kit_catalog.py @flags
 
   checks:
     name: Windows · ${{ matrix.profile }}

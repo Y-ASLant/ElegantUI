@@ -5,13 +5,13 @@ Open a component for its constructor, callbacks, usage and live demo source. Run
 
 | Component | 示例 | Usage |
 | --- | --- | --- |
-| [AccordionItem](AccordionItem.md) | 手风琴 | Set open for the initial row description, or supply expanded keys on the group. Use title, title_style and content_style to customize each row. |
+| [AccordionItem](AccordionItem.md) | 手风琴 | Set open for the initial row description, or supply expanded keys on the group. Use title, title_style and content_style to customize each row. Use accessibility_label for custom headers and accessibility_id for a stable automation identifier. |
 | [Accordion](Accordion.md) | 手风琴 | Store expanded keys in the host. Explicit group keys override individual open flags. on_toggle_click receives indices in display order. |
 | [Alert](Alert.md) | 内联提示 | Inline message with optional title and close action. The parent controls visibility. |
 | [Attachment](Attachment.md) | 附件 | Supply upload state, progress, retry and removal handlers. No network access is implied. |
 | [AutoComplete](AutoComplete.md) | 自动补全 | The host supplies suggestions. Changes start queries and confirmation accepts a match. |
 | [Avatar](Avatar.md) | 头像 | The name supplies fallback initials. Provide an optional image, status and activation handler. |
-| [Badge](Badge.md) | 徽标 | Choose a numeric count or a dot. Configure the count cap and whether zero should appear. |
+| [Badge](Badge.md) | 徽标 | Choose a numeric count or a dot. Configure the count cap and whether zero should appear. Use inline(true) next to text. The default overlays the trailing corner of an icon. |
 | [BreadcrumbItem](BreadcrumbItem.md) | 面包屑 | An enabled ancestor can own its on_click action. In that case the group does not dispatch a second navigation request. |
 | [Breadcrumb](Breadcrumb.md) | 面包屑 | The final crumb denotes the current location. Ancestors request navigation by key. |
 | [Bubble](Bubble.md) | 消息气泡 | Configure direction and presentation independently of the underlying message model. |
@@ -19,16 +19,16 @@ Open a component for its constructor, callbacks, usage and live demo source. Run
 | [Button](Button.md) | 按钮 | Plain, medium and enabled. Loading suppresses duplicate activation. Give icon-only actions an accessible label. |
 | [Carousel](Carousel.md) | 轮播 | The selected index determines which page is visible. Preserve the state across renders. |
 | [Cascader](Cascader.md) | 级联选择器 | An empty path starts at the first level. Selecting an ancestor truncates the path. Lazy nodes request children from the host. |
-| [Chart](Chart.md) | 通用图表 | Set a label and unit, then use legend(true) to show category values. Use TimePlot for continuous time data. |
+| [Chart](Chart.md) | 通用图表 | Set a label and unit, then use legend(true) to show category values. Use TimePlot for continuous time data. Use scatter for numeric pairs and radial_bars with a positive maximum for concentric rings. Empty data displays a placeholder. |
 | [Checkbox](Checkbox.md) | 复选框 | Unchecked by default. Use indeterminate for a partially selected group. |
 | [Clipboard](Clipboard.md) | 复制按钮 | Set a fixed value or compute it on demand. Activation changes the system clipboard. |
 | [Collapsible](Collapsible.md) | 独立折叠区 | Initially closed. A single boolean controls expansion. |
 | [ColorPicker](ColorPicker.md) | 颜色选择器 | The committed color can be absent. Supply featured colors to match the active theme. |
-| [Combobox](Combobox.md) | 可搜索选择框 | Search is enabled by the state helper. A custom render_trigger owns its contents, including the clear button. Listen for committed keys separately from free text. |
+| [Combobox](Combobox.md) | 可搜索选择框 | Search is enabled by the state helper. A custom render_trigger owns its contents, including the clear button. Listen for committed keys separately from free text. Enable variable_item_height(true) for individually sized rows. |
 | [CommandItem](CommandItem.md) | 命令面板 | Keep a stable command key. Use label for filtering and child to render custom content. Disabled commands cannot be confirmed. |
 | [Command](Command.md) | 命令面板 | Use header, footer and empty for custom slots. on_change reports the highlighted key. Only on_confirm executes a command. |
 | [DataGrid](DataGrid.md) | 可编辑表格 | Use numeric_columns([1]) to align quantities. Enter or F2 starts editing. Tab commits and advances, Shift+Tab goes back. A failed paste leaves all original values in place. |
-| [DataTable](DataTable.md) | 通用数据表 | Implement the table delegate for column metadata, sorting and cell rendering. |
+| [DataTable](DataTable.md) | 通用数据表 | Implement the table delegate for column metadata, sorting and cell rendering. For a small, manually composed table, use Table. For controlled cell edits, use DataGrid. |
 | [DatePicker](DatePicker.md) | 日期选择 | Keep DatePickerState outside render. Use range state to collect two dates. |
 | [DateTimePicker](DateTimePicker.md) | 日期时间选择器 | Set minute or second precision when creating the underlying calendar state. |
 | [DescriptionList](DescriptionList.md) | 属性列表 | Pair field labels with values. The host controls width and wrapping. |
@@ -36,7 +36,7 @@ Open a component for its constructor, callbacks, usage and live demo source. Run
 | [Diff](Diff.md) | 代码差异 | Read-only patch comparison with optional sticky headers, line annotations and gutter markers. Text click handlers return whether they consumed the event. |
 | [Dock](Dock.md) | 停靠面板 | Create the dock state once. Layout serialization and restoring panel types are host responsibilities. |
 | [DropdownButton](DropdownButton.md) | 下拉按钮 | Supply keyed items and on_change for a Fluent menu. For a Kit popup, provide dropdown_menu and optionally a primary button with its own action. |
-| [Editor](Editor.md) | 代码编辑器 | Keep an EditorState alive. Syntax highlighting is a default feature that can be disabled. |
+| [Editor](Editor.md) | 代码编辑器 | Keep an EditorState alive. Syntax highlighting is a default feature that can be disabled. Language services such as rename and signature help require providers registered by the host. |
 | [Empty](Empty.md) | 空状态 | Supply a title and optionally a description, icon and recovery action. |
 | [FileDropZone](FileDropZone.md) | 文件拖放区 | The callback receives local paths only. Browsing, reads, retries and uploads belong to the host. |
 | [FontChooser](FontChooser.md) | 字体选择器 | The default constructor previews fonts. The role-aware constructor filters incompatible faces. |
@@ -55,7 +55,7 @@ Open a component for its constructor, callbacks, usage and live demo source. Run
 | [LiveRegion](LiveRegion.md) | 动态播报 | Publish concise changes to assistive technology without moving focus. |
 | [Marker](Marker.md) | 内容标记 | Choose a position, optional indicator and loading state. |
 | [MaskedInput](MaskedInput.md) | 掩码输入框 | Pass the input pattern to state once. Kit handles separators, selection and undo. |
-| [Menu](Menu.md) | 窗口菜单 | Use stable command keys. Disabled rows cannot commit a selection. |
+| [Menu](Menu.md) | 窗口菜单 | Use stable command keys. Disabled rows cannot commit a selection. on_change reports activation of a leaf. Use Command when highlighting and confirming must be handled separately. |
 | [MessageScroller](MessageScroller.md) | 消息滚动 | Manage history loading and tail following separately. |
 | [Message](Message.md) | 消息 | Compose author, avatar, content and footer. The host owns message identity. |
 | [MetricTable](MetricTable.md) | 数据表格 | Keep the scroll handle and rows outside render. Use height_for_rows to fit complete rows. The header reserves a summary line only if a column has a summary. |
@@ -78,7 +78,7 @@ Open a component for its constructor, callbacks, usage and live demo source. Run
 | [SearchField](SearchField.md) | 搜索框 | The shortcut hint is only visible while the field is empty and unfocused. |
 | [SearchableList](SearchableList.md) | 分组搜索列表 | Provide a Kit delegate that can filter and group data. |
 | [Segments](Segments.md) | 分段控件 | Use stable keys. Give every icon-only Segment a localized accessibility_label. Arrow keys follow the layout direction. |
-| [Select](Select.md) | 下拉选择 | The host commits stable keys. Set search_placeholder to filter by key or label. Empty lists are disabled unless an empty builder is supplied. The clear button needs on_clear. |
+| [Select](Select.md) | 下拉选择 | The host commits stable keys. Set search_placeholder to filter by key or label. Empty lists are disabled unless an empty builder is supplied. The clear button needs on_clear. Use variable_item_height(true) for multiline options. The default virtual list uses one uniform row height. |
 | [Separator](Separator.md) | 分隔线 | Choose orientation and optional caption. Treat it as decorative unless it carries information. |
 | [SettingCard](SettingCard.md) | 设置卡片 | A title is required. Description, error, controls and body are optional slots. |
 | [Settings](Settings.md) | 设置页 | Use SettingsState to hold pages, query and selection. |
@@ -97,7 +97,7 @@ Open a component for its constructor, callbacks, usage and live demo source. Run
 | [TabBar](TabBar.md) | 标签栏 | Keep a stable selected tab key even when dragging tabs into a different order. |
 | [Tag](Tag.md) | 标签 | Stable ID and optional removal action. Handle removal in the parent collection. |
 | [TextField](TextField.md) | 输入框 | Own an InputState per field. Prefix, suffix and tokens are separate from typed text. Use appearance, bordered and focus_bordered to control the frame. |
-| [TextView](TextView.md) | 富文本 | Choose static Markdown or HTML, or retain a state entity. Use plugins for custom Markdown blocks and builders for table and code actions. |
+| [TextView](TextView.md) | 富文本 | Choose static Markdown or HTML, or retain a state entity. Use plugins for custom Markdown blocks and builders for table and code actions. Call measure(width, window, cx) during render or prepaint. It parses synchronously and uses the same typography as rendering. |
 | [Textarea](Textarea.md) | 多行输入框 | Keep TextareaState across frames. Configure rows on the state, set h for an explicit height and use token to render inline content. |
 | [TimeField](TimeField.md) | 时间输入 | Kit owns the active time segment. Changes are user edits. Programmatic updates are silent. |
 | [TimePlot](TimePlot.md) | 折线图 | The domain is a time range and ceiling. Missing samples split the line. Reuse Series handles between frames. |

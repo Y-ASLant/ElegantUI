@@ -4,9 +4,9 @@
 
 ## 使用与默认行为 · Usage and defaults
 
-Set a label and unit, then use legend(true) to show category values. Use TimePlot for continuous time data.
+Set a label and unit, then use legend(true) to show category values. Use TimePlot for continuous time data. Use scatter for numeric pairs and radial_bars with a positive maximum for concentric rings. Empty data displays a placeholder.
 
-点击箭头切换图表，悬停查看数据。支持柱状、折线、面积、环形、雷达、蜡烛和桑基图。
+点击箭头切换图表，悬停查看数据。支持柱状、折线、面积、环形、雷达、蜡烛、桑基、散点和径向条形图。
 
 [Gallery · chart](../../examples/gallery/advanced.rs#L480) · [API](../../API.md) · [Index](README.md)
 
@@ -16,6 +16,8 @@ Set a label and unit, then use legend(true) to show category values. Use TimePlo
 pub fn new(id: impl Into<ElementId>) -> Self
 pub fn data<K: Into<SharedString>>( self, values: impl IntoIterator<Item = (K, f64)>, ) -> Self
 pub fn variant(self, kind: ChartKind) -> Self
+pub fn scatter( id: impl Into<ElementId>, points: impl IntoIterator<Item = (f64, f64)>, ) -> Self
+pub fn radial_bars<K: Into<SharedString>>( id: impl Into<ElementId>, values: impl IntoIterator<Item = (K, f64)>, maximum: f64, ) -> Self
 pub fn candlesticks( id: impl Into<ElementId>, values: impl IntoIterator<Item = Candle>, ) -> Self
 pub fn sankey( id: impl Into<ElementId>, nodes: impl IntoIterator<Item = impl Into<SharedString>>, links: impl IntoIterator<Item = SankeyLink>, ) -> Self
 pub fn label(self, name: impl Into<SharedString>) -> Self

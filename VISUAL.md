@@ -68,7 +68,7 @@ cargo run --locked --features ui-tests --example gallery -- --check-cards
 
 ## 渲染配置
 
-运行 `cargo gallery` 打开画廊。应用从 `elegant_ui::application()` 或 `elegant_ui::kit::application()` 启动，使用官方 GPUI Kit 1.1.0 的窗口、输入和布局接口。窗口绘制阶段统一处理弹层缩放，命中区域保持最终尺寸。普通滚动条支持连续滚动、反向接管和按页移动。
+运行 `cargo gallery` 打开画廊。应用从 `elegant_ui::application()` 或 `elegant_ui::kit::application()` 启动，使用官方 GPUI Kit 1.2.0 的窗口、输入和布局接口。窗口绘制阶段统一处理弹层缩放，命中区域保持最终尺寸。普通滚动条支持连续滚动、反向接管和按页移动。
 
 Windows 的显卡选择和软件渲染位于“设置 → 渲染”。运行 `cargo run --locked --features ui-tests --example gallery -- --check-graphics`，检查自动、WARP 软件设备、各物理显卡以及返回自动选择。记录来自当前窗口的实际渲染设备，读回图像保存在 `target/visual/devices`。测试使用临时偏好。
 
@@ -121,6 +121,12 @@ cargo run --locked --features ui-tests --example gallery -- --check-states --sof
 | 未列入 `cases` 的状态 | 该组合未独立采样。部分示例只有打开对话框的入口 | 进入实际业务页面操作，不能从采样记录推断支持状态 |
 
 该检查会报告整帧单色、要求变化的控件状态与基准完全相同等异常。选中图可以等于默认基准，但必须与未选中图不同。检查结果需结合原图判断。控件状态图不覆盖 `tests/visual` 的多 DPI 基准。高对比度、放大字号、RTL 分开采样，不代表所有参数笛卡尔积。
+
+### 关键区域与组合用例
+
+[局部检查](examples/gallery/state_checks.rs)使用状态矩阵的 680 × 368 固定画布，检查验证码六格的左右边界、组合输入框外框、按钮组选中底色与文字、附件错误文字及按钮焦点环四角。失败时在 `matrix.json` 查看文件名和原因。布局有意调整后，先确认采样区域仍落在对应控件上。保留“计数文案可见但输入格消失”的反例。
+
+`cargo test --locked --features ui-tests --example gallery state_matrix_mounts` 还检查窄窗口与大字号、高对比度与禁用、RTL 与长文本、紧凑密度与焦点等组合。它们在虚拟窗口单独运行，不计入 1,568 张实窗图。执行 `cargo test --locked --features ui-tests --test inventory` 验证过滤、选择、输入纠错和单次提交。
 
 ### 键盘与无障碍
 

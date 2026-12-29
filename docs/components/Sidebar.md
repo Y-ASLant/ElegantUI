@@ -8,7 +8,7 @@ Use stable selection and expansion keys when changing the item hierarchy.
 
 点击菜单按钮在图标和文字模式间切换。展开项目查看子项，方向键可移动焦点。
 
-[Gallery · side_menu](../../examples/gallery/controls.rs#L301) · [API](../../API.md) · [Index](README.md)
+[Gallery · side_menu](../../examples/gallery/controls.rs#L308) · [API](../../API.md) · [Index](README.md)
 
 Traits · `Sizable` · `OnChange`
 

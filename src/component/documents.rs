@@ -235,7 +235,7 @@ impl RenderOnce for Diff {
 }
 
 /// Selectable Markdown or HTML. Use a persistent TextViewState for changing documents.
-#[derive(IntoElement)]
+#[derive(Clone, IntoElement)]
 pub struct TextView {
     inner: rich::TextView,
     fade: bool,
@@ -336,9 +336,18 @@ impl TextView {
         self.inner = self.inner.on_task_toggle(f);
         self
     }
-}
-impl RenderOnce for TextView {
-    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+
+    /// Measure with the same typography and inline code style used when rendered.
+    /// Call during render or prepaint. This parses the document synchronously.
+    pub fn measure(
+        &self,
+        width: Pixels,
+        window: &mut Window,
+        cx: &mut App,
+    ) -> Result<Size<Pixels>, SharedString> {
+        self.clone().styled_view(cx).measure(width, window, cx)
+    }
+    fn styled_view(self, cx: &App) -> rich::TextView {
         let p = Palette::current(cx);
         self.inner
             .stream_fade(self.fade && !cx.reduce_motion())
@@ -356,5 +365,10 @@ impl RenderOnce for TextView {
                         .px(design::space::COMPACT),
                 )
             })
+    }
+}
+impl RenderOnce for TextView {
+    fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
+        self.styled_view(cx)
     }
 }

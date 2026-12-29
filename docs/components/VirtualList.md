@@ -8,7 +8,7 @@ Supply row sizes and render only the requested index range.
 
 滚动浏览一万行不同高度的记录。可直接跳到开头或末尾，点击行选中。
 
-[Gallery · virtual_list](../../examples/gallery/controls.rs#L448) · [API](../../API.md) · [Index](README.md)
+[Gallery · virtual_list](../../examples/gallery/controls.rs#L455) · [API](../../API.md) · [Index](README.md)
 
 ## 构造与属性 · Construction and properties
 

@@ -131,7 +131,7 @@ pub(super) fn target(id: &str, area: Bounds<Pixels>) -> Point<Pixels> {
         "carousel" => (48, 83),
         "accordion" => (0, -19),
         "avatar" => (-38, 0),
-        "pagination" => (-26, -12),
+        "pagination" => (-39, -12),
         "dropdown_button" => (40, 0),
         "time_field" => (52, 0),
         "empty_state" => (0, 27),

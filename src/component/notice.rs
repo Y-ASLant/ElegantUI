@@ -13,9 +13,10 @@ fn tone(status: Status, p: Palette) -> Hsla {
     }
 }
 
-/// A numeric indicator or a dot, optionally attached to the top right of a child.
+/// A numeric indicator or a dot. Use `inline(true)` beside a text child.
 #[derive(IntoElement)]
 pub struct Badge {
+    inline: bool,
     color: Option<Hsla>,
     glyph: Option<SharedString>,
     count: Option<usize>,
@@ -31,6 +32,7 @@ impl Default for Badge {
             color: None,
             glyph: None,
             count: None,
+            inline: false,
             max: 99,
             show_zero: false,
             status: Status::Error,
@@ -42,6 +44,11 @@ impl Default for Badge {
 impl Badge {
     pub fn new() -> Self {
         Self::default()
+    }
+    /// Reserve space beside the child instead of covering its trailing corner.
+    pub fn inline(mut self, inline: bool) -> Self {
+        self.inline = inline;
+        self
     }
     pub fn count(mut self, value: usize) -> Self {
         self.glyph = None;
@@ -82,7 +89,8 @@ impl Badge {
 impl RenderOnce for Badge {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let p = Palette::current(cx);
-        let attached = self.child.is_some();
+        let attached = self.child.is_some() && !self.inline;
+        let rtl = base::LayoutDirection::global(cx).is_rtl();
         let scale = (f32::from(height(self.size)) / 32.).clamp(0.8, 1.4);
         let h = px(if self.count.is_some() || self.glyph.is_some() {
             18.
@@ -116,7 +124,13 @@ impl RenderOnce for Badge {
                 d.aria_label(crate::i18n::icon_label(Some(&name)))
                     .child(crate::icon(&name, ink).size(h * 0.7))
             })
-            .when(attached, |d| d.absolute().top(-h * 0.45).right(-h * 0.6))
+            .when(attached, |d| {
+                d.absolute().top(-h * 0.45).when_else(
+                    rtl,
+                    |d| d.left(-h * 0.6),
+                    |d| d.right(-h * 0.6),
+                )
+            })
             .when_some(self.count, |d, count| {
                 d.px(crate::design::space::inside(
                     crate::design::space::ICON_TEXT,
@@ -132,6 +146,13 @@ impl RenderOnce for Badge {
             .relative()
             .flex()
             .items_center()
+            .when(self.inline, |d| {
+                d.min_w_0()
+                    .gap(crate::design::space::scaled(
+                        crate::design::space::ICON_TEXT,
+                    ))
+                    .when(rtl, |d| d.flex_row_reverse())
+            })
             .children(self.child)
             .when(self.count != Some(0) || self.show_zero, |d| d.child(mark))
     }

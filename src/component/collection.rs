@@ -243,6 +243,9 @@ impl RenderOnce for ListItem {
             height(self.size),
             p,
         )
+        .when(base::LayoutDirection::global(cx).is_rtl(), |d| {
+            d.flex_row_reverse()
+        })
         .when_some(self.accessible, |d, label| d.aria_label(label))
         .when(self.disabled, |d| {
             d.on_mouse_down(MouseButton::Left, |_, _, cx| cx.stop_propagation())
@@ -575,6 +578,7 @@ impl RenderOnce for Tree {
             .base_handle
             .clone();
         let h = height(self.size);
+        let rtl = base::LayoutDirection::global(cx).is_rtl();
         if let Some(menu) = self.menu {
             // The Kit tree retains its selected row's keyboard menu trigger.
             return tree::Tree::new(&self.state, move |_, entry, _, w, cx| {
@@ -582,7 +586,11 @@ impl RenderOnce for Tree {
                 kit_list::ListItem::new(item.id.clone())
                     .h(h)
                     .accessibility_label(item.label.clone())
-                    .pl(px(6. + entry.depth() as f32 * 16.))
+                    .when_else(
+                        rtl,
+                        |d| d.pr(design::navigation::tree_indent(entry.depth())),
+                        |d| d.pl(design::navigation::tree_indent(entry.depth())),
+                    )
                     .when(entry.is_folder(), |d| {
                         d.child(super::disclosure::chevron(
                             item.id.clone().into(),
@@ -598,25 +606,33 @@ impl RenderOnce for Tree {
             .scroll_bounce(self.bounce && !cx.reduce_motion())
             .into_any_element();
         }
-        let tree =
-            base::Tree::new(&self.state)
-                .size_full()
-                .list_style(StyleRefinement::default().size_full())
-                .item(move |_, entry, state, w, cx| {
-                    let item = entry.item();
-                    let folder = entry.is_folder();
-                    row(
-                        item.id.clone(),
-                        state.is_selected(),
-                        entry.is_disabled(),
-                        h,
-                        p,
-                    )
-                    .pl(px(6. + entry.depth() as f32 * 16.))
-                    .gap(design::space::inside(design::space::ICON_TEXT))
-                    .child(div().flex().items_center().w(px(12.)).flex_shrink_0().when(
-                        folder,
-                        |d| {
+        let tree = base::Tree::new(&self.state)
+            .size_full()
+            .list_style(StyleRefinement::default().size_full())
+            .item(move |_, entry, state, w, cx| {
+                let item = entry.item();
+                let folder = entry.is_folder();
+                row(
+                    item.id.clone(),
+                    state.is_selected(),
+                    entry.is_disabled(),
+                    h,
+                    p,
+                )
+                .when_else(
+                    rtl,
+                    |d| d.pr(design::navigation::tree_indent(entry.depth())),
+                    |d| d.pl(design::navigation::tree_indent(entry.depth())),
+                )
+                .when(rtl, |d| d.flex_row_reverse())
+                .gap(design::space::inside(design::space::ICON_TEXT))
+                .child(
+                    div()
+                        .flex()
+                        .items_center()
+                        .w(design::glyph::SMALL)
+                        .flex_shrink_0()
+                        .when(folder, |d| {
                             d.child(super::disclosure::chevron(
                                 item.id.clone().into(),
                                 entry.is_expanded(),
@@ -624,26 +640,26 @@ impl RenderOnce for Tree {
                                 w,
                                 cx,
                             ))
-                        },
-                    ))
-                    .map(|d| {
-                        crate::icon_motion::action_icon(
-                            d,
-                            if folder { "FolderIcon" } else { "DocumentIcon" },
-                            if folder { p.accent } else { p.muted },
-                            px(16.),
-                            !entry.is_disabled(),
-                        )
-                    })
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .truncate()
-                            .child(item.label.clone()),
+                        }),
+                )
+                .map(|d| {
+                    crate::icon_motion::action_icon(
+                        d,
+                        if folder { "FolderIcon" } else { "DocumentIcon" },
+                        if folder { p.accent } else { p.muted },
+                        design::glyph::DEFAULT,
+                        !entry.is_disabled(),
                     )
-                    .into_any_element()
-                });
+                })
+                .child(
+                    div()
+                        .flex_1()
+                        .min_w_0()
+                        .truncate()
+                        .child(item.label.clone()),
+                )
+                .into_any_element()
+            });
         div()
             .relative()
             .size_full()

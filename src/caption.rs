@@ -58,12 +58,12 @@ fn minimize(cx: &App) -> Stateful<Div> {
 }
 
 fn close(cx: &App) -> Stateful<Div> {
-    let theme = cx.theme();
+    let red = crate::theme::role(cx, "caption-danger");
     caption_button(
         "close",
         WindowControlArea::Close,
         IconName::WindowClose,
-        (theme.danger, theme.danger_active, theme.danger_foreground),
+        (red, red.opacity(0.9), gpui_kit::gpui::white()),
         cx,
     )
 }
