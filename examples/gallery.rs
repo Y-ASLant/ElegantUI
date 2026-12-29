@@ -1587,7 +1587,6 @@ fn card(ui: &View, entry: &'static Entry, w: &mut Window, cx: &mut Context<View>
         .when(!list, |d| {
             d.border_t_1()
                 .border_color(p.stroke)
-                .when(!material, |d| d.bg(p.layer))
                 .rounded_b(ui::design::radius::inner_surface())
         })
         .when(list, |d| d.w(px(LIST_LABEL)).min_w_0())
@@ -1624,7 +1623,7 @@ fn card(ui: &View, entry: &'static Entry, w: &mut Window, cx: &mut Context<View>
         .bg(if material {
             theme::mix(p.layer, p.layer_strong, highlight)
         } else {
-            p.background.blend(p.layer).blend(p.layer)
+            p.background.blend(p.layer)
         })
         .id(entry.id)
         .debug_selector(|| entry.id.to_owned())

@@ -1544,6 +1544,12 @@ fn window_styles_switch_in_place_and_allow_independent_overrides() {
         };
         assert_eq!(preferences(cx), WindowChrome::default());
         assert_eq!(preferences(cx).style, WindowStyle::Card);
+        assert_eq!(
+            preferences(cx).content_style(),
+            elegant_ui::component::WindowContent::Plain
+        );
+        assert!(!preferences(cx).has_content_border());
+        assert_eq!(preferences(cx).margin(), px(8.));
         assert!(cx.debug_bounds("window-divider").is_none());
         assert!(cx.debug_bounds("window-sidebar-border").is_none());
         click(cx, "gallery-preferences");
@@ -1766,7 +1772,10 @@ fn window_combinations_preserve_gutters_and_toolbar_alignment() {
         assert!((name.left() - sidebar.left() - px(36.)).abs() <= px(1.));
         let gutter = chrome.content_margin.map_or_else(
             || {
-                if floating || chrome.content_style() == WindowContent::Card {
+                if floating
+                    || chrome.content_style() == WindowContent::Card
+                    || (chrome.style == WindowStyle::Card && chrome.content.is_none())
+                {
                     px(8.)
                 } else {
                     px(0.)

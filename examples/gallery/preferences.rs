@@ -168,6 +168,26 @@ impl Options {
         self.style.apply(self.scheme.mode(w.appearance()), w, cx);
     }
 
+    // Legacy settings can name an indirect display path, or a LUID from a
+    // previous boot. Follow the renderer's actual match only if the saved
+    // path disappeared, never override an available same-model device.
+    fn reconcile_adapter(&mut self, available: &[(Adapter, String)], active: Option<Adapter>) {
+        let (Some(saved), Some(active)) = (self.adapter, active) else {
+            return;
+        };
+        if self.hardware
+            && saved.vendor_id == active.vendor_id
+            && saved.device_id == active.device_id
+            && saved
+                .sub_sys_id
+                .is_none_or(|id| Some(id) == active.sub_sys_id)
+            && !available.iter().any(|(id, _)| *id == saved)
+            && available.iter().any(|(id, _)| *id == active)
+        {
+            self.adapter = Some(active);
+        }
+    }
+
     fn graphics(&self) {
         match (self.hardware, self.adapter) {
             (false, _) => Graphics::Software,
@@ -360,6 +380,10 @@ pub(super) fn toggle_page(ui: &mut View, w: &mut Window, cx: &mut Context<View>)
         prefs.scroll.set_offset(Point::default());
         if !cx.is_test() {
             prefs.adapters = adapters();
+            prefs
+                .profile
+                .options
+                .reconcile_adapter(&prefs.adapters, ui::renderer::active_adapter(w));
         }
     }
     prefs
@@ -459,6 +483,24 @@ fn change(ui: &mut View, w: &mut Window, cx: &mut Context<View>, edit: impl FnOn
 mod tests {
     use super::{Options, Scheme, ThemeMode, WindowAppearance, ui};
     use std::fs;
+    #[test]
+    fn migrated_gpu_choices_respect_explicit_devices_and_auto() {
+        let gpu = |luid| {
+            let mut id = super::Adapter::new(0x10de, 0x21c4);
+            id.luid = Some(luid);
+            id
+        };
+        let choices = [(gpu(1), "GPU".into()), (gpu(2), "GPU".into())];
+        let mut options = Options::default();
+        options.reconcile_adapter(&choices, Some(gpu(2)));
+        assert_eq!(options.adapter, None);
+        options.adapter = Some(gpu(3));
+        options.reconcile_adapter(&choices, Some(gpu(2)));
+        assert_eq!(options.adapter, Some(gpu(2)));
+        options.reconcile_adapter(&choices, Some(gpu(1)));
+        assert_eq!(options.adapter, Some(gpu(2)));
+    }
+
     #[test]
     fn only_system_mode_tracks_appearance_changes() {
         for (appearance, expected) in [

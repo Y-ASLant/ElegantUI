@@ -22,15 +22,18 @@
 
 ### 系统材质的分层
 
-[微软的云母指南](https://learn.microsoft.com/windows/apps/design/style/mica)区分连续内容层和卡片布局。[WinUI 主题资源](https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/Common_themeresources_any.xaml)也分别定义内容、卡片和控件的画刷。下表是 ElegantUI 为嵌套布局调校的常态填充，按默认表面不透明度计算。
+按[微软的卡片布局指南](https://learn.microsoft.com/windows/apps/design/style/mica#card-pattern-in-left-navigationview)，卡片式窗口让各张卡片直接绘制在窗口底材上，默认关闭整页填充和外框。分隔式使用连续内容层。手动指定的内容区样式和边框始终优先。
 
-| 层级 | 浅色 | 深色 |
+下表列出 [WinUI 默认画刷](https://github.com/microsoft/microsoft-ui-xaml/blob/main/controls/dev/CommonStyles/Common_themeresources_any.xaml) 的 ARGB 值。首字节表示不透明度，百分比已取整。实色和系统材质共用默认值，自定义表面不透明度按比例调整。
+
+| 用途 | 浅色 | 深色 |
 | --- | --- | --- |
-| 内容区、悬浮侧栏 | 白色 20% | `#505050` 2% |
-| 示例卡片、设置卡片 | 白色 36% | 白色 5% |
-| 内嵌面板、表格、手风琴 | 白色 18% | `#505050` 5% |
+| 连续内容层 LayerFillColorDefault | `#80FFFFFF` 50% | `#4C3A3A3A` 30% |
+| 卡片 CardBackgroundFillColorDefault | `#B3FFFFFF` 70% | `#0DFFFFFF` 5% |
+| 内嵌面板 CardBackgroundFillColorSecondary | `#80F6F6F6` 50% | `#08FFFFFF` 3% |
+| 控件 ControlFillColorDefault | `#B3FFFFFF` 70% | `#0FFFFFFF` 6% |
 
-浅色内容区和卡片叠加后保留约 51% 的底材。深色用灰色区分面板，避免白色层层叠加使暗部发灰。[亚克力](https://learn.microsoft.com/windows/apps/design/style/acrylic)主要用于临时浮层。Gallery 额外允许整窗试用，根层用 85% 的主题底色保护文字对比度。
+[微软建议将亚克力用于临时浮层](https://learn.microsoft.com/windows/apps/design/style/acrylic#transient-surfaces)。Gallery 允许整窗试用亚克力。为保持文字可读性，ElegantUI 在系统模糊效果上使用 85% 主题底色，并根据深色表面的对比度调整文字。该保护层是项目自身的选择。
 
 ## 2. 语义颜色
 
@@ -45,7 +48,7 @@
 | `accent` | `#0067C0` | `#4CC2FF` | 默认提交、选中、输入焦点 |
 | `success` | `#10713F` | `#4FD18B` | 已完成、通过 |
 | `warning` | `#915500` | `#F4B446` | 需要注意、可恢复 |
-| `danger` | `#C42B1C` | `#FF8073` | 错误和破坏性操作 |
+| `danger` | `#C42B1C` | `#FF99A4` | 错误和破坏性操作 |
 
 **可读性验收**。普通文字、占位文字和小号提示的对比度目标为 4.5∶1。使用 `theme::contrast_ratio` 前先按窗口、卡片、控件的绘制顺序混合半透明背景。分别检查静止、悬停、按下和自定义主题。焦点和关键图形与相邻背景的对比度目标为 3∶1。图标或文字应能独立解释错误、警告和选中状态。
 

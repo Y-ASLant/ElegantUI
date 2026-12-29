@@ -837,6 +837,20 @@ impl CardBatch {
     }
 }
 
+// The expected alpha is independent of the production palette. A card uses
+// one CardBackgroundFillColorDefault brush directly above the root surface.
+#[cfg(windows)]
+pub(super) fn expected_card_alpha(material: elegant_ui::theme::Material, dark: bool) -> (u8, u8) {
+    use elegant_ui::theme::Material;
+    let base: u16 = match material {
+        Material::Solid => 255,
+        Material::Mica | Material::MicaAlt => 0,
+        Material::Acrylic => 217,
+    };
+    let fill = if dark { 0x0d } else { 0xb3 };
+    (base as u8, (base + ((255 - base) * fill + 127) / 255) as u8)
+}
+
 #[cfg(windows)]
 pub(super) async fn measure_material_cards(
     view: &Entity<View>,
@@ -905,13 +919,11 @@ pub(super) async fn measure_material_cards(
                     "{scheme},{material:?},{layout},{},{min},{mean:.2},{max}",
                     entry.id
                 )?;
+                let (base, expected) = expected_card_alpha(material, dark);
+                let gap = frame.get_pixel(x - 2, y + 12)[3];
                 ensure!(
-                    match material {
-                        Material::Solid => min == 255,
-                        Material::Mica | Material::MicaAlt => min < 160,
-                        Material::Acrylic => (215..=243).contains(&min),
-                    },
-                    "{scheme} {material:?} {layout} {}: alpha {min}..{max}",
+                    gap.abs_diff(base) <= 1 && min.abs_diff(expected) <= 1,
+                    "{scheme} {material:?} {layout} {}: gap {gap} expected {base}, card {min} expected {expected}",
                     entry.id
                 );
                 if material != Material::Solid {
@@ -937,7 +949,7 @@ pub(super) async fn measure_material_cards(
                         // works over the much stronger Acrylic legibility tint.
                         let retained = (255. - mean) / f64::from(255 - min);
                         ensure!(
-                            retained >= 0.62,
+                            retained >= if dark { 0.70 } else { 0.50 },
                             "{scheme} {material:?} {layout} {}: retained fraction {retained:.3}",
                             entry.id
                         );

@@ -90,7 +90,7 @@ fn select(view: &Entity<View>, target: Material, cx: &mut AsyncWindowContext) ->
 
 // The minimum alone can be a single uncovered pixel at the window edge.
 // Report the dominant surface opacities before DWM adds the wallpaper.
-fn check_layers(cx: &mut AsyncWindowContext, target: Material) -> Result<()> {
+fn check_layers(cx: &mut AsyncWindowContext, target: Material, dark: bool) -> Result<()> {
     cx.update(|w, _| -> Result<()> {
         let image = w.render_to_image()?;
         let mut histogram = [0usize; 256];
@@ -108,17 +108,27 @@ fn check_layers(cx: &mut AsyncWindowContext, target: Material) -> Result<()> {
             "{target:?}: DWM={}, (alpha, % of window) {layers:?}",
             native(w)?.0
         );
-        // Allow opaque glyphs and controls, but catch stacked fills hiding
-        // the backdrop over most of the settings page.
-        let limit = match target {
-            Material::Solid => return Ok(()),
-            Material::Mica | Material::MicaAlt => 140, // 55% cover
-            Material::Acrylic => 240,                  // includes the 85% legibility tint
+        if target == Material::Solid {
+            ensure!(histogram[255] == total, "translucent solid window");
+            return Ok(());
+        }
+        let (root, card) = super::super::visual::expected_card_alpha(target, dark);
+        // Check large regions, not a single transparent pixel along an edge.
+        let coverage = |expected: u8| {
+            histogram
+                .iter()
+                .enumerate()
+                .filter(|(alpha, _)| (*alpha as u8).abs_diff(expected) <= 1)
+                .map(|(_, count)| *count)
+                .sum::<usize>()
         };
-        let visible: usize = histogram[..=limit].iter().sum();
         ensure!(
-            visible > total / 2,
-            "{target:?} obscured on the settings page"
+            coverage(root) > total / 4,
+            "{target:?}: unexpected content background"
+        );
+        ensure!(
+            coverage(card) > total / 5,
+            "{target:?}: wrong settings card fill"
         );
         Ok(())
     })?
@@ -151,7 +161,7 @@ async fn check(view: &Entity<View>, cx: &mut AsyncWindowContext) -> Result<()> {
                 select(view, target, cx)?;
                 settled(cx, target).await?;
                 if !animations && index < 4 {
-                    check_layers(cx, target)?;
+                    check_layers(cx, target, scheme == Scheme::Dark)?;
                     super::super::visual::measure_material_cards(view, cx, target, &mut report)
                         .await?;
                 }
@@ -187,9 +197,20 @@ async fn graphics(view: &Entity<View>, cx: &mut AsyncWindowContext) -> Result<()
     let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/visual/devices");
     std::fs::create_dir_all(&folder)?;
     let mut devices = vec![Graphics::Auto, Graphics::Software];
-    devices.extend(adapters().into_iter().map(|(id, _)| Graphics::Adapter(id)));
+    let hardware = adapters();
+    println!("GPU choices: {hardware:?}");
+    cx.update(|w, cx| {
+        view.update(cx, |ui, cx| {
+            toggle_page(ui, w, cx);
+            ensure!(
+                ui.model().preferences.adapters == hardware,
+                "GPU picker differs from the renderer"
+            );
+            Ok::<_, anyhow::Error>(())
+        })
+    })??;
+    devices.extend(hardware.into_iter().map(|(id, _)| Graphics::Adapter(id)));
     devices.push(Graphics::Auto);
-    cx.update(|w, cx| view.update(cx, |ui, cx| toggle_page(ui, w, cx)))?;
     for (index, device) in devices.into_iter().enumerate() {
         eprintln!("Selecting graphics device {index}: {device:?}");
         cx.update(|w, cx| {

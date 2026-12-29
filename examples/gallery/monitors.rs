@@ -294,7 +294,7 @@ fn preview_window(
     focus.focus(w, cx);
     ui::Surface::new(focus, cx, |view, _window, _| {
         let p = view.palette();
-        // On Windows the frame already supplies the rounded panel.
+        // Keep the Windows preview on the same transparent card layout as Gallery.
         #[cfg(windows)]
         let chrome = ui::component::WindowChrome {
             title_bar_height: Some(PREVIEW_TITLE_HEIGHT),
@@ -302,10 +302,10 @@ fn preview_window(
         };
         #[cfg(windows)]
         let (panel, inset) = {
-            use ui::design::{space, title_bar};
-            // GPUI snaps the card stroke independently of its margin and padding.
-            let border = _window.pixel_snap(space::HAIRLINE);
-            (div(), space::CONTROL - title_bar::CARD_INSET - border)
+            use ui::design::space;
+            // Reserve only the stroke actually drawn by the window preset.
+            let border = _window.pixel_snap(chrome.content_border_width());
+            (div(), space::CONTROL - chrome.margin() - border)
         };
         #[cfg(not(windows))]
         let (panel, inset) = (layout::panel(p), ui::design::space::CONTROL);

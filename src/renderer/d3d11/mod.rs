@@ -1,6 +1,7 @@
 //! Windows presentation for GPUI Kit. The platform retains ownership of its
 //! HWND, input, IME, accessibility, frame clock and display notifications.
 //! Device changes happen before layout so a frame never mixes two atlases.
+mod adapter_path;
 mod directx_atlas;
 mod directx_devices;
 mod directx_renderer;
@@ -62,7 +63,10 @@ fn key(info: &DXGI_ADAPTER_DESC1) -> Adapter {
     }
 }
 
-fn enumerate(factory: &IDXGIFactory6) -> Result<Vec<(IDXGIAdapter1, DXGI_ADAPTER_DESC1)>> {
+fn enumerate(
+    factory: &IDXGIFactory6,
+    preferred: Option<i64>,
+) -> Result<Vec<(IDXGIAdapter1, DXGI_ADAPTER_DESC1)>> {
     let mut all = Vec::new();
     for index in 0.. {
         // SAFETY: EnumAdapters1 returns an owned COM reference or NOT_FOUND.
@@ -73,15 +77,15 @@ fn enumerate(factory: &IDXGIFactory6) -> Result<Vec<(IDXGIAdapter1, DXGI_ADAPTER
         };
         let info = unsafe { adapter.GetDesc1() }?;
         if info.Flags & DXGI_ADAPTER_FLAG_SOFTWARE.0 as u32 == 0 {
-            all.push((adapter, info));
+            all.push((adapter_path::Path::new(info.AdapterLuid), (adapter, info)));
         }
     }
-    Ok(all)
+    Ok(adapter_path::distinct(all, preferred))
 }
 
 pub(super) fn adapters() -> Result<Vec<(Adapter, String)>> {
     let factory: IDXGIFactory6 = unsafe { CreateDXGIFactory2(Default::default()) }?;
-    Ok(enumerate(&factory)?
+    Ok(enumerate(&factory, None)?
         .into_iter()
         .map(|(_, desc)| {
             (
@@ -98,7 +102,11 @@ fn candidates(factory: &IDXGIFactory6, mode: Graphics) -> Result<Vec<IDXGIAdapte
     if mode == Graphics::Software {
         return Ok(vec![unsafe { factory.EnumWarpAdapter() }?]);
     }
-    let mut found = enumerate(factory)?;
+    let preferred = match mode {
+        Graphics::Adapter(id) => id.luid,
+        _ => None,
+    };
+    let mut found = enumerate(factory, preferred)?;
     if let Graphics::Adapter(id) = mode {
         found.retain(|(_, info)| {
             let item = key(info);
@@ -106,7 +114,6 @@ fn candidates(factory: &IDXGIFactory6, mode: Graphics) -> Result<Vec<IDXGIAdapte
                 && item.device_id == id.device_id
                 && id.sub_sys_id.is_none_or(|s| s == info.SubSysId)
         });
-        found.sort_by_key(|(_, info)| id.luid != key(info).luid);
     }
     Ok(found.into_iter().map(|(a, _)| a).collect())
 }

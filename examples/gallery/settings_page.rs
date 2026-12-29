@@ -332,7 +332,7 @@ impl Controls<'_, '_, '_> {
             "window-style",
             "TreemapIcon",
             "窗口样式",
-            "默认使用卡片式。切换预设会保留手动设置的标题栏、侧栏和内容区。",
+            "默认卡片式直接显示窗口背景。切换预设会保留手动设置。",
             self.ui.select(
                 "pref-window-style",
                 "窗口样式",

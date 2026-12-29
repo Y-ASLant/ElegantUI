@@ -55,7 +55,7 @@ itertools = "0.14"
 log = "0.4"
 parking_lot = "0.12"
 windows-version = "0.1"
-windows = { version = "0.62", features = ["Win32_Graphics_Dwm", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_DirectComposition", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_DirectWrite", "Win32_UI_Input_KeyboardAndMouse", "UI_ViewManagement"] }
+windows = { version = "0.62", features = ["Wdk_Graphics_Direct3D", "Win32_Graphics_Dwm", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D11", "Win32_Graphics_DirectComposition", "Win32_Graphics_Dxgi_Common", "Win32_Graphics_DirectWrite", "Win32_UI_Input_KeyboardAndMouse", "UI_ViewManagement"] }
 async-channel = "2"
 
 [target.'cfg(windows)'.build-dependencies]

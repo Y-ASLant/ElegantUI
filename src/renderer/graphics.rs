@@ -54,6 +54,8 @@ impl Graphics {
     }
 }
 
+/// Hardware renderers selectable by the app. Indirect display paths to the same
+/// GPU share one choice. Distinct devices can have identical display names.
 pub fn adapters() -> Vec<(Adapter, String)> {
     #[cfg(windows)]
     {

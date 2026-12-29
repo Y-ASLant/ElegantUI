@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum WindowStyle {
-    /// The workspace sits on an inset, rounded surface.
+    /// Individual cards sit directly on the window, inside the preset gutters.
     #[default]
     #[serde(alias = "compact", alias = "fullHeightSidebar", alias = "tabbed")]
     Card,
@@ -91,9 +91,8 @@ impl WindowChrome {
 
     pub fn content_style(self) -> WindowContent {
         self.content.unwrap_or(match self.style {
-            WindowStyle::Card => WindowContent::Card,
+            WindowStyle::Card | WindowStyle::Integrated => WindowContent::Plain,
             WindowStyle::Separated => WindowContent::Layer,
-            WindowStyle::Integrated => WindowContent::Plain,
         })
     }
 
@@ -130,7 +129,8 @@ impl WindowChrome {
     }
 
     fn inset_workspace(self) -> bool {
-        self.content_style() == WindowContent::Card
+        (self.content.is_none() && self.style == WindowStyle::Card)
+            || self.content_style() == WindowContent::Card
             || self.sidebar_style() == WindowSidebar::Floating
     }
 
@@ -274,7 +274,15 @@ impl RenderOnce for WindowFrame {
     fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
         let p = Palette::for_surface(w, cx, theme::MaterialLayer::Frame);
         let chrome = self.chrome;
-        let contrast = theme::ThemeStyle::current().high_contrast;
+        let style = theme::ThemeStyle::current();
+        let contrast = style.high_contrast;
+        let command_fill = if theme::has_material(w, cx)
+            && style.effective_material() == theme::Material::MicaAlt
+        {
+            p.layer_strong
+        } else {
+            p.layer
+        };
         let stroke = if contrast { p.stroke_strong } else { p.stroke };
         let row = div()
             .size_full()
@@ -290,7 +298,7 @@ impl RenderOnce for WindowFrame {
             .debug_selector(|| "window-caption".into())
             .relative()
             .when(chrome.title_bar_style() == TitleBarStyle::Separated, |d| {
-                d.bg(p.layer_strong)
+                d.bg(command_fill)
             })
             // Lines overlay the surface, so toggling them never shifts hit targets.
             .when(chrome.has_divider(), |d| {
@@ -323,8 +331,11 @@ impl RenderOnce for WindowFrame {
             .mb(chrome.margin())
             .mt(chrome.top_margin())
             .rounded(chrome.radius())
-            .when(chrome.content_style() != WindowContent::Plain, |d| {
+            .when(chrome.content_style() == WindowContent::Layer, |d| {
                 d.bg(p.layer)
+            })
+            .when(chrome.content_style() == WindowContent::Card, |d| {
+                d.bg(Palette::current(cx).layer)
             })
             .when(chrome.has_content_border(), |d| {
                 // Keep geometry stable when the neighbouring region owns a shared line.
@@ -348,7 +359,7 @@ impl RenderOnce for WindowFrame {
                         .mb(chrome.margin())
                         .ml(chrome.margin())
                         .rounded(chrome.radius())
-                        .bg(p.layer)
+                        .bg(command_fill)
                 })
                 .child(slot)
                 .when(chrome.has_sidebar_border(), |d| {

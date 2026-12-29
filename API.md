@@ -433,7 +433,7 @@ fn workspace(chrome: WindowChrome) -> impl IntoElement {
 
 | 预设 | 标题栏 | 分隔线 | 侧栏边框 | 布局 |
 | --- | ---: | --- | --- | --- |
-| `Card` 卡片式 | 36 px | 关 | 关 | 默认，标题栏紧接圆角面板，左右和底部各留 8 px |
+| `Card` 卡片式 | 36 px | 关 | 关 | 默认，无整页底色和外框，左右和底部各留 8 px |
 | `Separated` 分隔式 | 36 px | 开 | 开 | 标题栏和工作区使用不同底色 |
 | `Integrated` 一体式 | 36 px | 关 | 关 | 标题栏、侧栏与内容共享底色 |
 
@@ -456,7 +456,7 @@ let chrome = WindowChrome {
 
 - `title_bar` 可选 `Integrated` 或 `Separated`。高度使用 32～56 逻辑像素。`divider` 控制横线。用 `.title_bar_actions(...)` 放置始终可见的操作，系统按钮与拖动区由窗口组件处理。
 - `sidebar` 可选 `Inline` 或 `Floating`。`sidebar_collapsed` 收起侧栏且不占空间。内嵌侧栏贴合窗口左侧。三种预设下，悬浮侧栏与内容区上下对齐，默认左、中、右及底部各留 8 px，顶部紧接标题栏。两块面板共用圆角和外边距。悬浮侧栏边框默认跟随内容边框，可用 `sidebar_border` 独立覆盖。相邻区域贴合时只绘制一条分隔线。
-- `content` 可选 `Plain`、`Layer` 或 `Card`。可用 `content_margin`、`content_radius`（均为 0～24 逻辑像素）及 `content_border` 单独覆盖。默认卡片的顶部不再额外留白，显式指定 `content_margin` 时四边使用同一边距。圆角在内容区有底色或边框时可见。分栏时在 `.content(...)` 传入 `Resizable`。虚拟列表用 `content_size(window_size, sidebar_width)` 计算可用尺寸，传入侧栏自身宽度，不含悬浮边距，无侧栏时传入 `px(0.)`。
+- 卡片式预设默认将 `content` 解析为 `Plain`。显式选择 `Layer` 时绘制连续内容层，选择 `Card` 时为整个工作区添加卡片底色和默认边框。可用 `content_margin`、`content_radius`（均为 0～24 逻辑像素）及 `content_border` 单独覆盖。默认卡片的顶部不再额外留白，显式指定 `content_margin` 时四边使用同一边距。圆角在内容区有底色或边框时可见。分栏时在 `.content(...)` 传入 `Resizable`。虚拟列表用 `content_size(window_size, sidebar_width)` 计算可用尺寸，传入侧栏自身宽度，不含悬浮边距，无侧栏时传入 `px(0.)`。
 - Windows 原生材质由宿主通过 `ThemeStyle`、`Material` 和 `theme::mica` 应用，可与所有预设搭配。固定大小的工具窗口可搭配 `.show_maximize(false)` 和原生窗口选项 `is_resizable: false`。
 
 Gallery 的布局覆盖项存放在 `gallery.json` 的 `chrome` 字段中，详情分栏偏好为 `splitDetails`。旧版预设会在读取时映射为兼容样式，并在下次保存时写入新值。主题文件不包含布局偏好。

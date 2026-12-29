@@ -71,7 +71,7 @@ cargo run --locked --features ui-tests --example gallery -- --check-cards
 
 运行 `cargo gallery` 打开画廊。应用从 `elegant_ui::application()` 或 `elegant_ui::kit::application()` 启动，使用官方 GPUI Kit 1.2.0 的窗口、输入和布局接口。窗口绘制阶段统一处理弹层缩放，命中区域保持最终尺寸。普通滚动条支持连续滚动、反向接管和按页移动。
 
-Windows 的显卡选择和软件渲染位于“设置 → 渲染”。运行 `cargo run --locked --features ui-tests --example gallery -- --check-graphics`，检查自动、WARP 软件设备、各物理显卡以及返回自动选择。记录来自当前窗口的实际渲染设备，读回图像保存在 `target/visual/devices`。测试使用临时偏好。
+Windows 的显卡选择和软件渲染位于“设置 → 渲染”。多个显示路径指向同一渲染 GUID 时只列出一次，优先使用直接路径。同型号的独立显卡仍可分别选择。运行 `cargo run --locked --features ui-tests --example gallery -- --check-graphics`，检查自动、WARP 软件设备、各物理显卡以及返回自动选择。记录来自当前窗口的实际渲染设备，读回图像保存在 `target/visual/devices`。测试使用临时偏好。
 
 Windows 构建默认使用 Windows SDK 的 FXC。可用 `GPUI_FXC_PATH` 指定编译器路径。若从其他系统交叉编译 Windows 发布包，`ELEGANT_UI_SHADERS_DIR` 应指向同版本 ElegantUI 在 Windows 构建生成的着色器目录。上游 GPUI 的着色器路径单独配置，两者的常量布局不同。
 
@@ -81,7 +81,7 @@ Windows 构建默认使用 Windows SDK 的 FXC。可用 `GPUI_FXC_PATH` 指定�
 
 在支持系统材质的 Windows 桌面上运行 `mise materials`。检查程序使用临时设置，分别在深浅色、开关动画下切换实色、云母、云母 Alt 和亚克力，覆盖快速反向选择和高对比度回退。它读取 DWM 背景类型和 GPUI 画面透明度，检查撤掉系统背景前是否已画好实色底。日志中的 alpha 来自系统合成前的画面，0 表示完全显示底材，255 表示完全遮挡底材。
 
-每种材质和主题都运行完整的网格与列表预览。检查卡片底色、标题区和内嵌控件后，将每个预览的最小、平均和最大 alpha 写入 `target/visual/materials/coverage.csv`。平均值含文字、图形和交互控件。对比同一示例时应区分背景填充与绘制内容，壁纸与图表等图形可使用实色。最终壁纸染色和桌面模糊需在激活的实窗中观察。
+每种材质和主题都运行完整的网格与列表预览。核对卡片间隙直接显示窗口底材、卡片仅使用一次默认填充、标题区没有追加底色后，将每个预览的最小、平均和最大 alpha 写入 `target/visual/materials/coverage.csv`。平均值含文字、图形和交互控件。对比同一示例时应区分背景填充与绘制内容，壁纸与图表等图形可使用实色。最终壁纸染色和桌面模糊需在激活的实窗中观察。
 
 用 `mise gallery -- --defaults` 检查首次启动和恢复默认。在“设置 → 外观”确认颜色模式跟随系统、窗口材质为实色，依次选择四种材质。让窗口跨过明暗背景的交界处，检查标题栏、导航文字与设置说明。
 

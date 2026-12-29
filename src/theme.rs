@@ -144,7 +144,7 @@ impl MaterialLayer {
         static INSET: Fills = Fills::new();
         let (cache, key) = match self {
             Self::Frame => (&FRAME, "material-frame"),
-            Self::Card => (&CARD, "material-card"),
+            Self::Card => (&CARD, "layer"),
             Self::Inset => (&INSET, "material-inset"),
         };
         let colors = cache.get_or_init(|| {
@@ -190,18 +190,35 @@ impl Palette {
         palette
     }
 
-    /// Resolve surface fills per window. The cached palette and controls stay
-    /// unchanged for opaque windows sharing the same application theme.
+    /// Frame, card and nested fills follow the same WinUI roles on solid and
+    /// system backgrounds. Only contrast correction depends on the window.
     pub(crate) fn for_surface(window: &Window, cx: &App, layer: MaterialLayer) -> Self {
         let mut palette = Self::current(cx);
-        if has_material(window, cx) {
-            let style = ThemeStyle::current();
-            if !style.requires_solid_background() {
-                [palette.layer, palette.layer_strong] =
-                    layer.fills(palette.dark, style.tokens.surface_opacity);
+        let style = ThemeStyle::current();
+        if !style.high_contrast {
+            let opacity = style.tokens.surface_opacity;
+            [palette.layer, palette.layer_strong] = layer.fills(palette.dark, opacity);
+            if palette.dark && backdrop(window, cx).is_some_and(|b| b.target == Material::Acrylic) {
+                palette.protect_acrylic_text(layer, opacity);
             }
         }
         palette
+    }
+
+    fn protect_acrylic_text(&mut self, layer: MaterialLayer, opacity: u8) {
+        // White behind dark Acrylic is the worst case for light text. Card
+        // layouts have no intermediate content fill. The gray continuous
+        // layer can only reduce that worst-case luminance.
+        let mut limit = white().blend(self.background.opacity(backdrop_opacity(Material::Acrylic)));
+        if !matches!(layer, MaterialLayer::Frame) {
+            limit = limit.blend(MaterialLayer::Card.fills(true, opacity)[1]);
+        }
+        if matches!(layer, MaterialLayer::Inset) {
+            limit = limit.blend(self.layer).blend(self.layer_strong);
+        }
+        self.ink = legible_ink(limit, self.ink);
+        self.muted = supporting_ink(self.muted, limit, self.ink);
+        self.faint = supporting_ink(self.faint, limit, self.ink);
     }
 
     pub(crate) fn for_inset(window: &Window, cx: &App) -> Self {
@@ -1338,22 +1355,43 @@ mod contrast_tests {
     fn material_surfaces_keep_text_contrast_across_opacity_settings() {
         use super::MaterialLayer::{Card, Frame, Inset};
         for dark in [false, true] {
-            let tint = token("window-bg", dark).opacity(backdrop_opacity(Material::Acrylic));
+            let bg = token("window-bg", dark);
+            let tint = bg.opacity(backdrop_opacity(Material::Acrylic));
             for opacity in [30, 50, 75, 100, 125, 150, 180] {
                 let [panel, _] = Frame.fills(dark, opacity);
                 let [inset, header] = Inset.fills(dark, opacity);
+                let mut palette = super::Palette {
+                    dark,
+                    background: bg,
+                    ink: token("ink", dark),
+                    muted: token("ink-2", dark),
+                    layer: inset,
+                    layer_strong: header,
+                    ..Default::default()
+                };
+                let mut card_palette = palette;
+                if dark {
+                    palette.protect_acrylic_text(Inset, opacity);
+                    card_palette.protect_acrylic_text(Card, opacity);
+                }
                 for behind in [black(), white()] {
-                    let base = behind.blend(tint).blend(panel);
-                    for card in Card.fills(dark, opacity) {
-                        let card = base.blend(card);
-                        let row = card.blend(inset);
-                        for surface in [base, card, row, row.blend(header)] {
-                            for role in ["ink", "ink-2"] {
-                                let ratio = contrast_ratio(token(role, dark), surface);
-                                assert!(
-                                    ratio >= 4.5,
-                                    "{role} dark={dark} opacity={opacity} ratio={ratio}"
-                                );
+                    let root = behind.blend(tint);
+                    for base in [root, root.blend(panel)] {
+                        for fill in Card.fills(dark, opacity) {
+                            let card = base.blend(fill);
+                            let row = card.blend(inset);
+                            for (surface, p) in [
+                                (card, card_palette),
+                                (row, palette),
+                                (row.blend(header), palette),
+                            ] {
+                                for ink in [p.ink, p.muted] {
+                                    let ratio = contrast_ratio(ink, surface);
+                                    assert!(
+                                        ratio >= 4.5,
+                                        "dark={dark} opacity={opacity} ratio={ratio}"
+                                    );
+                                }
                             }
                         }
                     }
@@ -1363,24 +1401,22 @@ mod contrast_tests {
     }
 
     #[test]
-    fn dark_materials_keep_the_frame_below_the_card_without_stacking_white() {
+    fn winui_frame_card_and_control_brushes_match_the_default_argb_values() {
         use super::MaterialLayer::{Card, Frame, Inset};
-        let [panel, _] = Frame.fills(true, 100);
-        let [card, hover] = Card.fills(true, 100);
-        let [inset, header] = Inset.fills(true, 100);
-        // Compare the two layers together: a dark tint can look subtle even
-        // when it hides most of the desktop color variation.
-        assert!((1. - panel.a) * (1. - card.a) >= 0.92);
-        let base = token("window-bg", true);
-        let frame = base.blend(panel);
-        let resting = frame.blend(card);
-        let row = resting.blend(inset);
-        assert!(luminance(base) < luminance(frame));
-        assert!(luminance(frame) < luminance(resting));
-        assert!(luminance(resting) < luminance(frame.blend(hover)));
-        assert!(luminance(resting) < luminance(row));
-        assert!(luminance(row) < luminance(row.blend(header)));
-        assert!(panel.l < card.l && inset.l < card.l);
+        let argb = |color: super::Hsla| {
+            let c = super::Rgba::from(color);
+            u32::from_be_bytes([c.a, c.r, c.g, c.b].map(|v| (v * 255.).round() as u8))
+        };
+        for (dark, frame, card, inset, control) in [
+            (false, 0x80ffffff, 0xb3ffffff, 0x80f6f6f6, 0xb3ffffff),
+            (true, 0x4c3a3a3a, 0x0dffffff, 0x08ffffff, 0x0fffffff),
+        ] {
+            assert_eq!(argb(Frame.fills(dark, 100)[0]), frame);
+            assert_eq!(argb(Card.fills(dark, 100)[0]), card);
+            assert_eq!(argb(Inset.fills(dark, 100)[0]), inset);
+            assert_eq!(argb(token("control", dark)), control);
+            assert_eq!(argb(token("layer", dark)), card);
+        }
     }
 
     #[test]
