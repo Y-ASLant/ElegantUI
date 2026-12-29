@@ -51,12 +51,27 @@ def signatures(name):
     raise ValueError(f"missing rustdoc for {name}. Run cargo doc --locked --lib --no-deps")
 
 
+def defaults_index():
+    rows = {}
+    for line in (ROOT / "docs/defaults.md").read_text(encoding="utf-8").splitlines():
+        if not line.startswith("| ["):
+            continue
+        columns = [s.strip() for s in line.strip("|").split("|")]
+        link = re.fullmatch(r"\[(\w+)\]\(components/\1\.md\)", columns[0])
+        if not link or len(columns) != 5 or not all(columns) or link[1] in rows:
+            raise ValueError(f"Invalid or duplicate defaults row: {line}")
+        rows[link[1]] = columns[1:]
+    return rows
+
+
 def build():
     listing = examples()
+    defaults = defaults_index()
     pages = {}
     intro = ["# 组件参考 · Component reference", "",
              "从名称进入组件页面。示例链接定位到画廊中的真实渲染函数。完整的继承方法和类型定义见本地 Rustdoc。",
              "Open a component for its constructor, callbacks, usage and live demo source. Run \u0060cargo doc --locked --lib --no-deps\u0060 for inherited methods and supporting types.", "",
+             "[默认尺寸、空值、选择和编辑状态](../defaults.md)", "",
              "| Component | 示例 | Usage |", "| --- | --- | --- |"]
     data = (ROOT / "docs/components.tsv").read_text(encoding="utf-8")
     for record in sorted(data.splitlines()):
@@ -70,6 +85,15 @@ def build():
         callbacks = [m for m in methods if re.search(r"fn (on_|subscribe)", m)]
         builders = [m for m in methods if m not in callbacks]
         traits = [t for t in ("Sizable", "Disableable", "OnChange", "Focusable") if f'id="impl-{t}-for-' in full]
+        if name not in defaults:
+            raise ValueError(f"Missing component in docs/defaults.md: {name}")
+        size, enabled, editable, _ = defaults[name]
+        supports_disabled = "Disableable" in traits or any("fn disabled(" in m for m in methods)
+        supports_readonly = any(re.search(r"fn read_?only\(", m) for m in methods)
+        if enabled != ("可用" if supports_disabled else "—") or editable != ("可编辑" if supports_readonly else "—"):
+            raise ValueError(f"Disabled or read-only API changed: {name}")
+        if "Sizable" in traits and size not in {"XSmall", "Small", "Medium", "Large", "随子项"}:
+            raise ValueError(f"Missing default size for {name}")
         lines = [f"# {name} · {label}", "", f"\u0060elegant_ui::component::{name}\u0060", "",
                  "## 使用与默认行为 · Usage and defaults", "", guidance, "", notes, "",
                  f"[Gallery · {sample}](../../{source}) · [API](../../API.md) · [Index](README.md)", ""]
@@ -83,6 +107,8 @@ def build():
             lines += ["详细关联类型和继承方法见 Rustdoc。 See Rustdoc for associated types and trait methods.", ""]
         pages[name] = "\n".join(lines)
         intro.append(f"| [{name}]({name}.md) | {label} | {guidance} |")
+    if extra := defaults.keys() - pages.keys():
+        raise ValueError(f"Obsolete defaults entries: {sorted(extra)}")
     pages["README"] = "\n".join(intro) + "\n"
     return pages
 

@@ -18,13 +18,14 @@
 | `mise ci` | 依次运行格式检查、Clippy、全功能测试、文档测试和 API 检查 |
 | `mise api-check` | 执行兼容性反例，比较五组功能配置的公开 API，核对禁用状态清单 |
 | `mise docs` | 生成组件库 Rustdoc |
+| `mise states` | 生成状态矩阵、展开与关闭回放和离线对照页，见 [VISUAL.md](VISUAL.md) |
+| `mise soak` | 在单个测试进程循环开关窗口并记录内存，默认运行 30 万轮 |
 | `mise perf` | 串行运行大表与图表压力测试，建议在机器空闲时使用 |
 | `mise frames` | 检查[实窗帧率](PERFORMANCE.md)。追加 `-- --catalog` 检查目录空闲绘制，追加 `-- --startup-only` 测量加载页启动 |
 | `mise windows` | 检查三种窗口样式、组合配置和边框开关，输出深浅色截图 |
 | `mise materials` | 在支持系统材质的 Windows 设备检查四种背景、快速切换和高对比度回退 |
 | `mise visual` | 检查卡片和多 DPI 截图，保留原基准 |
 | `mise tour` | 逐项巡检 Gallery 动效和组件配置面板 |
-| `mise states` | 生成[控件状态矩阵](VISUAL.md#控件状态矩阵)，检查高对比度、RTL 和大字号 |
 | `mise pack` | 本地打包并验证 crate，包含打包范围内尚未提交的改动，不发布 |
 
 `mise frames`、`mise visual` 和 `mise tour` 需要可用的桌面会话，使用开启 `ui-tests` 的 Release 画廊。Windows 上重新链接前请关闭正在运行的同名程序。完整的跨平台和功能组合检查见[构建矩阵](#构建矩阵)。

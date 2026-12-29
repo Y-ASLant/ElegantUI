@@ -4,7 +4,9 @@ mod state_checks;
 use super::super::{inspector, open};
 use super::*;
 use elegant_ui::theme::ThemeStyle;
-use gpui_kit::{IntoElement, base::LayoutDirection};
+use gpui_kit::{
+    IntoElement, MouseButton, MouseDownEvent, MouseUpEvent, PlatformInput, base::LayoutDirection,
+};
 
 const W: u32 = 680;
 const H: u32 = 368;
@@ -58,7 +60,14 @@ pub(super) fn scene(
         Some(lab) => w.with_id(entry.id, |w| inspector::states::preview(lab, ui, w, cx)),
         None => preview(ui, entry, w, cx).into_any_element(),
     };
-    div().id("state-matrix").size_full().bg(p.background).child(
+    let center = cx.try_global::<Mode>() == Some(&Mode::Expanded);
+    let root = div().id("state-matrix").size_full().bg(p.background);
+    let root = if center {
+        root.flex().items_center().justify_center()
+    } else {
+        root
+    };
+    root.child(
         div()
             .w(px(W as f32).min(w.viewport_size().width))
             .h(px(H as f32))
@@ -145,11 +154,51 @@ pub(super) async fn run(view: Entity<View>, cx: &mut gpui_kit::AsyncWindowContex
                     w.simulate_mouse_move(point(px(800.), px(420.)), cx);
                     view.update(cx, |ui, cx| mount(ui, entry, case, w, cx));
                     ensure!(cx.reduce_motion(), "unexpected animation in snapshot mode");
-                    draw_at_scale(w, cx, 1.)
+                    draw_at_scale(w, cx, 1.)?;
+                    if matches!(case, "hover" | "pressed")
+                        && let Some(dx) = inspector::states::pointer_target(entry.id)
+                    {
+                        let position = point(px(W as f32 / 2. + dx), px(H as f32 / 2.));
+                        w.simulate_mouse_move(position, cx);
+                        draw_at_scale(w, cx, 1.)?;
+                        if case == "pressed" {
+                            w.dispatch_event(
+                                PlatformInput::MouseDown(MouseDownEvent {
+                                    position,
+                                    button: MouseButton::Left,
+                                    click_count: 1,
+                                    ..Default::default()
+                                }),
+                                cx,
+                            );
+                        }
+                    }
+                    if case == "focus" && matches!(entry.id, "editor" | "textarea") {
+                        w.dispatch_keystroke(
+                            gpui_kit::Keystroke::parse_with_os("tab", cx.platform_info().os)
+                                .unwrap(),
+                            cx,
+                        );
+                    }
+                    Ok(())
                 })??;
                 let image = cx.update(|w, cx| -> Result<_> {
                     draw_at_scale(w, cx, 1.)?;
                     let frame = w.render_to_image()?;
+                    if case == "pressed" && inspector::states::pointer_target(entry.id).is_some() {
+                        // Release off the control; do not commit a choice during capture.
+                        let position = point(px(5.), px(5.));
+                        w.simulate_mouse_move(position, cx);
+                        w.dispatch_event(
+                            PlatformInput::MouseUp(MouseUpEvent {
+                                position,
+                                button: MouseButton::Left,
+                                click_count: 1,
+                                ..Default::default()
+                            }),
+                            cx,
+                        );
+                    }
                     ensure!(
                         frame.width() >= W && frame.height() >= H,
                         "window too small"

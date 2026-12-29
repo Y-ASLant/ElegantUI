@@ -1,12 +1,12 @@
 profiles light dark hc-light hc-dark zoom rtl
 button control hover pressed focus disabled busy long
-switch control disabled checked unchecked labeled long
-segments control disabled selected long item-disabled
-input control disabled focus invalid readonly long
-search_field control disabled focus readonly long
+switch control disabled checked unchecked labeled long hover pressed
+segments control disabled selected long item-disabled hover pressed
+input control disabled focus invalid readonly long filled
+search_field control disabled focus readonly long filled
 pill control error long
-editor control disabled
-command control item-disabled header no-search
+editor control disabled readonly focus
+command control item-disabled header no-search empty long
 accordion control disabled expanded long item-disabled
 avatar control disabled long
 pagination control disabled first last compact
@@ -15,19 +15,19 @@ time_field control disabled invalid
 empty_state control long
 skeleton control busy
 side_menu control item-disabled selected collapsed
-list_view control item-disabled suffix selected
-checkbox control disabled checked unchecked mixed long
-radio control disabled checked unchecked long
+list_view control item-disabled suffix selected hover pressed long
+checkbox control disabled checked unchecked mixed long hover pressed
+radio control disabled checked unchecked long hover pressed
 slider control disabled min max
-combobox control disabled long
-textarea control disabled long
+combobox control disabled long selected
+textarea control disabled long readonly focus
 label control disabled masked long
-badge control error long
+badge control error long zero overflow
 alert control error banner long
-progress control busy long
-popover control disabled long
+progress control busy long min max error
+popover control disabled long hover pressed
 tag control disabled error outline long
-select control disabled selected long plain
+select control disabled selected long plain hover pressed
 icon_buttons control hover pressed focus disabled busy long
 keycaps control long
 keys_inline control long
@@ -35,21 +35,21 @@ loading control busy
 tones control hover pressed focus disabled busy long
 small control hover pressed focus disabled busy long
 disabled control hover pressed focus disabled busy long
-toggle control disabled checked unchecked labeled long
-stepper control disabled
+toggle control disabled checked unchecked labeled long hover pressed
+stepper control disabled min max
 recorder control disabled
 status control error long
 date control disabled long
 date_range control disabled long
 color control disabled
 sizes control hover pressed focus disabled busy long
-keyed control disabled selected long plain
-input_event control disabled focus invalid readonly long
+keyed control disabled selected long plain hover pressed
+input_event control disabled focus invalid readonly long filled
 loading_button control hover pressed focus disabled busy long
 breadcrumb control disabled long item-disabled
-link control disabled long
-rating control disabled
-collapsible control disabled expanded long
+link control disabled long hover pressed
+rating control disabled min max
+collapsible control disabled expanded long hover pressed
 tree_select control disabled
 cascader control disabled
 transfer_list control disabled item-disabled
@@ -62,10 +62,10 @@ number_input control disabled
 auto_complete control disabled
 tour control disabled
 event_timeline control disabled
-button_group control disabled selected
-toggle_button control disabled selected
-toggle_group control disabled selected
-input_group control disabled empty
+button_group control disabled selected hover pressed
+toggle_button control disabled selected hover pressed
+toggle_group control disabled selected hover pressed
+input_group control disabled empty invalid long readonly focus
 otp_input control disabled partial masked
 vertical_slider control disabled min max
 progress_circle control min max busy

@@ -19,7 +19,7 @@
 
 ## 在宿主中启用编辑与表格操作
 
-- **Editor**　让输入、撤销与搜索共用同一个 `EditorState`。在该实体上设置 `set_search_regex(true, cx)` 和 `set_search_query` 后，可用 `next_search_match` 切换结果。签名帮助和符号重命名分别依赖 `SignatureHelpProvider`、`RenameProvider`。宿主提供文档位置、当前项目的语义分析和可应用的编辑结果。示例不连接外部语言服务器。
+- **Editor**　让输入、撤销与搜索共用同一个 `EditorState`。在该实体上设置 `set_search_regex(true, cx)` 和 `set_search_query` 后，可用 `next_search_match` 切换结果。签名帮助和符号重命名分别依赖 `SignatureHelpProvider`、`RenameProvider`。宿主提供文档位置、当前项目的语义分析和可应用的编辑结果。[语言服务回放](../tests/advanced/services.rs)实现了单行表达式的本地宿主，使用 `EditorState::lsp_mut()` 登记两个提供者，检查当前参数、取消、确认及单次撤销。提供者接收字节偏移，返回的单行编辑范围按 UTF-16 列计数。多处选择另用 `SelectNextOccurrence` 与 `SelectAllOccurrences` 验证独立单词。测试不连接外部语言服务器。
 - **DataTable**　在 `TableState` 开启 `cell_selectable(true).multiple(true)` 后，用 Shift 与方向键扩选。委托的 `cell_text` 决定复制内容，`row_key` 应返回稳定且唯一的记录标识。见[文件列表示例](../examples/gallery/integrations.rs)。
 
 ## 日期与步骤

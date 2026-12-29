@@ -259,6 +259,116 @@ mod windows {
         });
     }
 
+    struct Composed {
+        query: Entity<InputState>,
+        record: Entity<DataGridState>,
+        actions: usize,
+    }
+
+    impl Render for Composed {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            div()
+                .w_full()
+                .flex()
+                .flex_col()
+                .gap(design::space::scaled(design::space::SECTION))
+                .child(
+                    Toolbar::new("files")
+                        .child(Button::new("add").label("添加"))
+                        .child(
+                            Button::new("locked")
+                                .label("禁用")
+                                .disabled(true)
+                                .on_click(cx.listener(|s, _, _, _| s.actions += 1)),
+                        ),
+                )
+                .child(
+                    Form::vertical("form")
+                        .field(
+                            "名称",
+                            div()
+                                .debug_selector(|| "readonly-field".into())
+                                .w_full()
+                                .child(TextField::new(&self.query).readonly(true)),
+                        )
+                        .field(
+                            "空列表",
+                            Select::new("blank")
+                                .placeholder("无可用项")
+                                .on_open_change(cx.listener(|s, _, _, _| s.actions += 1)),
+                        )
+                        .on_submit("保存", |_, _| {}),
+                )
+                .child(
+                    div()
+                        .h(px(130.))
+                        .child(DataGrid::new(&self.record).numeric_columns([1])),
+                )
+        }
+    }
+
+    #[test]
+    fn toolbar_form_and_grid_preserve_their_default_geometry_and_input_policy() {
+        let mut app = TestAppContext::single();
+        app.update(elegant_ui::init);
+        let (view, cx) = app.add_window_view(|w, cx| Composed {
+            query: cx.new(|cx| InputState::new(w, cx).default_value("immutable")),
+            record: cx.new(|cx| DataGridState::new(["项目", "数量"], [["001", "18"]], w, cx)),
+            actions: 0,
+        });
+        for (width, font, density) in [
+            (640., 13., Density::Standard),
+            (400., 16., Density::Compact),
+            (520., 12., Density::Comfortable),
+        ] {
+            cx.simulate_resize(size(px(width), px(540.)));
+            cx.update(|w, cx| {
+                theme::set_font_size(font);
+                let mut profile = ThemeStyle::default();
+                profile.density = density;
+                profile.apply(kit::component::ThemeMode::Light, w, cx);
+                w.draw(cx).clear(cx);
+                w.draw(cx).clear(cx);
+            });
+            let a = cx.debug_bounds("button-add").unwrap();
+            let b = cx.debug_bounds("button-locked").unwrap();
+            assert_eq!(a.size.height, design::control_height(ControlSize::Small));
+            assert_eq!(a.top(), b.top());
+            assert!(b.left() > a.right());
+            let name = cx.debug_bounds("readonly-field").unwrap();
+            let select = cx.debug_bounds("select-trigger").unwrap();
+            let save = cx.debug_bounds("button-submit").unwrap();
+            let medium = design::control_height(ControlSize::Medium);
+            for bounds in [name, select, save] {
+                assert_eq!(bounds.size.height, medium, "{bounds:?}");
+                assert!(bounds.left() >= px(0.) && bounds.right() <= px(width));
+            }
+            assert_eq!(name.left(), select.left());
+            assert!(name.bottom() <= select.top() && select.bottom() <= save.top());
+            let heading = cx.debug_bounds("edit-header-1").unwrap();
+            assert_eq!(
+                heading.right(),
+                cx.debug_bounds("edit-value-0-1").unwrap().right()
+            );
+            assert!(save.bottom() < heading.top());
+            for point in [b.center(), select.center(), name.center()] {
+                cx.simulate_click(point, Default::default());
+            }
+            cx.simulate_input("!");
+            cx.update(|w, cx| {
+                w.draw(cx).clear(cx);
+                let state = view.read(cx);
+                assert_eq!(state.actions, 0);
+                assert_eq!(state.query.read(cx).value().as_ref(), "immutable");
+            });
+            assert!(cx.debug_bounds("choice-body").is_none());
+        }
+        cx.update(|w, cx| {
+            theme::set_font_size(theme::base_font_size());
+            ThemeStyle::default().apply(kit::component::ThemeMode::Light, w, cx);
+        });
+    }
+
     struct SheetView(Entity<DataGridState>);
     impl Render for SheetView {
         fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {

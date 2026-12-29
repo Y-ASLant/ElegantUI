@@ -34,13 +34,13 @@
 
 | 任务 | Fluent 入口 | 回归验证 |
 | --- | --- | --- |
-| 输入间隔 | [带单位输入](examples/gallery/families.rs#L297) 的前后缀与可编辑文本分开。输入错误时显示校验边框 | 检查输入值、重复渲染后的 Change 次数和 Enter 通知 |
-| 选择格式 | [可用格式选择](examples/gallery/families.rs#L332) 用 `search_placeholder` 启用键名和标签筛选，重新打开清空查询。默认保留首字符定位。多选使用 `Combobox` | 鼠标禁用项、方向键跳过、首字符定位、Esc 取消、清除与展开次数 |
+| 输入间隔 | [带单位输入](examples/gallery/families.rs#L310) 的前后缀与可编辑文本分开。输入错误时显示校验边框 | 检查输入值、重复渲染后的 Change 次数和 Enter 通知 |
+| 选择格式 | [可用格式选择](examples/gallery/families.rs#L345) 用 `search_placeholder` 启用键名和标签筛选，重新打开清空查询。默认保留首字符定位。多选使用 `Combobox` | 鼠标禁用项、方向键跳过、首字符定位、Esc 取消、清除与展开次数 |
 | 搜索命令 | [命令面板](examples/gallery/advanced.rs#L290) 支持标题、页脚、空结果插槽和分隔线。`on_change` 报告高亮键，`on_confirm` 执行命令 | [回放](tests/advanced.rs) 检查空结果、过滤后的分组键和一次确认 |
 | 路径与展开 | `BreadcrumbItem::on_click` 优先于路径的统一回调。手风琴的 `expanded` 覆盖单项 `open` | 同时检查 `on_toggle_click` 的显示索引和 `on_change` 的稳定键，跳过禁用项 |
 | 应用预设 | `Dialog::trigger` 包住没有自身操作的按钮，`on_ok` 或 `on_cancel` 返回 false 保留弹窗 | [整窗回放](examples/export_review.rs) 检查筛选、取消、重新打开和应用。专项测试还覆盖拒绝关闭、焦点与嵌套 |
-| 说明浮层 | [常驻说明](examples/gallery/families.rs#L363) 关闭外部点击收起，保留 Esc | 检查点击外部后内容保留、Esc 后消失 |
-| 同步开关 | [状态文字与颜色](examples/gallery/families.rs#L381) 保留布尔回调，按阅读方向放置开关文字 | 输入回放断言模型更新，状态矩阵验证选中与禁用效果 |
+| 说明浮层 | [常驻说明](examples/gallery/families.rs#L376) 关闭外部点击收起，保留 Esc | 检查点击外部后内容保留、Esc 后消失 |
+| 同步开关 | [状态文字与颜色](examples/gallery/families.rs#L394) 保留布尔回调，按阅读方向放置开关文字 | 输入回放断言模型更新，状态矩阵验证选中与禁用效果 |
 
 [专项测试](tests/kit_parity.rs) 在虚拟窗口中验证以上交互。[矩阵说明](VISUAL.md#控件状态矩阵) 区分了像素验证、交互回放和需实机检查的行为。引用同一原生模块能保证类型相同，不能证明每个 Fluent 封装的所有行为都与原生版本相同。
 
@@ -65,12 +65,12 @@
 
 | 模块 | 入口与示例 | 交互约定 |
 | --- | --- | --- |
-| button | [ButtonGroup](examples/gallery/families.rs#L97) | 复用 Kit 的连排边框和焦点行为。子项使用 `GroupButton`，`OnChange` 返回选中索引 |
-| button | [Toggle](examples/gallery/families.rs#L131)、[ToggleGroup](examples/gallery/families.rs#L146) | Kit 处理激活与组内导航，ElegantUI 统一选中底色和禁用反馈。组内事件返回布尔切片 |
-| input | [InputGroup](examples/gallery/families.rs#L172) | `InputGroupInput` 和 `InputGroupTextarea` 复用宿主的编辑实体。附加区支持文本和按钮 |
-| input | [OtpInput](examples/gallery/families.rs#L207) | 复用 `OtpState`，输入变化和填满最后一格分别通知宿主 |
-| slider | [Slider](examples/gallery/families.rs#L241) | 支持纵向、反向填充、Tab 顺序和焦点停靠 |
-| progress | [ProgressCircle](examples/gallery/families.rs#L268) | 共用主题强调色，支持定值、加载状态与中央内容 |
+| button | [ButtonGroup](examples/gallery/families.rs#L110) | 复用 Kit 的连排边框和焦点行为。子项使用 `GroupButton`，`OnChange` 返回选中索引 |
+| button | [Toggle](examples/gallery/families.rs#L144)、[ToggleGroup](examples/gallery/families.rs#L159) | Kit 处理激活与组内导航，ElegantUI 统一选中底色和禁用反馈。组内事件返回布尔切片 |
+| input | [InputGroup](examples/gallery/families.rs#L185) | `InputGroupInput` 和 `InputGroupTextarea` 复用宿主的编辑实体。附加区支持文本和按钮 |
+| input | [OtpInput](examples/gallery/families.rs#L220) | 复用 `OtpState`，输入变化和填满最后一格分别通知宿主 |
+| slider | [Slider](examples/gallery/families.rs#L254) | 支持纵向、反向填充、Tab 顺序和焦点停靠 |
+| progress | [ProgressCircle](examples/gallery/families.rs#L281) | 共用主题强调色，支持定值、加载状态与中央内容 |
 
 ## 使用 ElegantUI 约定的新控件（8）
 

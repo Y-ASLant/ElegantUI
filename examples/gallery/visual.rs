@@ -1,5 +1,7 @@
 //! Native GPUI screenshot runner. The fixed logical preview fits even at 200%.
 //! Captures only Gallery content; OS chrome, Mica, FPS and the cursor are excluded.
+#[path = "expanded.rs"]
+mod expanded;
 #[path = "states.rs"]
 mod states;
 use super::{ENTRIES, Entry, View, preview, surface};
@@ -29,6 +31,7 @@ pub(super) enum Mode {
     Cards,
     Windows,
     States,
+    Expanded,
 }
 impl Mode {
     pub(super) fn requested() -> Option<Self> {
@@ -38,6 +41,7 @@ impl Mode {
             Some("--check-cards") => Some(Self::Cards),
             Some("--check-windows") => Some(Self::Windows),
             Some("--inspect-tour") => Some(Self::Inspect),
+            Some("--check-expanded") => Some(Self::Expanded),
             Some("--check-states") => Some(Self::States),
             _ => None,
         }
@@ -51,7 +55,7 @@ pub(super) fn scene(
     w: &mut Window,
     cx: &mut Context<View>,
 ) -> Stateful<Div> {
-    if cx.try_global::<Mode>() == Some(&Mode::States) {
+    if matches!(cx.try_global::<Mode>(), Some(Mode::States | Mode::Expanded)) {
         return states::scene(ui, entry, w, cx);
     }
     let p = ui.palette();
@@ -86,6 +90,7 @@ pub(super) fn start(view: &Entity<View>, w: &mut Window, cx: &mut App, mode: Mod
             Mode::Cards => Box::pin(capture_cards(view, cx)).await,
             Mode::Windows => Box::pin(capture_windows(view, cx)).await,
             Mode::Inspect => Box::pin(inspect(view, cx)).await,
+            Mode::Expanded => Box::pin(expanded::run(view, cx)).await,
             Mode::States => Box::pin(states::run(view, cx)).await,
             Mode::Record | Mode::Check => Box::pin(run(view, cx, mode)).await,
         };

@@ -1,5 +1,7 @@
 # ElegantUI 组件接口
 
+查看[全部组件的默认尺寸、可编辑性与初值约定](docs/defaults.md)。
+
 对照 [GPUI Kit 1.2.0 标准组件清单](docs/kit-catalog.tsv)查找原生入口与 Fluent 入口。[标准组件接入指南](docs/kit-guide.md)包含组合式表格、确认弹窗和焦点管理示例。
 
 - `AccordionItem` 支持独立的 `accessibility_label` 与 `accessibility_id`。默认使用条目文字作为可访问名称。

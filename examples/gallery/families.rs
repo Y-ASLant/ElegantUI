@@ -41,7 +41,20 @@ impl State {
             "toggle_button" => self.pinned = selected,
             "toggle_group" => self.styles = [true, selected, selected],
             "input_group" => self.domain.update(cx, |field, cx| {
-                field.set_value(if case == "empty" { "" } else { "example.org" }, w, cx);
+                field.set_value(
+                    match case {
+                        "empty" => "",
+                        "invalid" => "bad domain",
+                        "readonly" => "docs.example.org",
+                        "long" => "documents.example.org/teams/design/recently-shared-reports",
+                        _ => "example.org",
+                    },
+                    w,
+                    cx,
+                );
+                if case == "focus" {
+                    field.focus(w, cx);
+                }
             }),
             "otp_input" => self.code.update(cx, |state, cx| {
                 state.set_masked(case == "masked", w, cx);

@@ -100,10 +100,23 @@ cargo run --locked --release --features ui-tests --example gallery -- --check-st
 
 在 `target/visual/states/matrix.json` 中查看各示例的采样状态、总数和异常记录。每个 `rows` 条目的 `cases` 列出实际写入的状态，对应同目录下的 `<示例 ID>-<状态>.png`。例如，可以对照 `search_field-light.png` 和 `search_field-zoom.png` 检查搜索框在默认字号和 16 px 正文下的布局。
 
+### 展开与关闭
+
+`mise states` 依次生成默认状态、实窗展开回放和离线对照页。完成后打开 `target/visual/states/index.html`，按名称或 API 搜索。选择“仅显示可展开示例”，切换“打开后”和“关闭后”，对照同一次操作的两帧。单独运行时用以下命令补齐展开记录和索引。
+
+```powershell
+cargo run --locked --release --features ui-tests --example gallery -- --check-expanded
+python -B -X utf8 tools/state_gallery.py
+```
+
+[展开清单](tests/visual/expanded.txt)记录 77 个示例。回放按实际触发方式操作面板、菜单、下拉框、提示、通知和独立子窗口。面板与菜单同时核对宿主状态，普通弹层比较打开前、展开时和返回后的画面。子窗口只关闭本次回放创建的窗口。对话框用 Esc 取消，不执行确认操作。报告与原图位于 `target/visual/states/expanded/`。这 154 张截图与状态矩阵分开计数。
+
+悬停和按下用例对真实目标发送指针事件，在控件外释放以避免提交。按钮另有构造器状态预览。打开选择菜单、聚焦编辑器、查看只读文本、零计数及溢出徽标等均有独立记录。新增示例时更新相应清单，再检查回放结果。
+
 ### 覆盖范围和回归检查
 
 - [示例清单](tests/visual/entries.txt) 中每项都接受六种环境渲染和虚拟窗口输入回放。目前共 216 个示例。回放检查悬停、释放或模型值变化，具体断言见 [motion_audit.rs](examples/gallery/motion_audit.rs)。`target/visual/states/interactions.json` 记录各阶段的绘制变化和模型断言。纯文字变化可能不会改变绘制矩形。
-- [控件清单](tests/visual/control-states.txt) 为 74 个示例另列 272 次基准及独立状态渲染。两类渲染合计 1,568 次。子项禁用和整组禁用分别验证。控制台、图表等组合示例按实际交互验证，不能以六种环境计作六种控件状态。
+- [控件清单](tests/visual/control-states.txt) 为 74 个示例另列 324 次基准及独立状态渲染。两类渲染合计 1,620 次。子项禁用和整组禁用分别验证。控制台、图表等组合示例按实际交互验证，不能以六种环境计作六种控件状态。
 - 新增状态时先改 [构造与状态应用](examples/gallery/inspector/states.rs)。运行下面的虚拟测试，比较 `target/visual/control-states.txt` 和已提交的清单，复核每个变化后更新清单。CI 还会对照 PR 目标或推送前的原清单，防止同时删掉测试和预期。
 - 虚拟窗口逐项核对实际挂载与非空布局。Windows CI 另以软件 Direct3D 执行实窗采样并上传矩阵。实窗运行需要可用的桌面会话。
 
@@ -126,7 +139,7 @@ cargo run --locked --features ui-tests --example gallery -- --check-states --sof
 
 [局部检查](examples/gallery/state_checks.rs)使用状态矩阵的 680 × 368 固定画布，检查验证码六格的左右边界、组合输入框外框、按钮组选中底色与文字、附件错误文字及按钮焦点环四角。失败时在 `matrix.json` 查看文件名和原因。布局有意调整后，先确认采样区域仍落在对应控件上。保留“计数文案可见但输入格消失”的反例。
 
-`cargo test --locked --features ui-tests --example gallery state_matrix_mounts` 还检查窄窗口与大字号、高对比度与禁用、RTL 与长文本、紧凑密度与焦点等组合。它们在虚拟窗口单独运行，不计入 1,568 张实窗图。执行 `cargo test --locked --features ui-tests --test inventory` 验证过滤、选择、输入纠错和单次提交。
+`cargo test --locked --features ui-tests --example gallery state_matrix_mounts` 还检查窄窗口与大字号、高对比度与禁用、RTL 与长文本、紧凑密度与焦点等组合。它们在虚拟窗口单独运行，不计入 1,620 张实窗图。执行 `cargo test --locked --features ui-tests --test inventory` 验证过滤、选择、输入纠错和单次提交。
 
 ### 键盘与无障碍
 

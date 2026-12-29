@@ -102,14 +102,18 @@ jobs:
         run: |
           cargo +stable run --locked --features ui-tests --example gallery -- --check-states --software
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          foreach ($name in 'interactions', 'matrix') {
+          cargo +stable run --locked --features ui-tests --example gallery -- --check-expanded --software
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B -X utf8 tools/state_gallery.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($name in 'interactions', 'matrix', 'expanded/report') {
             if (!(Test-Path "target/visual/states/$name.json")) { throw "Missing $name report" }
           }
       - uses: actions/upload-artifact@v4
         if: always() && matrix.profile == 'default'
         with:
           name: gallery-state-matrix
-          path: target/visual/states/*.json
+          path: target/visual/states/
           if-no-files-found: error
       - name: Test documentation examples
         run: cargo +stable test --locked --doc ${{ matrix.features }}

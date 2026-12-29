@@ -3,6 +3,8 @@
 从名称进入组件页面。示例链接定位到画廊中的真实渲染函数。完整的继承方法和类型定义见本地 Rustdoc。
 Open a component for its constructor, callbacks, usage and live demo source. Run `cargo doc --locked --lib --no-deps` for inherited methods and supporting types.
 
+[默认尺寸、空值、选择和编辑状态](../defaults.md)
+
 | Component | 示例 | Usage |
 | --- | --- | --- |
 | [AccordionItem](AccordionItem.md) | 手风琴 | Set open for the initial row description, or supply expanded keys on the group. Use title, title_style and content_style to customize each row. Use accessibility_label for custom headers and accessibility_id for a stable automation identifier. |

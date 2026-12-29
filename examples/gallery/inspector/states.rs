@@ -2,6 +2,37 @@
 use super::*;
 
 pub(in super::super) fn cases(entry: &Entry) -> Vec<&'static str> {
+    let mut cases = builder_cases(entry);
+    if pointer_target(entry.id).is_some() {
+        cases.extend(["hover", "pressed"]);
+    }
+    match entry.id {
+        "rating" | "stepper" => cases.extend(["min", "max"]),
+        "progress" => cases.extend(["min", "max", "error"]),
+        "badge" => cases.extend(["zero", "overflow"]),
+        "textarea" | "editor" | "input_group" => cases.extend(["readonly", "focus"]),
+        "input" | "input_event" | "search_field" => cases.push("filled"),
+        "command" => cases.extend(["empty", "long"]),
+        "list_view" => cases.push("long"),
+        "combobox" => cases.push("selected"),
+        _ => {}
+    }
+    cases
+}
+
+// The builder viewport is centered on the fixed-size state scene. Target the
+// actual switch or the unselected option, not its label or an inter-item gap.
+pub(in super::super) fn pointer_target(id: &str) -> Option<f32> {
+    match id {
+        "switch" | "toggle" => Some(30.),
+        "segments" => Some(34.),
+        "button_group" | "toggle_button" | "toggle_group" | "checkbox" | "radio" | "select"
+        | "keyed" | "link" | "popover" | "list_view" | "collapsible" => Some(0.),
+        _ => None,
+    }
+}
+
+fn builder_cases(entry: &Entry) -> Vec<&'static str> {
     let kind = Kind::for_id(entry.id);
     if entry.module == "families" {
         return match entry.id {
@@ -11,7 +42,7 @@ pub(in super::super) fn cases(entry: &Entry) -> Vec<&'static str> {
             "button_group" | "toggle_group" | "toggle_button" => {
                 vec!["control", "disabled", "selected"]
             }
-            "input_group" => vec!["control", "disabled", "empty"],
+            "input_group" => vec!["control", "disabled", "empty", "invalid", "long"],
             "otp_input" => vec!["control", "disabled", "partial", "masked"],
             "vertical_slider" => vec!["control", "disabled", "min", "max"],
             "progress_circle" => vec!["control", "min", "max", "busy"],
@@ -119,6 +150,10 @@ pub(in super::super) fn apply(
     if case == "long" {
         s.text = "同步するフォルダー · 작업 공간 · Shared documents".to_owned();
     }
+    if case == "filled" {
+        lab.input
+            .update(cx, |v, cx| v.set_value("Fluent 设计", w, cx));
+    }
     if s.readonly {
         lab.input
             .update(cx, |v, cx| v.set_value("只读内容 · 001", w, cx));
@@ -140,6 +175,29 @@ pub(in super::super) fn preview(
     let label = lab.props.text.clone();
     let id = "state-control";
     let body = match lab.entry.id {
+        "badge" if matches!(case, "zero" | "overflow") => c::Badge::new()
+            .inline(true)
+            .count(if case == "zero" { 0 } else { 123 })
+            .child(label)
+            .variant(COLORS[lab.props.color])
+            .into_any_element(),
+        "progress" if case == "error" => c::Progress::new(id)
+            .value(60.)
+            .variant(Status::Error)
+            .into_any_element(),
+        "input_group" if matches!(case, "invalid" | "readonly" | "focus" | "long") => {
+            let input = &ui.model().families.domain;
+            c::InputGroup::new("website")
+                .readonly(case == "readonly")
+                .invalid(case == "invalid")
+                .aria_label("域名")
+                .input(c::InputGroupInput::new(input))
+                .addon(
+                    c::InputGroupAddon::new("scheme")
+                        .child(c::InputGroupText::new().child("https://")),
+                )
+                .into_any_element()
+        }
         "checkbox" => c::Checkbox::new(id)
             .label(label)
             .checked(lab.props.checked)
@@ -228,7 +286,16 @@ pub(in super::super) fn preview(
         }
         "stepper" => w
             .use_keyed_state(case, cx, |_, cx| {
-                c::Stepper::new(3, 1..=10, cx).disabled(disabled)
+                c::Stepper::new(
+                    match case {
+                        "min" => 1,
+                        "max" => 10,
+                        _ => 3,
+                    },
+                    1..=10,
+                    cx,
+                )
+                .disabled(disabled)
             })
             .into_any_element(),
         "recorder" => w
@@ -244,17 +311,34 @@ pub(in super::super) fn preview(
                     c.header(|_, _, _| div().px_2().child("最近使用"))
                 })
                 .height(px(160.))
-                .item(c::CommandItem::new("open", "打开"))
-                .item(c::CommandItem::new("close", "关闭").disabled(case == "item-disabled"))
+                .when(case != "empty", |d| {
+                    d.item(c::CommandItem::new(
+                        "open",
+                        if case == "long" {
+                            label.into()
+                        } else {
+                            SharedString::from("打开")
+                        },
+                    ))
+                    .item(c::CommandItem::new("close", "关闭").disabled(case == "item-disabled"))
+                })
                 .into_any_element()
         }
-        "list_view" => c::ListItem::new("report", "报告")
-            .when(case == "suffix", |row| {
-                row.suffix(|_, _| div().child("PDF"))
-            })
-            .selected(case == "selected")
-            .disabled(case == "item-disabled")
-            .into_any_element(),
+        "list_view" => c::ListItem::new(
+            "report",
+            if case == "long" {
+                label.as_str()
+            } else {
+                "报告"
+            }
+            .to_owned(),
+        )
+        .when(case == "suffix", |row| {
+            row.suffix(|_, _| div().child("PDF"))
+        })
+        .selected(case == "selected")
+        .disabled(case == "item-disabled")
+        .into_any_element(),
         "transfer_list" => div()
             .h(px(190.))
             .w_full()
@@ -284,8 +368,12 @@ pub(in super::super) fn preview(
                 .into_any_element()
         }
         "combobox" => {
-            let state = w.use_keyed_state(id, cx, |w, cx| {
-                c::Combobox::state([c::ComboItem::new("bj", "北京")], w, cx)
+            let state = w.use_keyed_state(case, cx, |w, cx| {
+                let mut state = c::Combobox::state([c::ComboItem::new("bj", "北京")], w, cx);
+                if case == "selected" {
+                    state.set_selected_values(&["bj".into()], w, cx);
+                }
+                state
             });
             c::Combobox::new(&state)
                 .placeholder(label)
@@ -293,20 +381,37 @@ pub(in super::super) fn preview(
                 .into_any_element()
         }
         "textarea" => {
-            let state = w.use_keyed_state(id, cx, |w, cx| c::TextareaState::new(w, cx).rows(3));
+            let state = w.use_keyed_state(case, cx, |w, cx| {
+                c::TextareaState::new(w, cx)
+                    .rows(3)
+                    .default_value(if case == "readonly" {
+                        "只读备注"
+                    } else {
+                        ""
+                    })
+            });
             c::Textarea::new(&state)
+                .readonly(case == "readonly")
                 .placeholder(label)
                 .disabled(disabled)
                 .into_any_element()
         }
         "editor" => {
-            let state = w.use_keyed_state(id, cx, |w, cx| {
-                c::EditorState::new(w, cx).default_value("let value = 42;")
+            let state = w.use_keyed_state(case, cx, |w, cx| {
+                c::EditorState::new(w, cx).default_value(if case == "readonly" {
+                    "// Read-only\nlet value = 42;"
+                } else {
+                    "let value = 42;"
+                })
             });
             div()
                 .w_full()
                 .h(px(150.))
-                .child(c::Editor::new(&state).disabled(disabled))
+                .child(
+                    c::Editor::new(&state)
+                        .readonly(case == "readonly")
+                        .disabled(disabled),
+                )
                 .into_any_element()
         }
         "date" | "date_range" => {

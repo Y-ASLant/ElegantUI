@@ -1,6 +1,9 @@
 //! Behavior of the advanced controls without the Gallery or a demo model.
 #![cfg(feature = "ui-tests")]
 use elegant_ui::prelude::*;
+
+#[path = "advanced/services.rs"]
+mod services;
 use gpui_kit::{AnyElement, TestAppContext, VisualTestContext, point, size};
 
 enum Page {

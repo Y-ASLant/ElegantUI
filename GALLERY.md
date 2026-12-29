@@ -92,9 +92,9 @@
 | [禁用状态](examples/gallery/inputs.rs#L105) | Disabled | 切换按钮可用状态，禁用时点击不会触发回调。 |
 | [文字比例](examples/gallery/more.rs#L533) | Type Scale | 切换局部排版样本的字号，检查标题和正文之间的比例。 |
 | [分组工具栏](examples/gallery/integrations.rs#L555) | Toolbar | 点击工具栏中的按钮切换编辑状态，工具组共享控件尺寸。 |
-| [按钮组](examples/gallery/families.rs#L97) | ButtonGroup | 切换左对齐、居中和右对齐。组内只保留一个选中项。 |
-| [切换按钮](examples/gallery/families.rs#L131) | Toggle | 点击置顶，再次点击取消。也可用空格键切换。 |
-| [切换按钮组](examples/gallery/families.rs#L146) | ToggleGroup | 分别切换粗体、斜体和下划线，可以同时启用多项。 |
+| [按钮组](examples/gallery/families.rs#L110) | ButtonGroup | 切换左对齐、居中和右对齐。组内只保留一个选中项。 |
+| [切换按钮](examples/gallery/families.rs#L144) | Toggle | 点击置顶，再次点击取消。也可用空格键切换。 |
+| [切换按钮组](examples/gallery/families.rs#L159) | ToggleGroup | 分别切换粗体、斜体和下划线，可以同时启用多项。 |
 
 ## 表单输入（30）
 
@@ -124,12 +124,12 @@
 | [颜色选择器](examples/gallery/patterns.rs#L193) | Color Picker | 点击色块选择调色板颜色或输入十六进制颜色。 |
 | [字体选择器](examples/gallery/dialogs.rs#L44) | Font Chooser | 打开本机已安装字体列表，用输入框筛选后点击预览。 |
 | [日历面板](examples/gallery/integrations.rs#L44) | Calendar | 打开内嵌日历，切换月份并选取日期，完成后可重新打开。 |
-| [组合输入框](examples/gallery/families.rs#L172) | InputGroup | 编辑域名，协议前缀保持固定。点击清空可重新输入。 |
-| [验证码输入](examples/gallery/families.rs#L207) | OtpInput | 输入六位示例数字，填满后显示提示。退格可修改，示例不会发送数据。 |
-| [纵向滑块](examples/gallery/families.rs#L241) | Vertical Slider | 上下拖动调整用量。反向填充显示剩余比例，键盘方向保持不变。 |
-| [带单位的输入框](examples/gallery/families.rs#L297) | TextField · Prefix & Suffix | 输入 1 到 60 之间的刷新间隔。超出范围时显示错误边框，前后缀不写入数值。 |
-| [可用格式选择](examples/gallery/families.rs#L332) | Select · Disabled Options | 输入 SVG 或位图筛选，回车提交。方向键跳过不可用的 PDF，Esc 取消。 |
-| [状态文字与颜色](examples/gallery/families.rs#L381) | Switch · Label Side | 点击开关模拟自动同步。状态文字跟随界面阅读方向，悬停查看说明。 |
+| [组合输入框](examples/gallery/families.rs#L185) | InputGroup | 编辑域名，协议前缀保持固定。点击清空可重新输入。 |
+| [验证码输入](examples/gallery/families.rs#L220) | OtpInput | 输入六位示例数字，填满后显示提示。退格可修改，示例不会发送数据。 |
+| [纵向滑块](examples/gallery/families.rs#L254) | Vertical Slider | 上下拖动调整用量。反向填充显示剩余比例，键盘方向保持不变。 |
+| [带单位的输入框](examples/gallery/families.rs#L310) | TextField · Prefix & Suffix | 输入 1 到 60 之间的刷新间隔。超出范围时显示错误边框，前后缀不写入数值。 |
+| [可用格式选择](examples/gallery/families.rs#L345) | Select · Disabled Options | 输入 SVG 或位图筛选，回车提交。方向键跳过不可用的 PDF，Esc 取消。 |
+| [状态文字与颜色](examples/gallery/families.rs#L394) | Switch · Label Side | 点击开关模拟自动同步。状态文字跟随界面阅读方向，悬停查看说明。 |
 
 ## 导航与布局（13）
 
@@ -169,7 +169,7 @@
 | [定位高亮](examples/gallery/inputs.rs#L313) | Setting Highlight | 定位时用强调色描边，在 1.8 秒内恢复原样。 |
 | [通知中心](examples/gallery/integrations.rs#L89) | Notification | 推送一条应用内通知，点击关闭或等待自动隐藏。不会发送系统通知。 |
 | [自定义提示](examples/gallery/integrations.rs#L598) | Tooltip | 悬停查看带图标的提示内容，点击切换提示文字。 |
-| [环形进度](examples/gallery/families.rs#L268) | ProgressCircle | 每次推进 20%，到达 100% 后可重置。 |
+| [环形进度](examples/gallery/families.rs#L281) | ProgressCircle | 每次推进 20%，到达 100% 后可重置。 |
 
 ## 图表与时间（18）
 
@@ -207,7 +207,7 @@
 | [侧边抽屉](examples/gallery/layers.rs#L190) | Sheet | 从右侧滑入，点击遮罩或按 Esc 收起。 |
 | [遮罩过渡](examples/gallery/layers.rs#L230) | Scrim | 打开后立即按 Esc，遮罩会从当前透明度开始退出。 |
 | [多方向抽屉](examples/gallery/integrations.rs#L337) | Sheet | 选择弹出方向，打开后可调整尺寸，使用遮罩或 Esc 关闭。 |
-| [常驻说明浮层](examples/gallery/families.rs#L363) | Popover · Dismissal | 点击查看导出说明。点击外部不会关闭，按 Esc 或再次点击按钮收起。 |
+| [常驻说明浮层](examples/gallery/families.rs#L376) | Popover · Dismissal | 点击查看导出说明。点击外部不会关闭，按 Esc 或再次点击按钮收起。 |
 
 ## 表格与列表（16）
 

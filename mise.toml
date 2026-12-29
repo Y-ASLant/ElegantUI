@@ -80,8 +80,16 @@ description = "检查 Windows 四种原生材质与高对比度回退"
 run = "cargo run --locked --release --example gallery --features ui-tests -- --check-materials"
 
 [tasks.states]
-description = "检查 Gallery 控件状态、文字缩放、高对比度与 RTL，保存截图和 JSON"
-run = "cargo run --locked --release --example gallery --features ui-tests -- --check-states"
+description = "录制控件状态、展开与关闭画面，生成本地对照页"
+run = [
+  "cargo run --locked --release --example gallery --features ui-tests -- --check-states",
+  "cargo run --locked --release --example gallery --features ui-tests -- --check-expanded",
+  "python -B -X utf8 tools/state_gallery.py",
+]
+
+[tasks.soak]
+description = "重复关闭含万行列表和弹层的窗口，检查任务、订阅、内存和旧回调"
+run = "cargo test --locked --release --features ui-tests --test retention -- window_lifetime_soak --ignored --nocapture --test-threads=1"
 
 [tasks.tour]
 description = "逐项巡检 Gallery 动效和组件配置面板"

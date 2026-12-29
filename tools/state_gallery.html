@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ElegantUI · 状态与弹层</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f3f3,#202020);--surface:light-dark(#fff,#2c2c2c);--line:light-dark(#ddd,#474747);--accent:light-dark(#0067c0,#4cc2ff);--muted:light-dark(#505563,#c2c7d2)}
+*{box-sizing:border-box}body{margin:0;color:light-dark(#1b1c22,#f1f2f6);background:var(--bg);font:14px/1.5 "Segoe UI","Microsoft YaHei UI",sans-serif}
+header,.bar,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{border-bottom:1px solid var(--line);padding:13px 24px}header strong{font-size:17px;margin-right:12px}
+main{display:grid;grid-template-columns:255px minmax(0,1fr);height:calc(100dvh - 54px)}aside{padding:16px 12px 0;min-height:0;display:flex;flex-direction:column;gap:12px}aside div{overflow:auto;min-height:0;padding-bottom:12px}
+button,input{color:inherit;font:inherit;border-radius:5px;border:1px solid var(--line);padding:6px 12px;background:var(--surface);max-width:100%}
+button{cursor:pointer}button:hover{background:color-mix(in srgb,var(--accent) 8%,var(--surface))}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+aside button{background:none;display:flex;justify-content:space-between;align-items:center;width:100%;border-color:transparent;padding:8px 10px;margin-bottom:2px;text-align:left}
+small,header span,p{color:var(--muted)}aside button[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 14%,transparent);box-shadow:inset 3px 0 var(--accent)}
+section{margin:14px 14px 14px 0;padding:22px;background:var(--surface);border:1px solid var(--line);border-radius:9px;overflow:auto}
+h1{margin:0;font-size:21px}p{margin:8px 0 16px}nav button{padding:4px 10px}nav button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:light-dark(white,#00213b)}
+figure{margin:16px 0 0;background:var(--bg);padding:8px;border-radius:6px;display:grid;place-items:center}img{display:block;max-width:100%;height:auto}
+@media(max-width:720px){main{display:block;height:auto}aside div{max-height:150px}section{margin:12px;padding:14px}header{padding:10px 12px}}
+</style>
+<header><strong>ElegantUI</strong>状态与弹层 <span id="summary"></span></header>
+<main>
+<aside><input type="search" id="query" aria-label="查找示例" placeholder="搜索组件或示例"><label><input id="layers" type="checkbox"> 仅显示可展开示例</label><div id="list" aria-label="示例列表"></div></aside>
+<section><div class="bar"><h1 id="title"></h1><small id="name"></small></div><p id="hint"></p>
+<nav id="switcher" aria-label="显示状态"></nav><figure><img id="preview" alt=""></figure></section>
+</main>
+<script id="data" type="application/json">@CATALOG@</script>
+<script>
+const el=id=>document.getElementById(id),entries=JSON.parse(el('data').textContent);
+const names={light:'浅色',dark:'深色','hc-light':'高对比浅色','hc-dark':'高对比深色',zoom:'大字号',rtl:'从右向左',control:'基准',disabled:'禁用','item-disabled':'子项禁用',hover:'悬停',pressed:'按下',focus:'焦点',long:'长文本',checked:'选中',unchecked:'未选中',selected:'已选',mixed:'半选',labeled:'带标签',readonly:'只读',empty:'空值',invalid:'无效',error:'错误',busy:'加载',min:'最小',max:'最大',zero:'零计数',overflow:'超出上限',expanded:'展开态',collapsed:'折叠',first:'首页',last:'末页',compact:'紧凑',outline:'轮廓',plain:'无边框',header:'带标题','no-search':'无搜索框',suffix:'后缀',banner:'横幅',masked:'掩码',filled:'已输入',partial:'部分输入',opened:'打开后',returned:'关闭后'};
+let active=location.hash.slice(1)||'command',choice='opened';
+function button(label,selected,click){
+ const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-pressed',selected);b.onclick=click;return b;
+}
+function show(row){
+ const keys=['light',...(row.close?['opened','returned']:[]),...row.cases.slice(1)];
+ if(!keys.includes(choice))choice='light';
+ el('name').textContent=row.api+' · '+row.category;
+ el('title').textContent=row.title;
+ el('hint').textContent=row.close?'关闭方式为'+row.close+'。展开与关闭使用同一次实窗操作的画面。':'按状态查看实窗截图。';
+ const set=key=>{
+   choice=key;
+   for(const b of el('switcher').children)b.setAttribute('aria-pressed',b.dataset.key===key);
+   el('preview').alt=row.title+' · '+names[key];el('preview').src=row.paths[key];
+ };
+ el('switcher').replaceChildren(...keys.map(k=>{const b=button(names[k]||k,false,()=>set(k));b.dataset.key=k;return b}));
+ set(choice);
+}
+function refresh(){
+ const term=el('query').value.toLowerCase().trim();
+ const rows=entries.filter(r=>(!el('layers').checked||r.close)&&[r.id,r.api,r.title,r.category].join(' ').toLowerCase().includes(term));
+ el('summary').textContent=rows.length+' / '+entries.length+' 个示例';
+ el('list').replaceChildren();document.querySelector('section').hidden=!rows.length;
+ if(!rows.length){el('list').textContent='没有匹配的示例';return}
+ const current=rows.find(r=>r.id===active)||rows[0]; active=current.id;
+ for(const row of rows){
+   const b=button(row.title,row.id===active,()=>{
+     for(const other of el('list').children)other.setAttribute('aria-pressed',other===b);
+     active=row.id;location.hash=row.id;
+     if(row.close&&el('layers').checked)choice='opened';
+     show(row);
+   });
+   if(row.close){let tag=document.createElement('small');tag.textContent='可展开';b.append(tag)}
+   el('list').append(b);
+ }
+ show(current);
+}
+el('query').oninput=refresh;el('layers').onchange=()=>{if(el('layers').checked)choice='opened';refresh()};
+window.onhashchange=()=>{if(location.hash.slice(1)!==active){active=location.hash.slice(1);refresh()}};
+refresh();
+</script>
+</html>
