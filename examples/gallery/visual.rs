@@ -844,10 +844,13 @@ pub(super) fn expected_card_alpha(material: elegant_ui::theme::Material, dark: b
     use elegant_ui::theme::Material;
     let base: u16 = match material {
         Material::Solid => 255,
-        Material::Mica | Material::MicaAlt => 0,
-        Material::Acrylic => 217,
+        Material::Mica | Material::MicaAlt | Material::Acrylic => 0,
     };
-    let fill = if dark { 0x0d } else { 0xb3 };
+    let fill = match (material, dark) {
+        (Material::Acrylic, true) => 0xa6,
+        (_, true) => 0x0d,
+        (_, false) => 0xb3,
+    };
     (base as u8, (base + ((255 - base) * fill + 127) / 255) as u8)
 }
 
@@ -945,8 +948,8 @@ pub(super) async fn measure_material_cards(
                             | "side_menu"
                             | "file_drop_zone"
                     ) {
-                        // Compare with this card's own base, so the test also
-                        // works over the much stronger Acrylic legibility tint.
+                        // Compare with this card's own base, independently
+                        // of the desktop material chosen for this window.
                         let retained = (255. - mean) / f64::from(255 - min);
                         ensure!(
                             retained >= if dark { 0.70 } else { 0.50 },

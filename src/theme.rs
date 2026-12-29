@@ -1,4 +1,7 @@
 //! Semantic application roles backed by the active GPUI theme.
+#[cfg(windows)]
+mod transparency;
+
 use gpui_kit::component::{ActiveTheme, Icon, Theme, ThemeMode};
 use gpui_kit::*;
 
@@ -198,25 +201,50 @@ impl Palette {
         if !style.high_contrast {
             let opacity = style.tokens.surface_opacity;
             [palette.layer, palette.layer_strong] = layer.fills(palette.dark, opacity);
-            if palette.dark && backdrop(window, cx).is_some_and(|b| b.target == Material::Acrylic) {
+            if uses_acrylic(window, cx) {
                 palette.protect_acrylic_text(layer, opacity);
             }
         }
         palette
     }
 
+    // The desktop is composed after our swap chain. Never sample other
+    // windows: bound the contrast locally using the adverse end of the
+    // luminance range, keeping the space between cards completely clear.
     fn protect_acrylic_text(&mut self, layer: MaterialLayer, opacity: u8) {
-        // White behind dark Acrylic is the worst case for light text. Card
-        // layouts have no intermediate content fill. The gray continuous
-        // layer can only reduce that worst-case luminance.
-        let mut limit = white().blend(self.background.opacity(backdrop_opacity(Material::Acrylic)));
-        if !matches!(layer, MaterialLayer::Frame) {
-            limit = limit.blend(MaterialLayer::Card.fills(true, opacity)[1]);
-        }
-        if matches!(layer, MaterialLayer::Inset) {
-            limit = limit.blend(self.layer).blend(self.layer_strong);
-        }
-        self.ink = legible_ink(limit, self.ink);
+        let behind = if self.dark { white() } else { black() };
+        let ink = self.ink;
+        let guarded = |fill: Hsla| {
+            if contrast_ratio(ink, behind.blend(fill)) >= 4.5 {
+                fill
+            } else if self.dark {
+                // WinUI CardBackgroundFillColorOnThinAcrylicDefault.
+                black().opacity(166. / 255.)
+            } else {
+                Hsla::from(rgb(0xf6f6f6)).opacity(230. / 255.)
+            }
+        };
+        let weakest = |a, b| {
+            if contrast_ratio(ink, a) < contrast_ratio(ink, b) {
+                a
+            } else {
+                b
+            }
+        };
+        let limit = if matches!(layer, MaterialLayer::Inset) {
+            // The header and the ordinary row need separate checks: a white
+            // header increases contrast in light mode and reduces it in dark.
+            let [normal, hover] = MaterialLayer::Card
+                .fills(self.dark, opacity)
+                .map(|fill| behind.blend(guarded(fill)));
+            let row = weakest(normal, hover).blend(self.layer);
+            weakest(row, row.blend(self.layer_strong))
+        } else {
+            self.layer = guarded(self.layer);
+            self.layer_strong = guarded(self.layer_strong);
+            weakest(behind.blend(self.layer), behind.blend(self.layer_strong))
+        };
+        self.ink = legible_ink(limit, ink);
         self.muted = supporting_ink(self.muted, limit, self.ink);
         self.faint = supporting_ink(self.faint, limit, self.ink);
     }
@@ -540,16 +568,26 @@ impl gpui_kit::base::RootPlugin for ProductSurface {
         window.set_rem_size(font(f32::from(dimension("unit"))));
     }
     fn style(&self, surface: &mut Stateful<Div>, window: &mut Window, cx: &mut App) {
-        if let Some(state) = backdrop(window, cx) {
+        let state = backdrop(window, cx);
+        #[cfg(windows)]
+        {
+            let effects =
+                system_transparency(cx) && !ThemeStyle::current().requires_solid_background();
+            crate::renderer::d3d11::set_surfaces(
+                window,
+                state.map(|_| cx.theme().colors.background.into()),
+                effects.then(|| crate::widgets::flyout_background(Palette::current(cx).flyout)),
+            );
+        }
+        if let Some(state) = state {
             use gpui_kit::gpui::Refineable;
             let background = cx.theme().colors.background;
-            #[cfg(windows)]
-            crate::renderer::d3d11::set_backdrop(window, Some(background.into()));
-            let duration = if ThemeStyle::current().requires_solid_background() {
-                Duration::ZERO
-            } else {
-                crate::design::timing::FAST
-            };
+            let duration =
+                if !system_transparency(cx) || ThemeStyle::current().requires_solid_background() {
+                    Duration::ZERO
+                } else {
+                    crate::design::timing::FAST
+                };
             let opacity = crate::motion::transition(
                 "elegant-window-tint",
                 state.cover_opacity(),
@@ -1088,6 +1126,8 @@ struct Materials(HashMap<WindowId, Backdrop>);
 impl Global for Materials {}
 pub(crate) fn init_materials(cx: &mut App) {
     cx.set_global(Materials::default());
+    #[cfg(windows)]
+    transparency::init(cx);
     cx.on_window_closed(|cx, id| {
         cx.global_mut::<Materials>().0.remove(&id);
     })
@@ -1100,17 +1140,64 @@ fn backdrop(w: &Window, cx: &App) -> Option<Backdrop> {
         .copied()
 }
 
+pub(crate) fn uses_acrylic(w: &Window, cx: &App) -> bool {
+    backdrop(w, cx).is_some_and(|state| state.target == Material::Acrylic)
+}
+
 pub fn has_material(w: &Window, cx: &App) -> bool {
     backdrop(w, cx).is_some_and(|state| state.target != Material::Solid)
 }
 
 fn backdrop_opacity(material: Material) -> f32 {
+    // DWM already supplies the tint and lighting. Only the switch between
+    // two backdrops needs an opaque cover (see Backdrop::cover_opacity).
     match material {
         Material::Solid => 1.,
-        Material::Mica | Material::MicaAlt => 0.,
-        // The desktop behind Acrylic can be pure black or pure white.
-        // Bound that variation independently of the card opacity setting.
-        Material::Acrylic => crate::design::opacity::ACRYLIC_TINT,
+        Material::Mica | Material::MicaAlt | Material::Acrylic => 0.,
+    }
+}
+
+#[cfg(all(windows, feature = "ui-tests"))]
+#[derive(Default)]
+struct SuppressTransparency(bool);
+#[cfg(all(windows, feature = "ui-tests"))]
+impl Global for SuppressTransparency {}
+
+/// Exercise the reduced-transparency path without changing Windows settings.
+/// Clearing this flag never overrides a restriction imposed by Windows.
+#[cfg(all(windows, feature = "ui-tests"))]
+#[doc(hidden)]
+pub fn simulate_reduced_transparency(disabled: bool, cx: &mut App) {
+    cx.set_global(SuppressTransparency(disabled));
+    cx.refresh_windows();
+}
+
+/// Whether the system permits background effects. This is separate from the
+/// Windows build check and from the application's own high-contrast theme.
+pub fn system_transparency(cx: &App) -> bool {
+    #[cfg(windows)]
+    {
+        #[cfg(feature = "ui-tests")]
+        if cx
+            .try_global::<SuppressTransparency>()
+            .is_some_and(|setting| setting.0)
+        {
+            return false;
+        }
+        cx.is_test() || transparency::allowed(cx)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = cx;
+        false
+    }
+}
+
+fn requested_material(enabled: bool, cx: &App) -> Material {
+    if enabled && system_transparency(cx) {
+        ThemeStyle::current().effective_material()
+    } else {
+        Material::Solid
     }
 }
 
@@ -1235,8 +1322,7 @@ pub fn window_transitions(enabled: bool, w: &Window, cx: &App) -> bool {
 
 fn sync_material(w: &mut Window, cx: &mut App) {
     if let Some(state) = backdrop(w, cx)
-        && (state.mode != cx.theme().mode
-            || state.enabled && state.target != ThemeStyle::current().effective_material())
+        && (state.mode != cx.theme().mode || state.target != requested_material(state.enabled, cx))
     {
         mica(state.enabled, w, cx);
     }
@@ -1266,11 +1352,7 @@ pub fn mica(enabled: bool, w: &mut Window, cx: &mut App) {
         return;
     }
     let mode = cx.theme().mode;
-    let target = if enabled {
-        ThemeStyle::current().effective_material()
-    } else {
-        Material::Solid
-    };
+    let target = requested_material(enabled, cx);
     let Some(previous) = backdrop(w, cx) else {
         commit_backdrop(
             Backdrop {
@@ -1335,63 +1417,63 @@ mod contrast_tests {
     }
 
     #[test]
-    fn acrylic_keeps_text_legible_over_light_and_dark_windows() {
-        for dark in [true, false] {
-            let bg = token("window-bg", dark);
-            let tint = bg.opacity(backdrop_opacity(Material::Acrylic));
-            assert!(tint.a > 0. && tint.a < 1.);
-            for behind in [black(), white()] {
-                for role in ["ink", "ink-2"] {
-                    let ratio = contrast_ratio(token(role, dark), behind.blend(tint));
-                    assert!(ratio >= 4.5, "{role}, dark={dark}, ratio={ratio}");
-                }
-            }
-            assert_eq!(backdrop_opacity(Material::Mica), 0.);
-            assert_eq!(backdrop_opacity(Material::Solid), 1.);
+    fn native_materials_have_no_steady_cover_and_are_opaque_while_switching() {
+        for target in [Material::Mica, Material::MicaAlt, Material::Acrylic] {
+            let mut state = super::Backdrop {
+                mode: super::ThemeMode::Light,
+                native: Material::Solid,
+                target,
+                enabled: true,
+            };
+            assert_eq!(state.cover_opacity(), 1.);
+            state.native = target;
+            assert_eq!(state.cover_opacity(), 0.);
+            state.target = Material::Solid;
+            assert_eq!(state.cover_opacity(), 1.);
         }
+        assert_eq!(backdrop_opacity(Material::Solid), 1.);
     }
 
     #[test]
-    fn material_surfaces_keep_text_contrast_across_opacity_settings() {
+    fn acrylic_text_is_protected_locally_at_all_supported_opacities() {
         use super::MaterialLayer::{Card, Frame, Inset};
         for dark in [false, true] {
-            let bg = token("window-bg", dark);
-            let tint = bg.opacity(backdrop_opacity(Material::Acrylic));
             for opacity in [30, 50, 75, 100, 125, 150, 180] {
-                let [panel, _] = Frame.fills(dark, opacity);
-                let [inset, header] = Inset.fills(dark, opacity);
-                let mut palette = super::Palette {
-                    dark,
-                    background: bg,
-                    ink: token("ink", dark),
-                    muted: token("ink-2", dark),
-                    layer: inset,
-                    layer_strong: header,
-                    ..Default::default()
+                let palette = |layer: super::MaterialLayer| {
+                    let [fill, strong] = layer.fills(dark, opacity);
+                    let mut p = super::Palette {
+                        dark,
+                        layer: fill,
+                        layer_strong: strong,
+                        ink: token("ink", dark),
+                        muted: token("ink-2", dark),
+                        ..Default::default()
+                    };
+                    p.protect_acrylic_text(layer, opacity);
+                    p
                 };
-                let mut card_palette = palette;
-                if dark {
-                    palette.protect_acrylic_text(Inset, opacity);
-                    card_palette.protect_acrylic_text(Card, opacity);
-                }
+                let card = palette(Card);
+                let row = palette(Inset);
                 for behind in [black(), white()] {
-                    let root = behind.blend(tint);
-                    for base in [root, root.blend(panel)] {
-                        for fill in Card.fills(dark, opacity) {
-                            let card = base.blend(fill);
-                            let row = card.blend(inset);
-                            for (surface, p) in [
-                                (card, card_palette),
-                                (row, palette),
-                                (row.blend(header), palette),
-                            ] {
-                                for ink in [p.ink, p.muted] {
-                                    let ratio = contrast_ratio(ink, surface);
-                                    assert!(
-                                        ratio >= 4.5,
-                                        "dark={dark} opacity={opacity} ratio={ratio}"
-                                    );
-                                }
+                    for p in [palette(Frame), card] {
+                        for fill in [p.layer, p.layer_strong] {
+                            let surface = behind.blend(fill);
+                            for ink in [p.ink, p.muted] {
+                                assert!(
+                                    contrast_ratio(ink, surface) >= 4.5,
+                                    "dark={dark} opacity={opacity} surface={surface:?}"
+                                );
+                            }
+                        }
+                    }
+                    for card_fill in [card.layer, card.layer_strong] {
+                        let surface = behind.blend(card_fill).blend(row.layer);
+                        for fill in [surface, surface.blend(row.layer_strong)] {
+                            for ink in [row.ink, row.muted] {
+                                assert!(
+                                    contrast_ratio(ink, fill) >= 4.5,
+                                    "dark={dark} opacity={opacity} inset={fill:?}"
+                                );
                             }
                         }
                     }

@@ -1,6 +1,7 @@
 //! Windows presentation for GPUI Kit. The platform retains ownership of its
 //! HWND, input, IME, accessibility, frame clock and display notifications.
 //! Device changes happen before layout so a frame never mixes two atlases.
+mod acrylic;
 mod adapter_path;
 mod directx_atlas;
 mod directx_devices;
@@ -136,13 +137,19 @@ pub(crate) fn active_adapter(w: &gpui_kit::Window) -> Option<Adapter> {
     })
 }
 
-pub(crate) fn set_backdrop(w: &gpui_kit::Window, color: Option<gpui_kit::Rgba>) {
+pub(crate) fn set_surfaces(
+    w: &gpui_kit::Window,
+    color: Option<gpui_kit::Rgba>,
+    acrylic: Option<gpui_kit::Background>,
+) {
     WINDOWS.with_borrow(|windows| {
         if let Some(output) = windows
             .get(&w.window_handle().window_id())
             .and_then(std::rc::Weak::upgrade)
         {
-            output.renderer.borrow_mut().backdrop = color.map_or([0.; 4], |c| [c.r, c.g, c.b, 1.]);
+            let mut renderer = output.renderer.borrow_mut();
+            renderer.acrylic = acrylic.map(|brush| (brush, w.scale_factor()));
+            renderer.backdrop = color.map_or([0.; 4], |c| [c.r, c.g, c.b, 1.]);
         }
     });
 }

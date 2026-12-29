@@ -276,6 +276,7 @@ impl RenderOnce for WindowFrame {
         let chrome = self.chrome;
         let style = theme::ThemeStyle::current();
         let contrast = style.high_contrast;
+        let acrylic = theme::uses_acrylic(w, cx);
         let command_fill = if theme::has_material(w, cx)
             && style.effective_material() == theme::Material::MicaAlt
         {
@@ -297,9 +298,10 @@ impl RenderOnce for WindowFrame {
         let title = caption::window_row(row, chrome.height(), self.show_maximize, w, cx)
             .debug_selector(|| "window-caption".into())
             .relative()
-            .when(chrome.title_bar_style() == TitleBarStyle::Separated, |d| {
-                d.bg(command_fill)
-            })
+            .when(
+                acrylic || chrome.title_bar_style() == TitleBarStyle::Separated,
+                |d| d.bg(command_fill),
+            )
             // Lines overlay the surface, so toggling them never shifts hit targets.
             .when(chrome.has_divider(), |d| {
                 d.child(
@@ -335,7 +337,7 @@ impl RenderOnce for WindowFrame {
                 d.bg(p.layer)
             })
             .when(chrome.content_style() == WindowContent::Card, |d| {
-                d.bg(Palette::current(cx).layer)
+                d.bg(Palette::for_surface(w, cx, theme::MaterialLayer::Card).layer)
             })
             .when(chrome.has_content_border(), |d| {
                 // Keep geometry stable when the neighbouring region owns a shared line.
@@ -354,6 +356,7 @@ impl RenderOnce for WindowFrame {
                 .flex()
                 .flex_shrink_0()
                 .min_h_0()
+                .when(acrylic && !floating, |d| d.bg(command_fill))
                 .when(floating, |d| {
                     d.mt(chrome.top_margin())
                         .mb(chrome.margin())

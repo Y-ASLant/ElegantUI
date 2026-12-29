@@ -53,15 +53,11 @@ async fn settled(cx: &mut AsyncWindowContext, target: Material) -> Result<()> {
             kind != DWMSBT_NONE || alpha == 255,
             "uncovered frame, alpha {alpha}"
         );
-        ensure!(
-            kind != DWMSBT_TRANSIENTWINDOW || alpha >= 215,
-            "untinted acrylic frame, alpha {alpha}"
-        );
         let ready = match target {
             Material::Solid => kind == DWMSBT_NONE,
             Material::Mica => kind == DWMSBT_MAINWINDOW && alpha == 0,
             Material::MicaAlt => kind == DWMSBT_TABBEDWINDOW && alpha == 0,
-            Material::Acrylic => kind == DWMSBT_TRANSIENTWINDOW && alpha <= 218,
+            Material::Acrylic => kind == DWMSBT_TRANSIENTWINDOW && alpha == 0,
         };
         if ready {
             return Ok(());
@@ -123,7 +119,7 @@ fn check_layers(cx: &mut AsyncWindowContext, target: Material, dark: bool) -> Re
                 .sum::<usize>()
         };
         ensure!(
-            coverage(root) > total / 4,
+            coverage(root) > total / if target == Material::Acrylic { 8 } else { 4 },
             "{target:?}: unexpected content background"
         );
         ensure!(
@@ -142,6 +138,14 @@ async fn check(view: &Entity<View>, cx: &mut AsyncWindowContext) -> Result<()> {
     );
     // Exercise the first transition from an opaque swap chain, just like a new profile.
     settled(cx, Solid).await?;
+    if !cx.update(|_, cx| super::theme::system_transparency(cx))? {
+        for target in [Mica, MicaAlt, Acrylic] {
+            select(view, target, cx)?;
+            settled(cx, Solid).await?;
+        }
+        println!("Windows effects unavailable: three solid fallbacks passed");
+        return Ok(());
+    }
     cx.update(|w, cx| view.update(cx, |ui, cx| toggle_page(ui, w, cx)))?;
     let mut report = String::from("theme,material,layout,entry,min_alpha,mean_alpha,max_alpha\n");
     for scheme in [Scheme::Light, Scheme::Dark] {
@@ -166,6 +170,15 @@ async fn check(view: &Entity<View>, cx: &mut AsyncWindowContext) -> Result<()> {
                         .await?;
                 }
             }
+            for target in [Mica, MicaAlt, Acrylic] {
+                select(view, target, cx)?;
+                settled(cx, target).await?;
+                cx.update(|_, cx| super::theme::simulate_reduced_transparency(true, cx))?;
+                settled(cx, Solid).await?;
+                cx.update(|_, cx| super::theme::simulate_reduced_transparency(false, cx))?;
+                settled(cx, target).await?;
+            }
+            println!("System transparency fallback and recovery passed");
             // Reverse while a commit or a fade may still be queued.
             select(view, Solid, cx)?;
             frame(cx).await?;
@@ -258,17 +271,132 @@ async fn graphics(view: &Entity<View>, cx: &mut AsyncWindowContext) -> Result<()
     Ok(())
 }
 
-pub(in super::super) fn start(view: &Entity<View>, w: &mut Window, cx: &mut App, devices: bool) {
+pub(in super::super) struct FlyoutProbe;
+impl gpui_kit::Global for FlyoutProbe {}
+
+pub(in super::super) fn probe(
+    ui: &View,
+    cx: &mut gpui_kit::Context<View>,
+) -> gpui_kit::Stateful<gpui_kit::Div> {
+    use gpui_kit::*;
+    div()
+        .id("native-flyout-test")
+        .size_full()
+        .relative()
+        .bg(white())
+        .child(
+            div()
+                .absolute()
+                .left_0()
+                .top_0()
+                .w(px(180.))
+                .h_full()
+                .bg(black()),
+        )
+        .child(
+            div()
+                .absolute()
+                .left(px(32.))
+                .top(px(20.))
+                .w(px(330.))
+                .flex()
+                .flex_col()
+                .child(ui.select(
+                    "blur-probe",
+                    "窗口材质",
+                    vec!["选择背景测试".into()],
+                    Some(0),
+                    false,
+                    |_, _, _, _| {},
+                    cx,
+                )),
+        )
+}
+
+// The source has exactly one sharp black/white edge. An opaque fill removes
+// its contrast, a transparent fill retains a step. Real blur produces a ramp.
+async fn flyouts(view: &Entity<View>, cx: &mut AsyncWindowContext) -> Result<()> {
+    use gpui_kit::{point, px};
+    let output = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/visual/materials");
+    std::fs::create_dir_all(&output)?;
+    cx.update(|_, cx| cx.set_global(FlyoutProbe))?;
+    for scheme in [Scheme::Light, Scheme::Dark] {
+        for (contrast, disabled) in [(false, false), (false, true), (true, false), (false, false)] {
+            cx.update(|w, cx| {
+                super::theme::simulate_reduced_transparency(disabled, cx);
+                view.update(cx, |ui, cx| {
+                    ui.close_select();
+                    change(ui, w, cx, |p| {
+                        p.scheme = scheme;
+                        p.animations = false;
+                        p.style.high_contrast = contrast;
+                    });
+                });
+                w.set_scale_factor(1.);
+                w.simulate_mouse_move(point(px(640.), px(440.)), cx);
+                w.draw(cx).clear(cx);
+            })?;
+            let allowed = cx.update(|w, cx| {
+                view.update(cx, |ui, cx| {
+                    ui.open_select(
+                        "blur-probe",
+                        vec!["One".into(), "Two".into(), "Three".into(), "Four".into()],
+                        Some(0),
+                        None,
+                        std::rc::Rc::new(|_, _, _, _| {}),
+                        w,
+                    );
+                    cx.notify();
+                });
+                elegant_ui::theme::system_transparency(cx) && !contrast
+            })?;
+            for scale in [1., 1.5] {
+                let image = cx.update(|w, cx| {
+                    w.set_scale_factor(scale);
+                    w.draw(cx).clear(cx);
+                    w.render_to_image()
+                })??;
+                let tag = format!("{scheme:?}-contrast{contrast}-disabled{disabled}-{scale}");
+                image.save(output.join(format!("flyout-{tag}.png")))?;
+                let sample = |x: f32| -> f32 {
+                    (103..118)
+                        .map(|y| {
+                            f32::from(
+                                image.get_pixel((x * scale) as u32, (y as f32 * scale) as u32)[0],
+                            )
+                        })
+                        .sum::<f32>()
+                        / 15.
+                };
+                let [a, b, c, d] = [130., 177., 183., 230.].map(sample);
+                println!("Flyout {tag} allowed={allowed}: {a:.1} {b:.1} {c:.1} {d:.1}");
+                if allowed {
+                    ensure!(
+                        d - a > 10. && b > a + 2. && d > c + 2. && c >= b - 1.,
+                        "{tag}: missing or unfiltered flyout background"
+                    );
+                } else {
+                    ensure!(
+                        (d - a).abs() < 2.,
+                        "{tag}: high contrast leaked underlying content"
+                    );
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+pub(in super::super) fn start(view: &Entity<View>, w: &mut Window, cx: &mut App, mode: String) {
     let view = view.clone();
     w.spawn(cx, async move |cx| {
-        let result = if devices {
-            graphics(&view, cx).await
-        } else {
-            check(&view, cx).await
+        let result = match mode.as_str() {
+            "--check-graphics" => graphics(&view, cx).await,
+            "--check-flyouts" => flyouts(&view, cx).await,
+            _ => check(&view, cx).await,
         };
         if let Err(error) = result {
-            let check = if devices { "graphics" } else { "material" };
-            eprintln!("Gallery {check} check failed: {error:#}");
+            eprintln!("Gallery {mode} failed: {error:#}");
             std::process::exit(1);
         }
         let _ = cx.update(|w, _| w.remove_window());

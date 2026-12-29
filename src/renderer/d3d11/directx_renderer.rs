@@ -68,7 +68,7 @@ use super::directx_atlas::DirectXAtlas;
 use super::directx_devices::{DirectXDevices, try_to_recover_from_device_lost};
 use super::directx_renderer::shader_resources::{ShaderModule, ShaderStage, shader_bytes};
 
-const RENDER_TARGET_FORMAT: DXGI_FORMAT = DXGI_FORMAT_B8G8R8A8_UNORM;
+pub(super) const RENDER_TARGET_FORMAT: DXGI_FORMAT = DXGI_FORMAT_B8G8R8A8_UNORM;
 const MAX_INSTANCE_BUFFER_SIZE: usize = 256 * 1024 * 1024;
 
 /// Renders GPUI scenes into a window using Direct3D 11.
@@ -85,6 +85,7 @@ pub struct D3D11Renderer {
     direct_composition: Option<DirectComposition>,
     font_rendering_params: FontRenderingParams,
     pub(in crate::renderer) backdrop: [f32; 4],
+    pub(super) acrylic: Option<(gpui_kit::Background, f32)>,
     invalidate_devices: Arc<AtomicBool>,
 
     width: u32,
@@ -110,6 +111,8 @@ struct DirectXResources {
     render_target_view: Option<ID3D11RenderTargetView>,
     depth_stencil_texture: ID3D11Texture2D,
     depth_stencil_view: Option<ID3D11DepthStencilView>,
+
+    acrylic: Option<super::acrylic::Scratch>,
 
     // Cached viewport
     viewport: D3D11_VIEWPORT,
@@ -235,6 +238,7 @@ impl D3D11Renderer {
             direct_composition,
             font_rendering_params,
             backdrop: [0.; 4],
+            acrylic: None,
             invalidate_devices,
             width: 1,
             height: 1,
@@ -246,7 +250,7 @@ impl D3D11Renderer {
         self.atlas.clone()
     }
 
-    fn pre_draw(&self, clear_color: &[f32; 4], depth_scale: f32) -> Result<()> {
+    fn pre_draw(&self, clear_color: &[f32; 4], depth_scale: f32, ordered: bool) -> Result<()> {
         let resources = self.resources.as_ref().expect("resources missing");
         let device_context = &self
             .devices
@@ -269,7 +273,8 @@ impl D3D11Renderer {
                 subpixel_enhanced_contrast,
                 is_bgr: is_bgr as u32,
                 depth_scale,
-                _pad: [0; 2],
+                ordered: u32::from(ordered),
+                _pad: 0,
                 backdrop: self.backdrop,
             }],
         )?;
@@ -301,6 +306,8 @@ impl D3D11Renderer {
                 .VSSetConstantBuffers(1, Some(slice::from_ref(&self.globals.batch_params_buffer)));
             device_context
                 .PSSetConstantBuffers(0, Some(slice::from_ref(&self.globals.global_params_buffer)));
+            device_context
+                .PSSetConstantBuffers(1, Some(slice::from_ref(&self.globals.batch_params_buffer)));
         }
         Ok(())
     }
@@ -428,6 +435,12 @@ impl D3D11Renderer {
         scene: &Scene,
         background_appearance: WindowBackgroundAppearance,
     ) -> Result<()> {
+        // A popup must see the earlier scene, including glyphs, but never
+        // opaque rectangles belonging to a later layer. Keep the fast depth
+        // prepass on every frame that has no visible Acrylic brush.
+        let acrylic = self
+            .acrylic
+            .filter(|(brush, _)| scene.quads.iter().any(|q| q.background == *brush));
         let depth_scale = quad_depth_scale(scene.quads.len());
         self.pre_draw(
             &match background_appearance {
@@ -435,6 +448,7 @@ impl D3D11Renderer {
                 _ => [0.0f32; 4],
             },
             depth_scale,
+            acrylic.is_some(),
         )?;
         self.upload_scene_buffers(scene)?;
 
@@ -444,7 +458,7 @@ impl D3D11Renderer {
             .and_then(|devices| devices.annotation.clone())
             .filter(|annotation| unsafe { annotation.GetStatus().as_bool() });
 
-        if !scene.quads.is_empty() {
+        if acrylic.is_none() && !scene.quads.is_empty() {
             let _annotation = annotation.as_ref().map(|annotation| {
                 Annotation::new(
                     annotation,
@@ -474,7 +488,20 @@ impl D3D11Renderer {
                 PrimitiveBatch::Shadows(range) => self.draw_shadows(range.start, range.len()),
                 PrimitiveBatch::Quads(range) => {
                     quad_cursor += range.len() as u32;
-                    self.draw_quads(range.start, range.len())
+                    if let Some((brush, scale)) = acrylic {
+                        let mut start = range.start;
+                        for i in range.clone() {
+                            let q = &scene.quads[i];
+                            if q.background == brush {
+                                self.draw_quads(start, i - start)?;
+                                self.draw_acrylic(i, q, scale)?;
+                                start = i + 1;
+                            }
+                        }
+                        self.draw_quads(start, range.end - start)
+                    } else {
+                        self.draw_quads(range.start, range.len())
+                    }
                 }
                 PrimitiveBatch::Paths(range) => {
                     let tiles_start = path_tile_cursor;
@@ -799,6 +826,52 @@ impl D3D11Renderer {
         )
     }
 
+    fn draw_acrylic(&mut self, index: usize, quad: &Quad, scale: f32) -> Result<()> {
+        let devices = self.devices.as_ref().context("devices missing")?;
+        let resources = self.resources.as_mut().context("resources missing")?;
+        let target = resources
+            .render_target
+            .as_ref()
+            .context("missing render target")?;
+        let ctx = &devices.device_context;
+        // SAFETY: disconnect the color target before using it as a copy
+        // source. Restore the same color and depth attachments on every path.
+        unsafe { ctx.OMSetRenderTargets(None, None) };
+        let captured = super::acrylic::Scratch::capture(
+            &mut resources.acrylic,
+            devices,
+            target,
+            [self.width, self.height],
+            quad,
+            scale,
+        );
+        unsafe {
+            ctx.OMSetRenderTargets(
+                Some(slice::from_ref(&resources.render_target_view)),
+                resources.depth_stencil_view.as_ref(),
+            );
+        }
+        let Ok((texture, origin)) = captured else {
+            // Unsupported resources must leave a readable opaque flyout.
+            return self.draw_quads(index, 1);
+        };
+        self.pipelines.quad_pipeline.draw_range_with_texture(
+            ctx,
+            &[Some(texture)],
+            self.globals
+                .batch_params_buffer
+                .as_ref()
+                .context("batch params buffer missing")?,
+            slice::from_ref(&self.globals.sampler),
+            BatchParams {
+                start_index: index as u32,
+                blur_scale: scale,
+                blur_origin: origin,
+            },
+            1,
+        )
+    }
+
     fn draw_paths(&mut self, tile_range: Range<usize>) -> Result<()> {
         if tile_range.is_empty() {
             return Ok(());
@@ -852,7 +925,10 @@ impl D3D11Renderer {
                 .as_ref()
                 .context("batch params buffer missing")?,
             slice::from_ref(&self.globals.sampler),
-            start as u32,
+            BatchParams {
+                start_index: start as u32,
+                ..Default::default()
+            },
             len as u32,
         )
     }
@@ -878,7 +954,10 @@ impl D3D11Renderer {
                 .as_ref()
                 .context("batch params buffer missing")?,
             slice::from_ref(&self.globals.sampler),
-            start as u32,
+            BatchParams {
+                start_index: start as u32,
+                ..Default::default()
+            },
             len as u32,
         )
     }
@@ -904,7 +983,10 @@ impl D3D11Renderer {
                 .as_ref()
                 .context("batch params buffer missing")?,
             slice::from_ref(&self.globals.sampler),
-            start as u32,
+            BatchParams {
+                start_index: start as u32,
+                ..Default::default()
+            },
             len as u32,
         )
     }
@@ -992,6 +1074,7 @@ impl DirectXResources {
             render_target_view,
             depth_stencil_texture,
             depth_stencil_view,
+            acrylic: None,
             viewport,
         })
     }
@@ -1010,6 +1093,7 @@ impl DirectXResources {
             depth_stencil_view,
             viewport,
         ) = create_resources(devices, &self.swap_chain, width, height)?;
+        self.acrylic = None;
         self.render_target = Some(render_target);
         self.render_target_view = render_target_view;
         self.depth_stencil_texture = depth_stencil_texture;
@@ -1152,7 +1236,8 @@ struct GlobalParams {
     subpixel_enhanced_contrast: f32,
     is_bgr: u32,
     depth_scale: f32,
-    _pad: [u32; 2],
+    ordered: u32,
+    _pad: u32,
     backdrop: [f32; 4],
 }
 
@@ -1160,7 +1245,8 @@ struct GlobalParams {
 #[repr(C, align(16))]
 struct BatchParams {
     start_index: u32,
-    _padding: [u32; 3],
+    blur_scale: f32,
+    blur_origin: [u32; 2],
 }
 
 struct StructuredBuffer<T> {
@@ -1291,11 +1377,11 @@ impl<T> PipelineState<T> {
         texture: &[Option<ID3D11ShaderResourceView>],
         batch_params_buffer: &ID3D11Buffer,
         sampler: &[Option<ID3D11SamplerState>],
-        first_instance: u32,
+        params: BatchParams,
         instance_count: u32,
     ) -> Result<()> {
-        self.ensure_range(first_instance, instance_count)?;
-        update_batch_start(device_context, batch_params_buffer, first_instance)?;
+        self.ensure_range(params.start_index, instance_count)?;
+        update_buffer(device_context, batch_params_buffer, &[params])?;
         set_pipeline_state(
             device_context,
             slice::from_ref(&self.instances.view),
@@ -1742,7 +1828,7 @@ fn update_batch_start(
         buffer,
         &[BatchParams {
             start_index: first_instance,
-            _padding: [0; 3],
+            ..Default::default()
         }],
     )
 }

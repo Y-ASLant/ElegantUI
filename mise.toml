@@ -76,8 +76,11 @@ description = "检查 18 种窗口、侧栏和内容区组合的圆角与边框�
 run = "cargo run --locked --release --example gallery --features ui-tests -- --check-windows"
 
 [tasks.materials]
-description = "检查 Windows 四种原生材质与高对比度回退"
-run = "cargo run --locked --release --example gallery --features ui-tests -- --check-materials"
+description = "检查 Windows 原生材质、弹层模糊、透明效果和高对比度回退"
+run = [
+  "cargo run --locked --release --example gallery --features ui-tests -- --check-materials",
+  "cargo run --locked --release --example gallery --features ui-tests -- --check-flyouts",
+]
 
 [tasks.states]
 description = "录制控件状态、展开与关闭画面，生成本地对照页"

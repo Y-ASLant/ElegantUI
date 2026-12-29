@@ -232,6 +232,7 @@ impl Profile {
                     | "--check-accent"
                     | "--motion-tour"
                     | "--check-materials"
+                    | "--check-flyouts"
                     | "--check-graphics"
                     | "--check-frames"
                     | "--inspect-tour"

@@ -256,8 +256,9 @@ impl Controls<'_, '_, '_> {
                 Material::Acrylic,
             ];
             let supported = theme::supports_mica();
+            let effects = theme::system_transparency(self.cx);
             let locked = p.style.requires_solid_background();
-            let selected = if supported && p.material() {
+            let selected = if supported && effects && p.material() {
                 p.style.tokens.material
             } else {
                 Material::Solid
@@ -268,6 +269,8 @@ impl Controls<'_, '_, '_> {
                 "窗口材质",
                 if !supported {
                     "当前环境不支持云母或亚克力，已使用实色背景。"
+                } else if !effects {
+                    "系统透明效果不可用或已启用高对比度。恢复后会自动应用原来的材质。"
                 } else if locked {
                     "高对比度或自定义背景色启用时，窗口使用实色背景。"
                 } else {
@@ -283,7 +286,7 @@ impl Controls<'_, '_, '_> {
                         "亚克力".into(),
                     ],
                     materials.iter().position(|m| *m == selected),
-                    !supported || locked,
+                    !supported || !effects || locked,
                     move |ui, i, w, cx| change(ui, w, cx, |p| p.select_material(materials[i])),
                     self.cx,
                 ),

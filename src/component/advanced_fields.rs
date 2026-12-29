@@ -429,7 +429,7 @@ impl RenderOnce for AutoComplete {
             .debug_selector(|| "suggestions-list".into())
             .role(Role::ListBox)
             .occlude()
-            .bg(widgets::solid(p.flyout))
+            .bg(widgets::flyout_background(p.flyout))
             .rounded(design::radius::surface())
             .border(layout.border)
             .border_color(p.stroke_strong)

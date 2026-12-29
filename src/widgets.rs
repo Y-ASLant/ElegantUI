@@ -98,6 +98,18 @@ pub fn solid(color: Hsla) -> Hsla {
     Hsla { a: 1., ..color }
 }
 
+/// A constant gradient is a normal opaque fallback on every GPUI renderer.
+/// Its two stops explicitly identify opt-in surfaces in the Windows scene,
+/// without treating unrelated quads of the same color as popup backgrounds.
+pub(crate) fn flyout_background(color: Hsla) -> gpui_kit::Background {
+    let tint = solid(color);
+    gpui_kit::linear_gradient(
+        90.,
+        gpui_kit::linear_color_stop(tint, 0.),
+        gpui_kit::linear_color_stop(tint, 1.),
+    )
+}
+
 /// A single indicator for searchable, compact and ordinary selectors. At
 /// either end paint the native stroke, avoiding resampling a rotated SVG.
 #[derive(IntoElement)]
@@ -1247,9 +1259,8 @@ impl<T: 'static> Surface<T> {
             .border(layout.border)
             .border_color(p.stroke_strong)
             .rounded(crate::design::radius::surface())
-            // No shadow, as the interface's menus and lists (window.md); opaque,
-            // to keep the flyout readable over other content.
-            .bg(solid(p.flyout))
+            // The compositor provides in-app blur or an opaque fallback.
+            .bg(flyout_background(p.flyout))
             .text_size(crate::design::typography::body())
             .text_color(p.ink)
             .on_scroll(|_, _, cx| cx.stop_propagation())

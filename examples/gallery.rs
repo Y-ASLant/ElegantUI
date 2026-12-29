@@ -480,9 +480,12 @@ fn run(launch: Option<Launch>) {
             }
             #[cfg(all(windows, feature = "ui-tests"))]
             if let Some(mode) = std::env::args().nth(1)
-                && matches!(mode.as_str(), "--check-materials" | "--check-graphics")
+                && matches!(
+                    mode.as_str(),
+                    "--check-materials" | "--check-graphics" | "--check-flyouts"
+                )
             {
-                preferences::material_check::start(&view, window, cx, mode == "--check-graphics");
+                preferences::material_check::start(&view, window, cx, mode);
             }
             view
         })
@@ -679,6 +682,10 @@ fn render(ui: &mut View, w: &mut Window, cx: &mut Context<View>) -> Stateful<Div
     #[cfg(all(test, feature = "ui-tests"))]
     if let Some(probe) = cx.try_global::<layout_audit::Probe>().cloned() {
         return probe.render(ui, w, cx);
+    }
+    #[cfg(all(windows, feature = "ui-tests"))]
+    if cx.has_global::<preferences::material_check::FlyoutProbe>() {
+        return preferences::material_check::probe(ui, cx);
     }
     #[cfg(feature = "ui-tests")]
     if let Some(batch) = cx.try_global::<visual::CardBatch>().copied() {

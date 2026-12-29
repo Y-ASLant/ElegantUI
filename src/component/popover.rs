@@ -236,7 +236,7 @@ pub(super) fn surface(width: Pixels, p: Palette, w: &Window) -> Stateful<Div> {
         .max_h((w.viewport_size().height - px(24.)).max(px(1.)))
         .overflow_y_scroll()
         .p(design::space::CONTROL)
-        .bg(widgets::solid(p.flyout))
+        .bg(widgets::flyout_background(p.flyout))
         .border_1()
         .border_color(p.stroke_strong)
         .rounded(design::radius::surface())

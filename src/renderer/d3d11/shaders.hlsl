@@ -6,13 +6,15 @@ cbuffer GlobalParams: register(b0) {
     float subpixel_enhanced_contrast;
     uint is_bgr;
     float depth_scale;
-    uint2 global_pad;
+    uint ordered_quads;
+    uint global_pad;
     float4 text_backdrop;
 };
 
 cbuffer BatchParams: register(b1) {
     uint batch_start_index;
-    uint3 batch_pad;
+    float blur_scale;
+    uint2 blur_origin;
 };
 
 Texture2D<float4> t_sprite: register(t0);
@@ -534,7 +536,7 @@ QuadFragmentInput quad_vertex(uint vertex_id: SV_VertexID, uint instance_id: SV_
     uint quad_id = batch_start_index + instance_id;
     Quad quad = quads[quad_id];
 
-    if (is_opaque_rectangle(quad)) {
+    if (!ordered_quads && is_opaque_rectangle(quad)) {
         QuadFragmentInput culled = (QuadFragmentInput)0;
         culled.position = CULLED_POSITION;
         return culled;
@@ -556,14 +558,43 @@ QuadFragmentInput quad_vertex(uint vertex_id: SV_VertexID, uint instance_id: SV_
     return output;
 }
 
+// In-app Acrylic. Mip 3 prefilters an 8x8 neighborhood. The nine
+// bilinear taps approximate a separable Gaussian kernel at display scale.
+// The underlying scene is premultiplied; DWM is outside this texture.
+float4 acrylic_fill(float2 position, float4 tint) {
+    uint width, height;
+    t_sprite.GetDimensions(width, height);
+    float2 uv = (position - float2(blur_origin)) / float2(width, height);
+    float2 step_uv = 10.0 * blur_scale / float2(width, height);
+    float4 sum = 0;
+    [unroll] for (int iy = -1; iy <= 1; ++iy) {
+        [unroll] for (int ix = -1; ix <= 1; ++ix) {
+            float weight = (ix == 0 ? 2.0 : 1.0) * (iy == 0 ? 2.0 : 1.0);
+            sum += weight * t_sprite.SampleLevel(s_sprite, uv + float2(ix, iy) * step_uv, 3.0);
+        }
+    }
+    sum *= 1.0 / 16.0;
+    float3 base = text_backdrop.a > 0.0 ? text_backdrop.rgb : tint.rgb;
+    float3 blurred = sum.rgb + (1.0 - sum.a) * base;
+    // Limit extreme luminance before tinting. Keep the noise stationary
+    // and monochromatic, and preserve the normal border and corner mask.
+    float3 softened = 0.2 + blurred * 0.6;
+    float grain = frac(52.982 * frac(dot(floor(position), float2(0.06711, 0.005837)))) - 0.5;
+    return float4(saturate(lerp(softened, tint.rgb, 0.80) + grain * (2.0 / 255.0)), tint.a);
+}
+
 float4 quad_fragment(QuadFragmentInput input): SV_Target {
     if ((input.quad_id & SIMPLE_PRIMITIVE_FLAG) != 0u) {
         return input.background.color0;
     }
 
     Quad quad = quads[input.quad_id];
-    float4 background =
-        background_color(input.background, quad.background, quad.bounds, input.position.xy);
+    float4 background;
+    [branch] if (blur_scale > 0.0) {
+        background = acrylic_fill(input.position.xy, input.background.color0);
+    } else {
+        background = background_color(input.background, quad.background, quad.bounds, input.position.xy);
+    }
     bool unrounded = !has_rounded_corners(quad.corner_radii);
 
     float2 size = quad.bounds.size;

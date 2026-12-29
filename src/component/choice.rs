@@ -623,7 +623,7 @@ impl List {
                     .when(above, |d| d.mt(clip - h))
                     .occlude()
                     .rounded(design::radius::surface())
-                    .bg(widgets::solid(p.flyout))
+                    .bg(widgets::flyout_background(p.flyout))
                     .border(layout.border)
                     .border_color(p.stroke_strong)
                     .py(layout.vertical)

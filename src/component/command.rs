@@ -217,7 +217,7 @@ impl RenderOnce for Command {
             .rounded(design::radius::surface())
             .when(self.border, |d| d.border_1())
             .border_color(p.stroke_strong)
-            .bg(widgets::solid(p.flyout))
+            .bg(widgets::flyout_background(p.flyout))
             .text_color(p.ink)
             .text_size(design::typography::body())
             .overflow_hidden()
