@@ -10,6 +10,33 @@ Attach a sheet to the current window. Choose placement and size in the host.
 
 [Gallery · side_sheet](../../examples/gallery/integrations.rs#L337) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    let configure = |item: Sheet| item;
+    Button::new("sheet")
+        .label("打开抽屉")
+        .on_click(move |_, w, cx| {
+            let configure = configure.clone();
+            w.open_sheet_at(Placement::Right, cx, move |sheet: Sheet, _, _| {
+                configure(sheet.title("详情").size(px(300.)))
+                    .child("草稿")
+                    .footer(
+                        Button::new("done")
+                            .label("完成")
+                            .on_click(|_, w, cx| w.close_sheet(cx)),
+                    )
+            });
+        })
+}
+```
+
 ## 构造与属性 · Construction and properties
 
 ```text

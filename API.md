@@ -2,9 +2,29 @@
 
 [组件索引](docs/components/README.md) · [默认值与尺寸](docs/defaults.md) · [GPUI Kit 入口](GPUI_KIT.md) · [标准组件接入](docs/kit-guide.md) · [兼容与迁移](#兼容与迁移)
 
+公开接口按[十二项质量标准](QUALITY.md)中的 API 设计、组件可组合性、功能正确性与长期可维护性验收。
+
 ## 公共接口约定
 
-按[最小应用](examples/minimal.rs)用 `kit::application().with_assets(Assets)` 注册资源，启动时调用 `elegant_ui::init(cx)`，再用 `kit::open_window` 创建窗口。
+[最小应用](examples/minimal.rs)使用 `ElegantApp` 自动注册资源、设置窗口与主题并在最后一个窗口关闭时退出。默认跟随系统，`theme(ThemeMode::Dark)` 可指定固定外观，`follow_system()` 恢复跟随。可用 `style` 传入完整主题，之后调用 `material` 单独覆盖材质。
+
+```rust
+use elegant_ui::prelude::basic::*;
+
+struct SettingsView { alerts: bool }
+impl Render for SettingsView {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        Switch::new("alerts").label("允许提醒")
+            .bind(self, cx, |view| &mut view.alerts)
+    }
+}
+fn main() {
+    ElegantApp::new().title("设置").size(480., 320.).locale("zh-CN")
+        .run(|_, _| SettingsView { alerts: true });
+}
+```
+
+已有应用可以调用 `ElegantApp::open` 创建根视图，资源、语言与退出策略留给宿主。也可以继续使用 `kit::application().with_assets(Assets)`、`elegant_ui::init(cx)` 和 `kit::open_window`。应用主题由窗口共享。
 
 在视图中导入 `use elegant_ui::prelude::*;`。需要单个控件或委托时从 `elegant_ui::component` 导入。通过 `kit::` 访问框架类型，避免同名冲突。
 
@@ -306,6 +326,11 @@ fn weekly() -> impl IntoElement {
 应用示例见 [高级组件画廊](examples/gallery/advanced.rs)，独立宿主和事件测试见 [advanced.rs](tests/advanced.rs)。
 
 ## 值、回调与身份
+
+- **受控值**　`BindValue::bind(self, cx, |view| &mut view.enabled)` 在渲染时读取字段，用户更改后通过弱引用回写，仅在值变化时通知视图。支持 Switch、Checkbox、Radio、Toggle、Select、Segments、Collapsible 和 Rating。绑定和显式回调共用一个处理器，后设置的生效。需要拒绝、转换或延迟提交时使用显式回调。
+- **实体状态**　滑块的范围、拖动和键盘由 `SliderState` 管理。使用 `Slider::new(&self.volume).write_to(cx, |view| &mut view.last_volume)` 将变化写入 `SliderValue` 字段，初始值由实体提供。写回不会反向重设实体。提交最终值使用 `on_release`。
+- **表单与异步**　`flow::FormModel` 持有草稿、按字段标识索引的错误和上次保存值。提交时用返回的首个错误定位焦点，保存后调用 `finish`，重置时把草稿同步回输入实体。`flow::Resource` 的 `begin` 为每次请求创建令牌，`resolve` 拒绝过期结果。取消或销毁宿主会使弱令牌失效，后台操作自行检查取消信号。
+- **组合与局部样式**　使用 `layout::row()`、`column()`、`stack()` 和 `spacer()` 组合收缩布局。工具栏、表单行可以用 `layout::row_for(cx)` 跟随当前语言镜像子项顺序。用 `ThemeStyle::with_accent`、`with_density` 和 `with_radius` 构造主题。调用 `preview_palette(cx)` 获取副本，显式应用到需要预览的控件，其他窗口沿用原配置。启用高对比度时，局部预览保留当前无障碍配色。
 
 通用的 `OnChange` 统一了回调签名。业务代码应根据控件选择提交时机。
 

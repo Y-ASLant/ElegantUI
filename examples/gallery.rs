@@ -31,6 +31,9 @@ mod frame_check;
 mod general;
 #[path = "gallery/inputs.rs"]
 mod inputs;
+#[path = "gallery/locale.rs"]
+mod locale;
+use self::locale::tr;
 #[path = "gallery/inspector.rs"]
 mod inspector;
 #[path = "gallery/integrations.rs"]
@@ -178,20 +181,20 @@ impl Category {
 
     fn label(self) -> &'static str {
         match self {
-            Self::General => "通用控件",
-            Self::Communication => "消息与协作",
-            Self::Api => "接口与性能",
-            Self::Advanced => "高级组件",
-            Self::Basic => "基础元素",
-            Self::Form => "表单输入",
-            Self::Navigation => "导航与布局",
-            Self::Feedback => "状态与反馈",
-            Self::Data => "图表与时间",
-            Self::Layers => "菜单与弹层",
-            Self::Tables => "表格与列表",
-            Self::Motion => "动效与手势",
-            Self::Patterns => "组合界面",
-            Self::Monitors => "监控面板",
+            Self::General => tr("通用控件"),
+            Self::Communication => tr("消息与协作"),
+            Self::Api => tr("接口与性能"),
+            Self::Advanced => tr("高级组件"),
+            Self::Basic => tr("基础元素"),
+            Self::Form => tr("表单输入"),
+            Self::Navigation => tr("导航与布局"),
+            Self::Feedback => tr("状态与反馈"),
+            Self::Data => tr("图表与时间"),
+            Self::Layers => tr("菜单与弹层"),
+            Self::Tables => tr("表格与列表"),
+            Self::Motion => tr("动效与手势"),
+            Self::Patterns => tr("组合界面"),
+            Self::Monitors => tr("监控面板"),
         }
     }
     fn glyph(self) -> &'static str {
@@ -225,10 +228,10 @@ enum Section {
 impl Section {
     fn title(self) -> &'static str {
         match self {
-            Self::Settings => "设置",
-            Self::All => "组件画廊",
-            Self::Favorites => "我的收藏",
-            Self::Icons => "图标库",
+            Self::Settings => tr("设置"),
+            Self::All => tr("组件画廊"),
+            Self::Favorites => tr("我的收藏"),
+            Self::Icons => tr("图标库"),
             Self::Group(category) => category.label(),
         }
     }
@@ -262,6 +265,20 @@ struct Entry {
     render: fn(&View, &mut Window, &mut Context<View>) -> AnyElement,
 }
 impl Entry {
+    fn display_title(&self) -> &'static str {
+        if locale::english() {
+            locale::entry(self.id).0
+        } else {
+            self.title
+        }
+    }
+    fn display_description(&self) -> &'static str {
+        if locale::english() {
+            locale::entry(self.id).1
+        } else {
+            self.description
+        }
+    }
     fn matches(&self, query: &[String]) -> bool {
         query.iter().all(|term| {
             [
@@ -270,6 +287,8 @@ impl Entry {
                 self.api,
                 self.category.label(),
                 self.description,
+                locale::entry(self.id).0,
+                locale::entry(self.id).1,
             ]
             .iter()
             .any(|field| ui::search_fold::contains(field, term))
@@ -396,6 +415,10 @@ pub fn run_demo(id: &'static str, decorate: fn(AnyElement, Palette) -> AnyElemen
 }
 
 pub fn main() {
+    if std::env::args().nth(1).as_deref() == Some("--emit-inspector-catalog") {
+        inspector::emit_catalog();
+        return;
+    }
     if std::env::args().nth(1).as_deref() == Some("--emit-inspector-fixture") {
         inspector::emit_fixture();
         return;
@@ -425,7 +448,7 @@ fn run(launch: Option<Launch>) {
         if let Some(launch) = launch {
             cx.set_global(launch);
         }
-        ui::set_locale("zh-CN", cx);
+        locale::apply(profile.options.english, cx);
         cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() {
                 cx.quit()
@@ -747,9 +770,9 @@ fn render(ui: &mut View, w: &mut Window, cx: &mut Context<View>) -> Stateful<Div
 fn page_search(ui: &View) -> Div {
     let state = ui.model();
     let search = if state.section == Section::Settings {
-        ui::component::SearchField::new(&state.preferences.query).placeholder("搜索设置")
+        ui::component::SearchField::new(&state.preferences.query).placeholder(tr("搜索设置"))
     } else {
-        ui::component::SearchField::new(&state.search).placeholder("搜索组件或图标名称")
+        ui::component::SearchField::new(&state.search).placeholder(tr("搜索组件或图标名称"))
     };
     div().flex_1().min_w_0().flex().justify_center().child(
         div()
@@ -766,9 +789,9 @@ fn window_title(ui: &View, cx: &mut Context<View>) -> Div {
 
     let chrome = ui.model().preferences.profile.options.chrome;
     let label = if chrome.sidebar_collapsed {
-        "展开侧栏"
+        tr("展开侧栏")
     } else {
-        "收起侧栏"
+        tr("收起侧栏")
     };
     div()
         .h(chrome.height())
@@ -826,9 +849,9 @@ fn theme_button(ui: &View, cx: &mut Context<View>) -> Div {
     use ui::component::{Button, Sizable as _};
     let chrome = ui.model().preferences.profile.options.chrome;
     let (icon, label) = if ui.palette().dark {
-        ("ThemeIcon", "切换到浅色模式")
+        ("ThemeIcon", tr("切换到浅色模式"))
     } else {
-        ("MoonIcon", "切换到深色模式")
+        ("MoonIcon", tr("切换到深色模式"))
     };
     div()
         .w(ui::design::title_bar::BUTTON_WIDTH)
@@ -884,6 +907,7 @@ fn navigation_button(id: impl Into<ElementId>, p: Palette) -> Button {
 // for pointer input, layout, focus, and the navigation marker's own animation.
 #[derive(PartialEq)]
 struct NavigationInputs {
+    english: bool,
     section: Section,
     favorites: usize,
     scroll: Pixels,
@@ -902,6 +926,7 @@ impl NavigationInputs {
         let chrome = state.preferences.profile.options.chrome;
         let p = ui.palette();
         Self {
+            english: locale::english(),
             section: state.section,
             favorites: state.favorites.len(),
             scroll: state.navigation_scroll.offset().y,
@@ -995,7 +1020,7 @@ fn navigation_links(
     let link = |section: Section| {
         let active = state.section == section;
         let label = if section == Section::All {
-            "全部组件"
+            tr("全部组件")
         } else {
             section.title()
         };
@@ -1123,7 +1148,7 @@ fn navigation_list(
                         .mx(NAV_ITEM_PAD)
                         .text_size(ui::design::typography::caption())
                         .text_color(p.muted)
-                        .child("组件分类"),
+                        .child(tr("组件分类")),
                 )
                 // Build one button at a time to avoid a large array on the Windows UI stack.
                 .children(
@@ -1165,7 +1190,7 @@ fn sidebar_footer(ui: &View, cx: &mut Context<View>) -> Div {
         .child(
             navigation_button("gallery-preferences", p)
                 .debug_selector(|| "gallery-preferences".into())
-                .accessibility_label("设置")
+                .accessibility_label(tr("设置"))
                 .selected(state.section == Section::Settings)
                 .when_else(
                     state.section == Section::Settings,
@@ -1185,7 +1210,7 @@ fn sidebar_footer(ui: &View, cx: &mut Context<View>) -> Div {
                     Some(ui::design::glyph::DEFAULT),
                 ))
                 .child(ui.icon_probe(&settings_icon))
-                .child("设置")
+                .child(tr("设置"))
                 .child(div().flex_1())
                 .child(
                     div()
@@ -1204,9 +1229,9 @@ fn favorite(ui: &View, entry: &'static Entry, w: &mut Window, cx: &mut Context<V
     let palette = ui.palette();
     let saved = ui.model().favorites.contains(entry.id);
     let label = if saved {
-        "取消收藏"
+        tr("取消收藏")
     } else {
-        "收藏组件"
+        tr("收藏组件")
     };
     Button::new(SharedString::from(format!("favorite-{}", entry.id)))
         .size(metrics::extent(32.))
@@ -1214,7 +1239,7 @@ fn favorite(ui: &View, entry: &'static Entry, w: &mut Window, cx: &mut Context<V
         .rounded(ui::design::radius::selection())
         .selected(saved)
         .focus_visible(move |s| s.shadow(ui::design::elevation::keyboard_outline(palette)))
-        .accessibility_label(format!("{}{}", label, entry.title))
+        .accessibility_label(format!("{}{}", label, entry.display_title()))
         .tooltip(move |w, cx| widgets::tooltip(label, w, cx))
         .child(ui::star::favorite_icon(
             (ElementId::from(entry.id), "favorite-burst"),
@@ -1266,13 +1291,13 @@ fn catalog(ui: &View, frame: transitions::Frame, w: &mut Window, cx: &mut Contex
         "layout",
         vec![
             (
-                "网格".into(),
+                tr("网格").into(),
                 Some("AppsIcon"),
                 Rc::new(|ui, _, _| set_list(ui, false)),
                 !state.list,
             ),
             (
-                "列表".into(),
+                tr("列表").into(),
                 Some("ListIcon"),
                 Rc::new(|ui, _, _| set_list(ui, true)),
                 state.list,
@@ -1438,14 +1463,14 @@ fn grid_row(columns: usize, items: impl ExactSizeIterator<Item = impl IntoElemen
 fn empty(ui: &View, filtered: bool, cx: &Context<View>) -> Div {
     let p = ui.palette();
     let msg = if filtered {
-        "没有匹配的结果"
+        tr("没有匹配的结果")
     } else {
-        "还没有收藏组件"
+        tr("还没有收藏组件")
     };
     let action = if filtered {
-        "清空搜索"
+        tr("清空搜索")
     } else {
-        "浏览全部组件"
+        tr("浏览全部组件")
     };
     div()
         .flex()
@@ -1536,8 +1561,12 @@ fn card(ui: &View, entry: &'static Entry, w: &mut Window, cx: &mut Context<View>
         .gap_2()
         .px(padding)
         .focus_visible(move |s| s.shadow(ui::design::elevation::keyboard_outline(p)))
-        .accessibility_label(format!("查看{}示例源码", entry.title))
-        .tooltip(|w, cx| widgets::tooltip("查看组件与源码", w, cx))
+        .accessibility_label(format!(
+            "{} · {}",
+            tr("查看组件与源码"),
+            entry.display_title()
+        ))
+        .tooltip(|w, cx| widgets::tooltip(tr("查看组件与源码"), w, cx))
         .rounded(ui::design::radius::selection())
         // The longest API names need an independent line at minimum card width.
         // Reserve both action targets even at large text sizes.
@@ -1554,7 +1583,7 @@ fn card(ui: &View, entry: &'static Entry, w: &mut Window, cx: &mut Context<View>
                         .text_color(p.ink)
                         .text_size(ui::design::typography::label())
                         .line_height(ui::design::typography::label() + ui::design::space::ICON_TEXT)
-                        .child(entry.title),
+                        .child(entry.display_title()),
                 )
                 .child(
                     div()
@@ -1692,8 +1721,8 @@ fn icon_sample(ui: &View, name: &'static str, cx: &Context<View>) -> Button {
         })
         .active(move |s| s.bg(p.accent.opacity(0.16)).border_color(p.accent))
         .debug_selector(move || name.into())
-        .accessibility_label(format!("复制 {name}"))
-        .tooltip(move |w, cx| widgets::tooltip(format!("复制 {name}"), w, cx))
+        .accessibility_label(format!("{} {name}", tr("复制代码")))
+        .tooltip(move |w, cx| widgets::tooltip(format!("{} {name}", tr("复制代码")), w, cx))
         .child(ui.moving_icon(&key, name, Some(p.ink), Some(px(22.))))
         .child(
             div()
@@ -1705,7 +1734,7 @@ fn icon_sample(ui: &View, name: &'static str, cx: &Context<View>) -> Button {
         .with_feedback()
         .on_click(cx.listener(move |ui, _, _, cx| {
             cx.write_to_clipboard(ClipboardItem::new_string(name.to_owned()));
-            ui.notify_toast(ToastKind::Success, format!("已复制 {name}"));
+            ui.notify_toast(ToastKind::Success, format!("{} {name}", tr("已复制")));
             cx.notify();
         }))
 }
@@ -1813,7 +1842,7 @@ fn detail(
     let lab = ui.model().inspector.as_deref();
     let (copy, source) = if let Some(lab) = lab {
         let code = lab.code();
-        let view = inspector::source_view(entry.id, code.clone(), w, cx);
+        let view = inspector::source_view(entry.id, code.clone(), lab.language(), w, cx);
         (code, view)
     } else {
         Source::show(
@@ -1845,16 +1874,16 @@ fn detail(
                 .min_w_0()
                 .max_w(metrics::extent(150.))
                 .truncate()
-                .child(entry.title),
+                .child(entry.display_title()),
         )
         .child(page_search(ui))
         .child(
             ui.btn(
                 "inspect",
                 if lab.is_some() {
-                    "返回原示例"
+                    tr("返回原示例")
                 } else {
-                    "配置组件"
+                    tr("配置组件")
                 },
                 Some("SettingsIcon"),
                 if lab.is_some() {
@@ -1869,7 +1898,7 @@ fn detail(
         .flex()
         .items_center()
         .gap_3()
-        .child(heading(entry.title))
+        .child(heading(entry.display_title()))
         .child(
             div()
                 .text_color(p.muted)
@@ -1893,7 +1922,7 @@ fn detail(
                 .pt(ui::design::space::CONTROL)
                 .gap(ui::design::space::COMPACT)
                 .child(title)
-                .child(div().text_color(p.muted).child(entry.description)),
+                .child(div().text_color(p.muted).child(entry.display_description())),
         )
         .child(match lab {
             Some(lab) => lab.render(ui, w, cx).into_any_element(),
@@ -1912,17 +1941,26 @@ fn detail(
                 .px_4()
                 .border_b_1()
                 .border_color(p.stroke)
-                .child(layout_title(
-                    p,
-                    lab.map_or("Rust 示例", inspector::Inspector::heading),
-                ))
+                .child(match lab {
+                    Some(lab) => lab.output_picker(ui, cx),
+                    None => layout_title(p, tr("Rust 示例")).into_any_element(),
+                })
                 .child(
-                    ui.btn("copy", "复制代码", Some("CopyIcon"), Tone::Plain)
-                        .on_click(cx.listener(move |ui, _, _, cx| {
-                            cx.write_to_clipboard(ClipboardItem::new_string(copy.to_string()));
-                            ui.notify_toast(ToastKind::Success, "已复制示例代码");
-                            cx.notify();
-                        })),
+                    ui.btn(
+                        "copy",
+                        if lab.is_some_and(|l| l.language() == "toml") {
+                            tr("复制依赖")
+                        } else {
+                            tr("复制代码")
+                        },
+                        Some("CopyIcon"),
+                        Tone::Plain,
+                    )
+                    .on_click(cx.listener(move |ui, _, _, cx| {
+                        cx.write_to_clipboard(ClipboardItem::new_string(copy.to_string()));
+                        ui.notify_toast(ToastKind::Success, tr("已复制"));
+                        cx.notify();
+                    })),
                 ),
         )
         .child(source);

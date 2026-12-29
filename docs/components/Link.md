@@ -10,6 +10,27 @@ Provide a trusted URL or an application callback. Without either the link is dis
 
 [Gallery · link](../../examples/gallery/general.rs#L52) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample(
+    click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> impl IntoElement {
+    let text = "链接";
+    let child = Link::new("link")
+        .label(text)
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+        .on_click(click);
+    child
+}
+```
+
 Traits · `Sizable` · `Disableable`
 
 ## 构造与属性 · Construction and properties

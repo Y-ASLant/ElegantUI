@@ -155,6 +155,67 @@ impl ThemeStyle {
     pub fn current() -> Self {
         STYLE.get()
     }
+    /// Configure both schemes without replacing unrelated overrides.
+    pub fn with_accent(mut self, light: ThemeColor, dark: ThemeColor) -> Self {
+        self.light.accent = Some(light);
+        self.dark.accent = Some(dark);
+        self
+    }
+
+    pub fn with_density(mut self, density: Density) -> Self {
+        self.density = density;
+        self
+    }
+
+    pub fn with_radius(mut self, radius: u8) -> Self {
+        self.radius = radius.min(14);
+        self
+    }
+
+    /// A local color preview for explicitly styled children. Does not publish
+    /// a new global theme, resize controls, or affect neighboring windows.
+    pub fn preview_palette(self, cx: &App) -> crate::Palette {
+        let mut p = crate::Palette::current(cx);
+        if Self::current().high_contrast {
+            // A custom preview must never suppress the active accessibility theme.
+            return p;
+        }
+        for (role, color) in [
+            ("accent", &mut p.accent),
+            ("window-bg", &mut p.background),
+            ("ink", &mut p.ink),
+            ("ink-2", &mut p.muted),
+            ("ink-3", &mut p.faint),
+            ("stroke", &mut p.stroke),
+            ("stroke-strong", &mut p.stroke_strong),
+            ("glyph-stroke", &mut p.glyph),
+            ("layer", &mut p.layer),
+            ("layer-strong", &mut p.layer_strong),
+            ("tip", &mut p.tip),
+            ("flyout", &mut p.flyout),
+            ("control", &mut p.control),
+            ("control", &mut p.control_face),
+            ("control-hover", &mut p.control_hover),
+            ("control-checked", &mut p.control_checked),
+            ("success", &mut p.success),
+            ("warning", &mut p.warning),
+            ("danger", &mut p.danger),
+        ] {
+            if let Some(value) = self.override_color(role, p.dark) {
+                *color = value;
+            }
+        }
+        p.ink = crate::theme::legible_ink(p.background, p.ink);
+        p.muted = crate::theme::legible_ink(p.background, p.muted);
+        p.faint = crate::theme::legible_ink(p.background, p.faint);
+        p.on_accent = crate::theme::accent_ink(p.accent, p.dark);
+        p.on_danger = crate::theme::legible_ink(p.danger, p.on_danger);
+        p.chart_surface = p.background.blend(p.layer);
+        p.face = p.chart_surface.blend(p.control_face);
+        p.raised = p.chart_surface.blend(p.layer_strong);
+        p
+    }
+
     /// High contrast and explicit background colors need an opaque surface.
     pub fn requires_solid_background(self) -> bool {
         self.high_contrast || self.light.background.is_some() || self.dark.background.is_some()

@@ -10,6 +10,34 @@ Values are clamped to 0 through 100. Indeterminate movement follows the motion p
 
 [Gallery · progress](../../examples/gallery/essentials.rs#L309) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample() -> impl IntoElement {
+    let text = "进度条";
+    let child = Progress::new("progress")
+        .label(text)
+        .value(60.0)
+        .indeterminate(false)
+        .variant(Status::Success)
+        .with_size(ControlSize::Medium);
+    let child = div()
+        .w_full()
+        .min_w_0()
+        .flex()
+        .flex_col()
+        .gap_2()
+        .child(div().truncate().child(text))
+        .child(child);
+    child
+}
+```
+
 Traits · `Sizable`
 
 ## 构造与属性 · Construction and properties

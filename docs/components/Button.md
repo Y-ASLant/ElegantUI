@@ -10,6 +10,31 @@ Plain, medium and enabled. Loading suppresses duplicate activation. Give icon-on
 
 [Gallery · button](../../examples/gallery/samples.rs#L1760) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample(
+    click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> impl IntoElement {
+    let text = "新建项目";
+    let child = Button::new("action")
+        .label(text)
+        .variant(Tone::Accent)
+        .loading(false)
+        .corner_radius(px(6.0))
+        .icon("CheckIcon")
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+        .on_click(click);
+    child
+}
+```
+
 Traits · `Sizable` · `Disableable`
 
 ## 构造与属性 · Construction and properties

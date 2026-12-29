@@ -10,6 +10,32 @@ Supply keyed items and on_change for a Fluent menu. For a Kit popup, provide dro
 
 [Gallery · dropdown_button](../../examples/gallery/controls.rs#L180) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let format = w.use_keyed_state("format", cx, |_, _| SharedString::from("PNG"));
+    let selected = format.read(cx).clone();
+    DropdownButton::new("export")
+        .label(format!("导出为 {selected}"))
+        .items(["PNG", "SVG"].map(|kind| MenuItem::new(kind, kind)))
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+        .on_click(move |_, w, cx| {
+            Toast::new(selected.to_string()).show(w, cx);
+        })
+        .on_change(move |v, w, cx| {
+            format.update(cx, |s, _| *s = v.clone());
+            w.refresh();
+        })
+}
+```
+
 Traits · `Sizable` · `Disableable` · `OnChange`
 
 ## 构造与属性 · Construction and properties

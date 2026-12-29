@@ -10,6 +10,25 @@ Own an InputState per field. Prefix, suffix and tokens are separate from typed t
 
 [Gallery · input](../../examples/gallery/samples.rs#L1821) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample(input: &Entity<InputState>) -> impl IntoElement {
+    let text = "输入项目名称";
+    let child = TextField::new(input)
+        .placeholder(text)
+        .with_size(ControlSize::Medium)
+        .disabled(false);
+    let child = div().w_full().min_w_0().child(child);
+    child
+}
+```
+
 Traits · `Sizable` · `Disableable` · `OnChange`
 
 ## 构造与属性 · Construction and properties

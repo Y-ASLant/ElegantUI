@@ -10,6 +10,19 @@ Place current status and optional controls in separate slots.
 
 [Gallery · status_bar](../../examples/gallery/general.rs#L236) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    StatusBar::new().left("草稿").right("已连接")
+}
+```
+
 ## 构造与属性 · Construction and properties
 
 ```text

@@ -10,6 +10,38 @@ The callback receives local paths only. Browsing, reads, retries and uploads bel
 
 [Gallery · file_drop_zone](../../examples/gallery/suite.rs#L239) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("files", cx, |_, _| 0usize);
+    let count = *state.read(cx);
+    let simulate = state.clone();
+    let label = if count == 0 {
+        "拖入文件或点击模拟添加".to_owned()
+    } else {
+        format!("已选择 {count} 项，点击清空")
+    };
+    FileDropZone::new("drop")
+        .label(label)
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+        .on_click(move |_, w, cx| {
+            simulate.update(cx, |s, _| *s = usize::from(*s == 0));
+            w.refresh();
+        })
+        .on_change(move |paths, w, cx| {
+            state.update(cx, |s, _| *s = paths.len());
+            w.refresh();
+        })
+}
+```
+
 Traits · `Sizable` · `Disableable` · `OnChange`
 
 ## 构造与属性 · Construction and properties

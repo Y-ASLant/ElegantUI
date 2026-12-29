@@ -10,6 +10,23 @@ Bind GPUI actions to platform menu commands. Appearance depends on the host OS.
 
 [Gallery · native_menu](../../examples/gallery/communication.rs#L323) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    Button::new("sort").label("排序").on_click(|event, w, cx| {
+        NativeMenu::new()
+            .menu("全选", Box::new(kit::component::input::SelectAll))
+            .show(event.position(), w, cx);
+    })
+}
+```
+
 ## 构造与属性 · Construction and properties
 
 ```text

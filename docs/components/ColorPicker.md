@@ -10,6 +10,23 @@ The committed color can be absent. Supply featured colors to match the active th
 
 [Gallery · color](../../examples/gallery/patterns.rs#L193) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("paint", cx, ColorPickerState::new);
+    ColorPicker::new(&state)
+        .label("强调色")
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+}
+```
+
 Traits · `Sizable` · `Disableable` · `OnChange`
 
 ## 构造与属性 · Construction and properties

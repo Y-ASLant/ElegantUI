@@ -10,6 +10,23 @@ Neutral by default. Use button to make the entire rounded face interactive.
 
 [Gallery · pill](../../examples/gallery/samples.rs#L1834) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample() -> impl IntoElement {
+    let text = "正常";
+    let child = StatusPill::new(text)
+        .variant(Status::Success)
+        .with_size(ControlSize::Medium);
+    child
+}
+```
+
 Traits · `Sizable`
 
 ## 构造与属性 · Construction and properties

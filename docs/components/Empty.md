@@ -10,6 +10,23 @@ Supply a title and optionally a description, icon and recovery action.
 
 [Gallery · empty_state](../../examples/gallery/controls.rs#L227) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample() -> impl IntoElement {
+    let text = "暂无内容";
+    let child = Empty::new("empty")
+        .title(text)
+        .with_size(ControlSize::Medium);
+    child
+}
+```
+
 Traits · `Sizable`
 
 ## 构造与属性 · Construction and properties

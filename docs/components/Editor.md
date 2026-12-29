@@ -10,6 +10,27 @@ Keep an EditorState alive. Syntax highlighting is a default feature that can be 
 
 [Gallery · editor](../../examples/gallery/advanced.rs#L166) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("editor", cx, |w, cx| {
+        EditorState::new(w, cx).default_value("fn main() {}")
+    });
+    div().w_full().h(px(136.)).child(
+        Editor::new(&state)
+            .label("编辑源码")
+            .with_size(ControlSize::Medium)
+            .disabled(false),
+    )
+}
+```
+
 Traits · `Sizable` · `Disableable` · `OnChange`
 
 ## 构造与属性 · Construction and properties

@@ -94,7 +94,8 @@ def verify(offline, contents_only=False):
         check_document_links(sdk)
         for name in ["build.rs", "tests/visual/entries.txt", "tests/visual/control-states.txt",
                      "tests/visual/expanded.txt", "src/renderer/d3d11/shaders.hlsl", "LICENSE",
-                     "LICENSE-APACHE", "LICENSE-LUCIDE", "NOTICE.md"]:
+                     "LICENSE-APACHE", "LICENSE-LUCIDE", "NOTICE.md", "QUALITY.md",
+                     "docs/inspector-coverage.md", "examples/gallery/inspector/methods.tsv"]:
             if not (sdk / name).is_file():
                 raise ValueError(f"Missing required file in package: {name}")
         lock = tomllib.loads((sdk / "Cargo.lock").read_text(encoding="utf-8"))

@@ -10,6 +10,24 @@ Set a percentage from zero to 100 or use loading(true) for indeterminate work. P
 
 [Gallery · progress_circle](../../examples/gallery/families.rs#L281) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample() -> impl IntoElement {
+    let child = ProgressCircle::new("export")
+        .accessibility_label("导出进度")
+        .value(60.0)
+        .loading(false)
+        .with_size(ControlSize::Medium);
+    child
+}
+```
+
 Traits · `Sizable`
 
 ## 构造与属性 · Construction and properties

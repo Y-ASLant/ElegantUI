@@ -1,4 +1,5 @@
 //! On-demand animation and process diagnostics. No work while paused.
+use super::locale::tr;
 use super::{View, ui};
 use gpui_kit::*;
 use std::time::{Duration, Instant};
@@ -29,8 +30,8 @@ struct Lab {
 pub(super) fn section(tokens: &[String], w: &mut Window, cx: &mut Context<View>) -> Option<Div> {
     if !ui::section_search::card_matches(
         tokens,
-        "动效实验室",
-        &["曲线 弹簧 贝塞尔 动画 性能 内存 CPU FPS 慢放".into()],
+        tr("动效实验室"),
+        &[tr("曲线 弹簧 贝塞尔 动画 性能 内存 CPU FPS 慢放").into()],
     ) {
         return None;
     }
@@ -44,7 +45,7 @@ pub(super) fn section(tokens: &[String], w: &mut Window, cx: &mut Context<View>)
             .child(
                 div()
                     .font_weight(ui::theme::LABEL_WEIGHT)
-                    .child("动效实验室"),
+                    .child(tr("动效实验室")),
             )
             .child(lab),
     )
@@ -146,7 +147,7 @@ impl Render for Lab {
         let stats = self
             .cpu
             .map(|(cpu, mem)| format!("CPU {cpu:.1}%　内存 {:.1} MiB", mem as f64 / 1048576.))
-            .unwrap_or_else(|| "仅采样当前进程".to_owned());
+            .unwrap_or_else(|| tr("仅采样当前进程").to_owned());
         div()
             .flex()
             .flex_col()
@@ -164,13 +165,15 @@ impl Render for Lab {
                     .gap_2()
                     .child(
                         Select::new("curve")
-                            .label("曲线")
-                            .items(["Fluent", "阻尼弹簧", "贝塞尔"])
-                            .selected(["Fluent", "阻尼弹簧", "贝塞尔"][self.curve])
+                            .label(tr("曲线"))
+                            .item("fluent", "Fluent")
+                            .item("spring", tr("阻尼弹簧"))
+                            .item("bezier", tr("贝塞尔"))
+                            .selected(["fluent", "spring", "bezier"][self.curve])
                             .on_change(cx.listener(|s, v: &SharedString, _, cx| {
                                 s.curve = match v.as_ref() {
-                                    "阻尼弹簧" => 1,
-                                    "贝塞尔" => 2,
+                                    "spring" => 1,
+                                    "bezier" => 2,
                                     _ => 0,
                                 };
                                 cx.notify();
@@ -178,7 +181,7 @@ impl Render for Lab {
                     )
                     .child(
                         Select::new("speed")
-                            .label("预览速度")
+                            .label(tr("预览速度"))
                             .items(["1×", "0.5×", "0.25×"])
                             .selected(["1×", "0.5×", "0.25×"][self.speed])
                             .on_change(cx.listener(|s, v: &SharedString, _, cx| {
@@ -204,7 +207,7 @@ impl Render for Lab {
                     .child(
                         Button::new("lab-play")
                             .variant(Tone::Accent)
-                            .label(if playing { "暂停" } else { "播放" })
+                            .label(if playing { tr("暂停") } else { tr("播放") })
                             .disabled(cx.reduce_motion())
                             .on_click(cx.listener(|s, _, _, cx| {
                                 if s.play.is_some() {
@@ -223,12 +226,14 @@ impl Render for Lab {
                                 cx.notify();
                             })),
                     )
-                    .child(Button::new("lab-reset").label("复位").on_click(cx.listener(
-                        |s, _, _, cx| {
-                            s.advance(-(END as i64));
-                            cx.notify();
-                        },
-                    ))),
+                    .child(
+                        Button::new("lab-reset")
+                            .label(tr("复位"))
+                            .on_click(cx.listener(|s, _, _, cx| {
+                                s.advance(-(END as i64));
+                                cx.notify();
+                            })),
+                    ),
             )
             .child(
                 div()
@@ -269,9 +274,9 @@ impl Render for Lab {
                     .child(
                         Button::new("sample-process")
                             .label(if self.sample.is_some() {
-                                "采样中"
+                                tr("采样中")
                             } else {
-                                "采样 0.5 s"
+                                tr("采样 0.5 s")
                             })
                             .small()
                             .disabled(self.sample.is_some())

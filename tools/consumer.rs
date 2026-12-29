@@ -1,0 +1,163 @@
+//! The three modules are populated directly from the clipboard exporter.
+use elegant_ui::prelude::*;
+
+struct ExportForm {
+    name: Entity<InputState>,
+    format: Entity<Option<SharedString>>,
+    draft: FormModel<(SharedString, Option<SharedString>)>,
+    _enter: Subscription,
+    saved: Vec<(SharedString, SharedString)>,
+}
+
+impl ExportForm {
+    fn new(w: &mut Window, cx: &mut Context<Self>) -> Self {
+        let name = cx.new(|cx| InputState::new(w, cx));
+        let enter = cx.subscribe_in(&name, w, |form, _, event, w, cx| {
+            if matches!(event, InputEvent::PressEnter { .. }) {
+                form.save(w, cx);
+            }
+        });
+        Self {
+            name,
+            format: cx.new(|_| None),
+            draft: FormModel::new(("".into(), None)),
+            _enter: enter,
+            saved: vec![],
+        }
+    }
+    fn save(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        self.draft
+            .edit("name", |data| data.0 = self.name.read(cx).value());
+        self.draft
+            .edit("format", |data| data.1 = self.format.read(cx).clone());
+        match self.draft.submit(|(name, format)| {
+            let mut errors = Vec::new();
+            if name.trim().is_empty() {
+                errors.push(FieldError::new("name", "请输入名称"));
+            }
+            if format.is_none() {
+                errors.push(FieldError::new("format", "请选择格式"));
+            }
+            errors
+        }) {
+            Err(issue) if issue.field == "name" => {
+                self.name.update(cx, |input, cx| input.focus(w, cx));
+            }
+            Ok(Some((name, Some(format)))) => {
+                self.saved.push((name.clone(), format.clone()));
+                self.draft.finish(Ok(()));
+                Toast::new("已保存").variant(ToastKind::Success).show(w, cx);
+            }
+            Ok(Some((_, None))) => unreachable!("format was validated"),
+            Err(_) | Ok(None) => {}
+        }
+        cx.notify();
+    }
+}
+impl Render for ExportForm {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let p = Palette::current(cx);
+        let issue = self
+            .draft
+            .error("name")
+            .or_else(|| self.draft.error("format"));
+        div()
+            .size_full()
+            .bg(p.background)
+            .text_color(p.ink)
+            .p_4()
+            .child(
+                elegant_ui::layout::column()
+                    .w(px(280.))
+                    .child(
+                        div()
+                            .debug_selector(|| "name".into())
+                            .child(input::sample(&self.name)),
+                    )
+                    .child(select::field(self.format.clone(), cx))
+                    .when_some(issue.map(str::to_owned), |d, error| {
+                        d.child(div().text_color(p.danger).child(error))
+                    })
+                    .child(div().flex().items_start().child(
+                        div().debug_selector(|| "save".into()).child(button::sample(
+                            cx.listener(|view, _, w, cx| view.save(w, cx)),
+                        )),
+                    )),
+            )
+    }
+}
+fn main() {
+    ElegantApp::new()
+        .title("保存文档")
+        .size(420., 300.)
+        .locale("zh-CN")
+        .run(ExportForm::new);
+}
+
+#[cfg(all(test, feature = "ui-tests"))]
+#[test]
+fn copied_controls_compose_in_a_clean_host() {
+    let mut app = kit::TestAppContext::single();
+    app.update(elegant_ui::init);
+    app.update(|cx| elegant_ui::set_reduce_motion(true, cx));
+    let mut model = None;
+    let (_, cx) = app.add_window_view(|w, cx| {
+        let view = cx.new(|cx| ExportForm::new(w, cx));
+        model = Some(view.clone());
+        kit::base::Root::new(view, w, cx)
+    });
+    let model = model.unwrap();
+    cx.simulate_resize(kit::size(px(600.), px(480.)));
+    let draw = |cx: &mut kit::VisualTestContext| {
+        cx.update(|w, cx| {
+            w.refresh();
+            w.draw(cx).clear(cx);
+        })
+    };
+    let click = |cx: &mut kit::VisualTestContext, id: &'static str| {
+        let center = cx.debug_bounds(id).expect(id).center();
+        cx.simulate_click(center, Default::default());
+        draw(cx);
+    };
+    draw(cx);
+    draw(cx);
+    click(cx, "save");
+    cx.update(|_, cx| assert_eq!(model.read(cx).draft.error("name"), Some("请输入名称")));
+    click(cx, "name");
+    cx.simulate_input("报告");
+    draw(cx);
+    cx.simulate_keystrokes("enter");
+    draw(cx);
+    cx.update(|_, cx| {
+        let view = model.read(cx);
+        assert_eq!(view.draft.error("format"), Some("请选择格式"));
+        assert!(view.saved.is_empty());
+    });
+    draw(cx);
+    click(cx, "select-trigger");
+    draw(cx);
+    cx.simulate_keystrokes("escape");
+    draw(cx);
+    cx.update(|_, cx| assert!(model.read(cx).format.read(cx).is_none()));
+    click(cx, "select-trigger");
+    draw(cx);
+    click(cx, "choice-face-2");
+    draw(cx);
+    click(cx, "save");
+    draw(cx);
+    cx.update(|_, cx| {
+        let form = model.read(cx);
+        assert!(form.draft.error("name").is_none() && form.draft.error("format").is_none());
+        assert_eq!(form.saved.len(), 1);
+        assert_eq!(form.saved[0].0.as_ref(), "报告");
+        assert_eq!(form.saved[0].1.as_ref(), "svg");
+    });
+    click(cx, "name");
+    cx.simulate_keystrokes("enter");
+    draw(cx);
+    cx.update(|_, cx| {
+        let form = model.read(cx);
+        assert_eq!(form.saved.len(), 2, "one click and one Enter");
+        assert_eq!(form.saved[0], form.saved[1]);
+    });
+}

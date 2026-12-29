@@ -1,4 +1,5 @@
 //! User preferences for the Gallery host. Library consumers own their own storage.
+use super::locale::tr;
 use super::{Gallery, Section, View, theme, ui};
 use gpui_kit::{
     component::{
@@ -50,9 +51,9 @@ pub(super) fn style_labels() -> Vec<String> {
         .into_iter()
         .map(|style| {
             match style {
-                WindowStyle::Card => "卡片式",
-                WindowStyle::Separated => "分隔式",
-                WindowStyle::Integrated => "一体式",
+                WindowStyle::Card => tr("卡片式"),
+                WindowStyle::Separated => tr("分隔式"),
+                WindowStyle::Integrated => tr("一体式"),
             }
             .to_owned()
         })
@@ -62,6 +63,7 @@ pub(super) fn style_labels() -> Vec<String> {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(super) struct Options {
+    pub(super) english: bool,
     scheme: Scheme,
     style: theme::ThemeStyle,
     pub(super) chrome: WindowChrome,
@@ -84,6 +86,7 @@ pub(super) struct Options {
 impl Default for Options {
     fn default() -> Self {
         Self {
+            english: false,
             scheme: Scheme::default(),
             style: Default::default(),
             chrome: Default::default(),
@@ -250,7 +253,7 @@ impl Profile {
             ),
             None => (
                 Options::default(),
-                Some("无法定位用户配置目录，设置仅在本次运行期间生效。".into()),
+                Some(tr("无法定位用户配置目录，设置仅在本次运行期间生效。").into()),
             ),
         };
         options.graphics();
@@ -274,7 +277,7 @@ impl Profile {
         theme::mica(!snapshots && self.options.mica, w, cx);
         if self.options.accent && !ui::accent::follow(true, cx) {
             self.options.accent = false;
-            self.error = Some("系统强调色不可用，已使用主题默认色。".into());
+            self.error = Some(tr("系统强调色不可用，已使用主题默认色。").into());
         }
         ui::set_reduce_motion(!self.options.animations, cx);
         self.options.motion.apply(cx);
@@ -421,6 +424,9 @@ fn change(ui: &mut View, w: &mut Window, cx: &mut Context<View>, edit: impl FnOn
     let previous = profile.options.clone();
     let next = &mut profile.options;
     edit(next);
+    if previous.english != next.english {
+        super::locale::apply(next.english, cx);
+    }
     let before = ui::Palette::current(cx);
     // A backdrop change does not require rebuilding fonts, palette or metrics.
     let mut previous_style = previous.style;
@@ -436,7 +442,7 @@ fn change(ui: &mut View, w: &mut Window, cx: &mut Context<View>, edit: impl FnOn
     }
     if next.accent != previous.accent && !ui::accent::follow(next.accent, cx) {
         next.accent = previous.accent;
-        ui.notify_toast(ui::ToastKind::Error, "无法读取系统强调色");
+        ui.notify_toast(ui::ToastKind::Error, tr("无法读取系统强调色"));
         cx.notify();
         return;
     }

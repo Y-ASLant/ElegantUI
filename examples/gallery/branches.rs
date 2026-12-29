@@ -2368,7 +2368,7 @@ fn every_inspector_renders_and_exports_at_minimum_window_size() {
             entry.id
         );
         let before = cx.update(|_, cx| view.read(cx).model().inspector.as_ref().unwrap().code());
-        assert!(before.contains("pub fn sample("));
+        assert!(before.contains("pub fn sample"));
         cx.update(|_, cx| view.update(cx, |ui, cx| super::inspector::toggle_border(ui, cx)));
         draw(cx, 0);
         let after = cx.update(|_, cx| view.read(cx).model().inspector.as_ref().unwrap().code());
@@ -2534,5 +2534,141 @@ fn menu_exit_is_passive_and_rapid_reopen_cancels_it() {
         key(cx, "escape");
         draw(cx, 180);
         assert!(cx.debug_bounds("exiting-menu").is_none());
+    });
+}
+
+#[test]
+fn inspector_select_preview_commits_stable_keys_and_keeps_escape_passive() {
+    demo("select", |view, cx| {
+        click(cx, "button-inspect");
+        draw(cx, 400);
+        let read = |cx: &mut Ui| {
+            cx.update(|_, cx| view.read(cx).model().inspector.as_ref().unwrap().code())
+        };
+        assert!(read(cx).contains("Select::new"));
+        assert!(!read(cx).contains("showcase::"));
+        click(cx, "inspector-clear");
+        click(cx, "inspector-variable");
+        click(cx, "inspector-search");
+        draw(cx, 250);
+        let before = read(cx);
+        assert!(
+            before.contains(".on_clear(")
+                && before.contains(".search_placeholder(")
+                && before.contains(".variable_item_height(true)")
+        );
+        click(cx, "select-trigger");
+        draw(cx, 220);
+        key(cx, "escape");
+        draw(cx, 240);
+        assert_eq!(read(cx), before);
+        click(cx, "select-trigger");
+        draw(cx, 250);
+        click(cx, "choice-face-2");
+        draw(cx, 250);
+        assert!(read(cx).contains("Some(SharedString::from(\"svg\"))"));
+        let clear = cx.debug_bounds("select-trigger").unwrap();
+        cx.simulate_click(
+            point(clear.right() - px(17.), clear.center().y),
+            Default::default(),
+        );
+        draw(cx, 250);
+        assert!(read(cx).contains("|_, _| None"));
+        click(cx, "inspector-disabled");
+        click(cx, "select-trigger");
+        draw(cx, 200);
+        assert!(cx.debug_bounds("choice-body").is_none());
+        click(cx, "button-inspector-reset");
+        draw(cx, 100);
+        assert!(read(cx).contains("Some(SharedString::from(\"jpeg\"))"));
+    });
+}
+
+#[test]
+fn inspector_api_categories_render_and_are_reachable_from_the_keyboard() {
+    demo("button", |_, cx| {
+        click(cx, "button-inspect");
+        draw(cx, 300);
+        for tab in [
+            "button-config-tab-1",
+            "button-config-tab-2",
+            "button-config-tab-3",
+            "button-config-tab-4",
+            "button-config-tab-5",
+            "button-config-tab-6",
+            "button-config-tab-0",
+        ] {
+            click(cx, tab);
+            draw(cx, 90);
+            let panel = cx.debug_bounds("inspector-panel").unwrap();
+            assert!(panel.size.width > px(240.));
+        }
+        key(cx, "tab shift-tab");
+        assert!(cx.debug_bounds("inspector-disabled").is_some());
+    });
+}
+
+#[test]
+fn inspector_option_rows_edit_reorder_disable_and_reset() {
+    demo("select", |view, cx| {
+        click(cx, "button-inspect");
+        draw(cx, 320);
+        let read = |cx: &mut Ui| {
+            cx.update(|_, cx| view.read(cx).model().inspector.as_ref().unwrap().code())
+        };
+        let original = read(cx);
+        click(cx, "button-config-tab-7");
+        draw(cx, 240);
+        click(cx, "button-choice-up-1");
+        draw(cx, 100);
+        let next = read(cx);
+        assert!(next.find(".item(\"jpeg\"").unwrap() < next.find(".item(\"png\"").unwrap());
+        assert!(next.contains("Some(SharedString::from(\"jpeg\"))"));
+        click(cx, "button-choice-disable-0");
+        draw(cx, 150);
+        assert!(read(cx).contains(".item_disabled(\"jpeg\""));
+        assert!(read(cx).contains("|_, _| None"));
+        click(cx, "button-choice-del-0");
+        draw(cx, 150);
+        assert!(!read(cx).contains(".item_disabled(\"jpeg\""));
+        click(cx, "button-choice-new");
+        draw(cx, 100);
+        assert!(read(cx).contains("item4"));
+        click(cx, "button-choice-reset");
+        draw(cx, 110);
+        assert_eq!(read(cx), original);
+    });
+}
+
+#[test]
+fn gallery_language_survives_navigation_and_both_names_remain_searchable() {
+    demo("select", |view, cx| {
+        click(cx, "gallery-preferences");
+        draw(cx, 300);
+        click(cx, "setting-control-language");
+        draw(cx, 150);
+        key(cx, "end enter");
+        draw(cx, 300);
+        assert!(super::locale::english());
+        assert_eq!(super::Section::Settings.title(), "Settings");
+        let entry = ENTRIES.iter().find(|e| e.id == "select").unwrap();
+        assert_eq!(entry.display_title(), "Select");
+        assert!(entry.matches(&["下拉选择".to_string()]));
+        assert!(entry.matches(&["format".to_string()]));
+        key(cx, "escape");
+        draw(cx, 280);
+        click(cx, "button-inspect");
+        draw(cx, 240);
+        assert!(cx.debug_bounds("inspector-search").is_some());
+        assert!(cx.update(|_, cx| view.read(cx).model().preferences.profile.options.english));
+        click(cx, "gallery-preferences");
+        draw(cx, 300);
+        click(cx, "setting-control-language");
+        draw(cx, 150);
+        key(cx, "home enter");
+        draw(cx, 260);
+        assert!(!super::locale::english());
+        key(cx, "escape");
+        draw(cx, 220);
     });
 }

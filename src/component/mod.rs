@@ -222,7 +222,7 @@ pub use gpui_kit::component::input::{InputContentType, InputEvent, InputState};
 pub use gpui_kit::component::{Disableable, Side, Sizable, Size as ControlSize};
 
 pub use catalog::*;
-pub use change::OnChange;
+pub use change::{BindValue, OnChange, WriteValue};
 pub use conversation::{Attachment, Message, Questionnaire};
 pub(crate) use disclosure::RowChevron;
 pub use navigation::{Breadcrumb, BreadcrumbItem, Clipboard, Collapsible, Link, Rating};

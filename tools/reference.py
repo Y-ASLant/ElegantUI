@@ -1,9 +1,9 @@
 """Create bilingual per-control pages from rustdoc, curated behavior and Gallery."""
-from pathlib import Path
-from html import unescape
 import os
 import re
 import sys
+from html import unescape
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DOC = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target")) / "doc/elegant_ui"
@@ -43,12 +43,21 @@ def signatures(name):
                 boundary = r'id="(?:foreign-impls|implementors)"' if kind == "trait" else r'id="trait-implementations"'
                 impl = re.split(boundary, text, maxsplit=1)[0]
                 functions = []
-                for header in re.findall(r'<h4 class="code-header">(.*?)</h4>', impl, re.S):
+                for header in re.findall(r'<h4 class="code-header">(.*?)</h4>', impl, re.DOTALL):
                     sig = " ".join(unescape(re.sub("<[^>]+>", "", header)).split())
+                    # Rustdoc joins the where-clause to the last return-type token.
+                    sig = re.sub(r"(?<=[\w>)])where\s", " where ", sig)
                     if sig.startswith("pub ") or (kind == "trait" and "fn " in sig):
                         functions.append(sig)
                 return list(dict.fromkeys(functions)), text
     raise ValueError(f"missing rustdoc for {name}. Run cargo doc --locked --lib --no-deps")
+
+
+def component_api(name):
+    methods, full = signatures(name)
+    traits = [t for t in ("Sizable", "Disableable", "OnChange", "Focusable")
+              if f'id="impl-{t}-for-' in full]
+    return methods, traits
 
 
 def defaults_index():
@@ -64,8 +73,29 @@ def defaults_index():
     return rows
 
 
-def build():
+def snippets(catalog_path=None):
+    # Format all modules in one rustfmt invocation, keeping a single source
+    # for the clipboard, documentation, and external compile check.
+    import subprocess
+
+    from test_exports import catalog
+    data = catalog(catalog_path)
+    examples = {key: row["component"] for key, row in data.items() if row["independent"]}
+    combined = "\n".join(f"mod sample_{key} {{\n{code}\n}}" for key,code in examples.items())
+    formatted = subprocess.run(
+        ["rustfmt","--edition","2024","--emit","stdout"],input=combined,
+        text=True,encoding="utf-8",capture_output=True,check=True,cwd=ROOT
+    ).stdout
+    import textwrap
+    result = {key:textwrap.dedent(body).strip() for key,body in re.findall(
+        r"^mod sample_(\w+) \{\n(.*?)^\}",formatted,re.DOTALL|re.MULTILINE)}
+    if set(result)!=set(examples):
+        raise ValueError("Incomplete Rust formatting of component examples")
+    return result
+
+def build(catalog_path=None):
     listing = examples()
+    source_examples = snippets(catalog_path)
     defaults = defaults_index()
     pages = {}
     intro = ["# 组件参考 · Component reference", "",
@@ -81,10 +111,9 @@ def build():
         if name in pages:
             raise ValueError(f"duplicate type {name}")
         label, source, notes = listing[sample]
-        methods, full = signatures(name)
+        methods, traits = component_api(name)
         callbacks = [m for m in methods if re.search(r"fn (on_|subscribe)", m)]
         builders = [m for m in methods if m not in callbacks]
-        traits = [t for t in ("Sizable", "Disableable", "OnChange", "Focusable") if f'id="impl-{t}-for-' in full]
         if name not in defaults:
             raise ValueError(f"Missing component in docs/defaults.md: {name}")
         size, enabled, editable, _ = defaults[name]
@@ -97,6 +126,15 @@ def build():
         lines = [f"# {name} · {label}", "", f"\u0060elegant_ui::component::{name}\u0060", "",
                  "## 使用与默认行为 · Usage and defaults", "", guidance, "", notes, "",
                  f"[Gallery · {sample}](../../{source}) · [API](../../API.md) · [Index](README.md)", ""]
+        if sample not in source_examples:
+            raise ValueError(f"{name}: no independent SDK example for {sample}")
+        snippet = source_examples[sample]
+        if not re.search(rf"\b{re.escape(name)}\b",snippet):
+            raise ValueError(f"{name}: unrelated example {sample}")
+        lines += ["## 最小示例 · Example", "",
+                  "在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。",
+                  "Call `sample` in a GPUI view. Give sibling instances unique IDs.", "",
+                  "```rust",snippet,"```",""]
         if traits:
             lines.extend(["Traits · " + " · ".join(f"\u0060{x}\u0060" for x in traits), ""])
         for title, group in [("构造与属性 · Construction and properties", builders),
@@ -114,7 +152,7 @@ def build():
 
 
 if __name__ == "__main__":
-    pages = build()
+    pages = build(sys.argv[sys.argv.index("--catalog")+1] if "--catalog" in sys.argv else None)
     TARGET.mkdir(exist_ok=True)
     for name, page in pages.items():
         path = TARGET / f"{name}.md"

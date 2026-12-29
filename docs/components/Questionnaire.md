@@ -10,6 +10,37 @@ Kit owns step state and validation. Handle submission in the application.
 
 [Gallery · questionnaire](../../examples/gallery/communication.rs#L211) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("survey", cx, |_, cx| {
+        QuestionnaireState::new(
+            vec![
+                QuestionnaireItemDefinition::new("density", "布局密度")
+                    .with_required(true)
+                    .with_choice(QuestionnaireChoiceDefinition::new("compact", "紧凑"))
+                    .with_choice(QuestionnaireChoiceDefinition::new("normal", "标准")),
+            ],
+            cx,
+        )
+        .expect("distinct item keys")
+    });
+    div().w_full().child(
+        Questionnaire::new(&state)
+            .with_size(ControlSize::Medium)
+            .on_submit(|_, w, cx| {
+                Toast::new("已提交").show(w, cx);
+            }),
+    )
+}
+```
+
 Traits · `Sizable`
 
 ## 构造与属性 · Construction and properties

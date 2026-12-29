@@ -56,6 +56,16 @@ run = [
   "python -B -X utf8 tools/kit_catalog.py",
 ]
 
+[tasks.dx]
+description = "核对组件参考和参数清单，在独立应用中验证配置面板导出的代码"
+run = [
+  { task = "docs" },
+  "python -B -X utf8 tools/reference.py --check",
+  "python -B -X utf8 tools/inspector.py --check",
+  "python -B -X utf8 tools/test_exports.py",
+  "cargo test --locked --manifest-path tools/new-app/Cargo.toml",
+]
+
 [tasks.perf]
 description = "运行大表和图表性能压力测试"
 run = "cargo test --locked --all-features --test performance -- --ignored --nocapture --test-threads=1"

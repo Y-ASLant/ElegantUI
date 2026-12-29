@@ -2,17 +2,28 @@
 //! identifiers, which always come from the closed set of supported controls.
 #[path = "inspector/controls.rs"]
 mod controls;
+#[path = "inspector/editor.rs"]
+mod editor;
 #[path = "inspector/emit.rs"]
 mod emit;
 #[path = "inspector/events.rs"]
 mod events;
+#[path = "inspector/picker.rs"]
+mod picker;
 #[path = "inspector/preview.rs"]
 mod preview;
-#[path = "inspector/recipes.rs"]
-mod recipes;
+#[path = "inspector/samples.rs"]
+mod samples;
+#[path = "inspector/schema.rs"]
+mod schema;
 #[cfg(feature = "ui-tests")]
 #[path = "inspector/states.rs"]
 pub(super) mod states;
+use super::locale::tr;
+use schema::Configure;
+include!("inspector/configure.rs");
+include!("inspector/catalog.rs");
+
 use super::{ENTRIES, Entry, View, ui};
 use gpui_kit::{
     component::input::{InputEvent, InputState},
@@ -119,7 +130,11 @@ const RADII: [usize; 5] = [0, 6, 10, 14, 20];
 const PAINTS: [u32; 6] = [0, 0x0067c0, 0x13865a, 0x7654c5, 0xc75029, 0xffbc32];
 const WIDTH: [usize; 4] = [0, 240, 360, 480];
 
+#[derive(Clone)]
 struct Props {
+    id: &'static str,
+    extra: std::collections::BTreeMap<&'static str, String>,
+    choice: picker::Choice,
     kind: Kind,
     size: usize,
     text: String,
@@ -151,23 +166,32 @@ impl Props {
     fn set_status(&mut self, index: usize) {
         self.color = index;
         if self.kind == Pill && !self.custom_label {
-            self.text = ["待处理", "正常", "警告", "错误", "忙碌"][index].into();
+            self.text =
+                [tr("待处理"), tr("正常"), tr("警告"), tr("错误"), tr("忙碌")][index].into();
         }
     }
     fn initial(entry: &Entry) -> Self {
         let id = entry.id;
+        let mut extra = std::collections::BTreeMap::new();
+        if id == "compact" {
+            extra.insert("compact", "true".to_string());
+        }
         Self {
+            id,
+            extra,
+            choice: picker::Choice::new(id),
             kind: Kind::for_id(id),
             text: match id {
-                "button" => "新建项目",
-                "input" => "输入项目名称",
-                "search_field" => "搜索文件名称",
-                "pill" | "status" => "正常",
+                "button" => tr("新建项目"),
+                "select" | "format_select" | "keyed" => tr("导出格式"),
+                "input" => tr("输入项目名称"),
+                "search_field" => tr("搜索文件名称"),
+                "pill" | "status" => tr("正常"),
                 "keycaps" | "keys_inline" => "Ctrl+Shift+P",
                 "avatar" => "Elegant UI",
-                "switch" | "toggle" => "接收通知",
-                "empty_state" => "暂无内容",
-                _ => entry.title,
+                "switch" | "toggle" => tr("接收通知"),
+                "empty_state" => tr("暂无内容"),
+                _ => entry.display_title(),
             }
             .to_owned(),
             size: if matches!(
@@ -217,11 +241,8 @@ impl Props {
             })
             .p(px(PADDING[self.padding] as f32))
             .when(self.border, |d| d.border_1().border_color(p.stroke_strong))
-            .rounded(px(RADII[self.radius] as f32))
+            .rounded(ui::design::radius::surface())
             .when(self.tinted, |d| d.bg(p.accent.opacity(0.08)))
-            .when(self.paint > 0, |d| {
-                d.bg(Hsla::from(rgb(PAINTS[self.paint])).opacity(0.18))
-            })
             .child(child)
             .into_any_element()
     }
@@ -233,6 +254,14 @@ pub(super) struct Inspector {
     case: &'static str,
     props: Props,
     code: std::cell::OnceCell<SharedString>,
+    output: usize,
+    group: usize,
+    component_index: usize,
+    revision: usize,
+    method: Option<&'static str>,
+    field: Entity<InputState>,
+    issue: Option<&'static str>,
+    _edit_watch: Subscription,
     label: Entity<InputState>,
     input: Entity<InputState>,
     events: Option<events::EventLog>,
@@ -251,7 +280,7 @@ pub(super) fn toggle(ui: &mut View, entry: &'static Entry, w: &mut Window, cx: &
             if matches!(e, InputEvent::Change)
                 && let Some(lab) = ui.model_mut().inspector.as_mut()
             {
-                lab.record("on_change · 文字");
+                lab.record(tr("on_change · 文字"));
                 lab.code.take();
                 let text = field.read(cx).value();
                 if text.as_ref() != lab.props.text {
@@ -261,7 +290,28 @@ pub(super) fn toggle(ui: &mut View, entry: &'static Entry, w: &mut Window, cx: &
                 cx.notify();
             }
         });
+        let field = cx.new(|cx| InputState::new(w, cx));
+        let edit_watch = cx.subscribe(&field, |ui, field, event, cx| {
+            if matches!(event, InputEvent::Change)
+                && let Some(lab) = ui.model_mut().inspector.as_mut()
+                && let Some(method) = lab.method
+            {
+                let value = field.read(cx).value().to_string();
+                if value != lab.entry_text(method) || lab.issue.is_some() {
+                    lab.apply_entry(method, &value);
+                }
+                cx.notify();
+            }
+        });
         state.inspector = Some(Box::new(Inspector {
+            output: 0,
+            group: 0,
+            revision: 0,
+            component_index: 0,
+            method: None,
+            field,
+            issue: None,
+            _edit_watch: edit_watch,
             entry,
             #[cfg(feature = "ui-tests")]
             case: "control",
@@ -286,16 +336,12 @@ fn update(ui: &mut View, cx: &mut Context<View>, edit: impl FnOnce(&mut Props)) 
     if let Some(lab) = ui.model_mut().inspector.as_mut() {
         lab.code.take();
         edit(&mut lab.props);
-        lab.record("属性变更");
+        lab.record(tr("属性变更"));
         cx.notify();
     }
 }
 
 impl Inspector {
-    fn has_recipe(&self) -> bool {
-        self.props.kind == Scenario && matches!(self.entry.module, "suite" | "families")
-    }
-
     pub(super) fn render(
         &self,
         ui: &View,
@@ -307,6 +353,11 @@ impl Inspector {
             if let Some(lab) = ui.model_mut().inspector.as_mut() {
                 lab.code.take();
                 lab.props = Props::initial(lab.entry);
+                lab.method = None;
+                lab.issue = None;
+                lab.group = 0;
+                lab.revision += 1;
+                lab.component_index = 0;
                 lab.label.update(cx, |input, cx| {
                     input.set_value(lab.props.text.clone(), w, cx)
                 });
@@ -333,10 +384,10 @@ impl Inspector {
                     .pt_2()
                     .child(super::layout_title(
                         p,
-                        if self.props.kind == Scenario && !self.has_recipe() {
-                            "布局属性"
+                        if !self.props.standalone() {
+                            tr("布局属性")
                         } else {
-                            "控件属性"
+                            tr("控件属性")
                         },
                     ))
                     .child(
@@ -350,7 +401,7 @@ impl Inspector {
                             .child(
                                 ui.btn_small(
                                     "inspector-reset",
-                                    "重置",
+                                    tr("重置"),
                                     Some("ResetIcon"),
                                     Tone::Ghost,
                                 )
@@ -358,7 +409,7 @@ impl Inspector {
                             ),
                     ),
             )
-            .child(self.controls(ui, w, cx))
+            .child(self.panel_body(ui, w, cx))
             .when_some(self.events.as_ref().filter(|log| log.open), |d, log| {
                 d.child(log.panel(ui, cx))
             })
@@ -366,21 +417,73 @@ impl Inspector {
 
     pub(super) fn code(&self) -> SharedString {
         self.code
-            .get_or_init(|| self.props.export(self.entry.id).into())
+            .get_or_init(|| match self.output {
+                1 if self.props.standalone() => self.props.component_source().into(),
+                1 => self.entry.source().into(),
+                2 => self.props.dependency().into(),
+                _ => self.props.export(self.entry.id).into(),
+            })
             .clone()
     }
-    pub(super) fn heading(&self) -> &'static str {
-        if self.props.kind == Scenario && !self.has_recipe() {
-            "Rust · Gallery 运行示例"
-        } else {
-            "Rust · 独立程序"
-        }
+    pub(super) fn output_picker(&self, ui: &View, cx: &mut Context<View>) -> AnyElement {
+        let independent = self.props.standalone();
+        ui.select(
+            "export-kind",
+            tr("导出内容"),
+            vec![
+                if independent {
+                    tr("完整程序")
+                } else {
+                    tr("演示程序")
+                }
+                .into(),
+                if independent {
+                    tr("组件代码")
+                } else {
+                    tr("原始源码")
+                }
+                .into(),
+                tr("Cargo 依赖").into(),
+            ],
+            Some(self.output),
+            false,
+            |ui, index, _, cx| {
+                if let Some(lab) = ui.model_mut().inspector.as_mut() {
+                    lab.output = index;
+                    lab.code.take();
+                    cx.notify();
+                }
+            },
+            cx,
+        )
     }
+    pub(super) fn language(&self) -> &'static str {
+        if self.output == 2 { "toml" } else { "rust" }
+    }
+}
+
+/// Public SDK examples for the documentation generator and consumer tests.
+pub(super) fn emit_catalog() {
+    let rows: Vec<_> = ENTRIES
+        .iter()
+        .map(|entry| {
+            let s = Props::initial(entry);
+            let mut changed = Props::initial(entry);
+            changed.exercise_parameters();
+            serde_json::json!({
+                "id":entry.id, "type":s.primary(), "independent":s.standalone(),
+                "custom":changed.export(entry.id), "custom_component":changed.component_source(),
+                "program":s.export(entry.id), "component":s.component_source(),
+                "dependency":s.dependency(),
+            })
+        })
+        .collect();
+    println!("{}", serde_json::to_string(&rows).unwrap());
 }
 
 /// Compile this output in CI to catch builder/API drift, including escaped literals.
 pub(super) fn emit_fixture() {
-    println!("#![allow(dead_code)]");
+    println!("#![allow(dead_code)]\n#![deny(unused_variables)]");
     for (i, e) in ENTRIES.iter().enumerate() {
         let mut props = Props::initial(e);
         props.text = String::from("引号 \" ). 换行\n\\ 路径 🦀");
@@ -400,12 +503,13 @@ pub(super) fn toggle_border(ui: &mut View, cx: &mut Context<View>) {
 pub(super) fn source_view(
     id: &'static str,
     code: SharedString,
+    language: &'static str,
     w: &mut Window,
     cx: &mut Context<View>,
 ) -> AnyElement {
-    let model = w.use_keyed_state((ElementId::from(id), "generated-rust"), cx, |w, cx| {
+    let model = w.use_keyed_state((ElementId::from(id), language), cx, |w, cx| {
         c::EditorState::new(w, cx)
-            .language("rust")
+            .language(language)
             .line_number(true)
             .searchable(true)
             .soft_wrap(false)
@@ -417,7 +521,7 @@ pub(super) fn source_view(
     div()
         .h(px(352.))
         .min_w_0()
-        .child(c::Editor::new(&model).readonly(true).label("Rust"))
+        .child(c::Editor::new(&model).readonly(true).label(language))
         .into_any_element()
 }
 
@@ -425,8 +529,88 @@ pub(super) fn suite_options(ui: &View, normal: ControlSize) -> (ControlSize, boo
     ui.model()
         .inspector
         .as_ref()
-        .filter(|lab| lab.has_recipe())
+        .filter(|lab| lab.props.kind == Scenario && lab.props.standalone())
         .map_or((normal, false), |lab| {
             (SIZES[lab.props.size], lab.props.disabled)
         })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ENTRIES, Props, schema};
+    fn initial(id: &str) -> Props {
+        Props::initial(ENTRIES.iter().find(|e| e.id == id).unwrap())
+    }
+
+    #[test]
+    fn export_keeps_real_flags_but_omits_preview_only_state_and_layout() {
+        let mut s = initial("button");
+        s.button_state = 2;
+        s.busy = true;
+        s.disabled = true;
+        s.padding = 3;
+        s.border = true;
+        s.extra.insert("tooltip", "a\"b\\c".into());
+        let snippet = s.component_source();
+        assert!(snippet.contains(".loading(true)") && snippet.contains(".disabled(true)"));
+        assert!(snippet.contains(r#".tooltip("a\"b\\c")"#));
+        assert!(
+            !snippet.contains(".preview_state")
+                && !snippet.contains(".border_1")
+                && !snippet.contains("fn main")
+        );
+        assert!(s.export("button").contains(".border_1()"));
+        assert!(!s.dependency().contains("showcase"));
+    }
+
+    #[test]
+    fn select_has_stable_keys_and_rejects_ambiguous_data() {
+        let mut s = initial("select");
+        let mut options = s.choice.options.clone();
+        options.reverse();
+        s.choice.replace(options.clone()).unwrap();
+        assert_eq!(s.choice.selected.as_deref(), Some("jpeg"));
+        options.push(options[0].clone());
+        assert!(s.choice.replace(options).is_err());
+        assert_eq!(s.choice.options.len(), 4);
+        s.choice.clearable = true;
+        s.choice.search = true;
+        s.choice.width = 312;
+        s.choice.height = 144;
+        s.choice.variable = true;
+        s.choice.replace(Vec::new()).unwrap();
+        assert!(s.choice.selected.is_none());
+        let code = s.component_source();
+        for method in [
+            "menu_width(px(312.0))",
+            "menu_max_h(px(144.0))",
+            "variable_item_height(true)",
+            "on_clear(",
+            "search_placeholder(",
+            "on_change(",
+        ] {
+            assert!(code.contains(method), "{method}");
+        }
+    }
+
+    #[test]
+    fn every_editable_parameter_is_exported_and_only_accepts_typed_input() {
+        for entry in ENTRIES {
+            let mut s = Props::initial(entry);
+            s.exercise_parameters();
+            if !s.standalone() {
+                continue;
+            }
+            let code = s.component_source();
+            assert!(!code.contains(".configured(props)") && !code.contains("showcase::"));
+            for name in s.extra.keys() {
+                assert!(code.contains(&format!(".{name}(")), "{} {name}", entry.id);
+            }
+            for m in schema::methods(s.primary()) {
+                if m.editable() && m.kind != "text" {
+                    assert!(!m.validate("0); panic!() //"), "{} {}", entry.id, m.name);
+                }
+            }
+        }
+    }
 }

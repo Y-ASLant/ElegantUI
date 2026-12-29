@@ -13,9 +13,9 @@ cargo run --locked --example minimal
 cargo run --locked --release --example gallery
 ```
 
-The [minimal app](examples/minimal.rs) shows a form and a notification. In the Chinese-language Gallery, press `Ctrl+F` to search, click a card title, then choose **配置组件** to customize it and **复制代码** to copy the program. See the [Gallery guide](docs/gallery-guide.md).
+The [minimal app](examples/minimal.rs) shows a form and a notification. In the Gallery, open **设置 → Language** to switch to English. Press `Ctrl+F` to search, open a card and choose **Configure** to export a component, program or dependency. See the [Gallery guide](docs/gallery-guide.md).
 
-To create a project, run `cargo new-ui my-app settings`, then `cargo run --manifest-path my-app/Cargo.toml`. Other templates include [themed](examples/themed.rs) and [workbench](examples/workbench.rs).
+To create a project, run `cargo new-ui my-app settings`, then `cargo run --manifest-path my-app/Cargo.toml`. Other templates include [themed](examples/themed.rs) and [workbench](examples/workbench.rs). To use the same arguments outside the checkout, install `elegant-new` with `cargo install --path tools/new-app --locked`.
 
 ## Add to an existing project
 
@@ -30,16 +30,12 @@ Once `0.1.0` is on crates.io, use `cargo add elegant-ui@0.1.0` or `elegant-ui = 
 
 ## Use a component
 
-Follow the [minimal app](examples/minimal.rs) for window setup. Import `use elegant_ui::prelude::*;` and add this switch to your view’s `render` method. The view stores `enabled` as a `bool`.
+Use `ElegantApp` to start the [minimal app](examples/minimal.rs). Import `use elegant_ui::prelude::basic::*;` and bind a Boolean field in your view’s `render` method.
 
 ```rust
 Switch::new("alerts")
     .label("Allow notifications")
-    .checked(self.enabled)
-    .on_change(cx.listener(|view, next: &bool, _, cx| {
-        view.enabled = *next;
-        cx.notify();
-    }))
+    .bind(self, cx, |view| &mut view.enabled)
 ```
 
-[Fluent design](DESIGN.md) · [GPUI Kit comparison](GPUI_KIT.md) · [Performance](PERFORMANCE.md) · [MIT license](LICENSE) · [Notices](NOTICE.md)
+[12 quality standards](QUALITY.md) · [Fluent design](DESIGN.md) · [GPUI Kit comparison](GPUI_KIT.md) · [Performance](PERFORMANCE.md) · [MIT license](LICENSE) · [Notices](NOTICE.md)

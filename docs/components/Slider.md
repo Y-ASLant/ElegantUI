@@ -10,6 +10,32 @@ Keep SliderState in the host. Set bounds and step on the state. A vertical slide
 
 [Gallery · slider](../../examples/gallery/essentials.rs#L124) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let volume = w.use_keyed_state("volume", cx, |_, _| {
+        SliderState::new()
+            .min(0.)
+            .max(100.)
+            .step(1.)
+            .default_value(50.)
+    });
+    div().w_full().child(
+        Slider::new(&volume)
+            .label("音量")
+            .with_size(ControlSize::Medium)
+            .disabled(false)
+            .on_release(|v, _, _| println!("音量 {v}")),
+    )
+}
+```
+
 Traits · `Sizable` · `Disableable` · `OnChange`
 
 ## 构造与属性 · Construction and properties

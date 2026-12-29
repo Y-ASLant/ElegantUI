@@ -10,6 +10,19 @@ Choose static Markdown or HTML, or retain a state entity. Use plugins for custom
 
 [Gallery · text_view](../../examples/gallery/advanced.rs#L445) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    TextView::markdown("help", "**文档**\n\n按 Esc 关闭。")
+}
+```
+
 ## 构造与属性 · Construction and properties
 
 ```text

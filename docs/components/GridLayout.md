@@ -10,6 +10,35 @@ The host applies changes to pane positions and dimensions. Respect minimum dimen
 
 [Gallery · grid_layout](../../examples/gallery/advanced.rs#L382) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("tiles", cx, |_, cx| {
+        GridLayoutState::new(cx)
+            .cols(2)
+            .draggable(true)
+            .resizable(true)
+            .default_areas([
+                GridArea::new("a").col(0).row(0),
+                GridArea::new("b").col(1).row(0),
+            ])
+    });
+    div()
+        .w_full()
+        .h(px(156.))
+        .child(GridLayout::new("grid", &state).row_height(px(64.)).items([
+            GridItem::new("a").child("项目"),
+            GridItem::new("b").child("进度"),
+        ]))
+}
+```
+
 Traits · `OnChange`
 
 ## 构造与属性 · Construction and properties

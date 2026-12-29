@@ -10,6 +10,39 @@ Use one InputGroupInput or InputGroupTextarea with a host-owned editing entity. 
 
 [Gallery · input_group](../../examples/gallery/families.rs#L185) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("domain", cx, |w, cx| {
+        InputState::new(w, cx).default_value("example.org")
+    });
+    InputGroup::new("url")
+        .aria_label("域名")
+        .input(InputGroupInput::new(&state).text_left())
+        .addon(InputGroupAddon::new("protocol").child(InputGroupText::new().child("https://")))
+        .addon(
+            InputGroupAddon::new("actions")
+                .align(InputGroupAddonAlignment::InlineEnd)
+                .child(InputGroupButton::new("clear").label("清空").on_click(
+                    move |_, w, cx| {
+                        state.update(cx, |s, cx| {
+                            s.set_value("", w, cx);
+                            s.focus(w, cx);
+                        });
+                    },
+                )),
+        )
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+}
+```
+
 Traits · `Sizable`
 
 ## 构造与属性 · Construction and properties

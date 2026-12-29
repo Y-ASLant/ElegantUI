@@ -1,6 +1,5 @@
 //! An ordinary GPUI view with no application host, also builds with --no-default-features.
 use elegant_ui::{self as ui, prelude::*};
-use ui::kit::{WindowBounds, WindowOptions, size};
 
 struct Preferences {
     enabled: bool,
@@ -30,20 +29,14 @@ impl Render for Preferences {
                             .clearable(true),
                     )
                     .child(
-                        div()
-                            .flex()
-                            .items_center()
+                        ui::layout::row_for(cx)
                             .justify_between()
                             .child("允许提醒")
-                            .child(
-                                Switch::new("alerts")
-                                    .label("允许提醒")
-                                    .checked(self.enabled)
-                                    .on_change(cx.listener(|view, next: &bool, _, cx| {
-                                        view.enabled = *next;
-                                        cx.notify();
-                                    })),
-                            ),
+                            .child(Switch::new("alerts").label("允许提醒").bind(
+                                self,
+                                cx,
+                                |view| &mut view.enabled,
+                            )),
                     )
                     .child(
                         Button::new("apply")
@@ -67,27 +60,12 @@ impl Render for Preferences {
 }
 
 fn main() {
-    ui::kit::application().with_assets(ui::Assets).run(|cx| {
-        ui::init(cx);
-        ui::set_locale("zh-CN", cx);
-        cx.on_window_closed(|cx, _| {
-            if cx.windows().is_empty() {
-                cx.quit()
-            }
-        })
-        .detach();
-        let options = WindowOptions {
-            window_bounds: Some(WindowBounds::centered(None, size(px(460.), px(320.)), cx)),
-            ..Default::default()
-        };
-        ui::kit::open_window(options, cx, |window, cx| {
-            ui::theme::follow_system(window, cx).detach();
-            cx.new(|cx| Preferences {
-                enabled: false,
-                name: cx.new(|cx| InputState::new(window, cx)),
-            })
-        })
-        .detach_and_log_err(cx);
-        cx.activate(true);
-    });
+    ElegantApp::new()
+        .title("提醒设置")
+        .size(460., 320.)
+        .locale("zh-CN")
+        .run(|window, cx| Preferences {
+            enabled: false,
+            name: cx.new(|cx| InputState::new(window, cx)),
+        });
 }

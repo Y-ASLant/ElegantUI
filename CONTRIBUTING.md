@@ -2,6 +2,10 @@
 
 使用 Rust stable 和 Python 3.11+。在仓库根目录执行命令。Mise 可选，运行 `mise tasks` 查看完整列表，或直接使用[构建矩阵](#构建矩阵)中的 Cargo 命令。
 
+## 质量评审
+
+按[十二项质量标准](QUALITY.md)评估变更。提交说明列出受影响的组件和维度、对应测试与实际结果、未覆盖的平台和风险。修改公共控件时同时验证组合场景、旧调用和外部项目接入。维护任务与历史验收记录见 [TODO](TODO.md)。
+
 ## Mise 任务
 
 | 目标 | 命令 |
@@ -10,7 +14,7 @@
 | 只构建或检查 | `mise build` 构建 Release 库和画廊，`mise check` 检查库和示例 |
 | 格式化 | `mise format` 写回 Rust 源码，`mise fmt-check` 只检查。`mise fmt` 用于 TOML |
 | 提交前检查 | `mise ci` 依次检查格式、Clippy、全功能测试、文档测试和 [API 兼容性](#api-兼容性检查)。单独运行可用 `mise lint`、`mise test`、`mise api-check` |
-| 文档 | `mise docs` 生成 Rustdoc。组件参考页另按[生成步骤](#组件参考页)更新 |
+| 文档与外部接入 | `mise docs` 生成 Rustdoc，`mise dx` 校验组件参考、参数、模板和导出的独立应用。变更后按[生成步骤](#组件参考页)更新 |
 | 视觉与交互 | `mise visual` 检查卡片和多 DPI 截图，`mise states` 生成状态对照页，`mise tour` 巡检动效和配置面板 |
 | 窗口与材质 | `mise windows` 检查窗口组合，`mise materials` 检查 Windows 材质与高对比度回退 |
 | 性能 | `mise perf` 串行测量表格和图表，`mise soak` 循环开关窗口，`mise frames` 测量实窗帧率 |
@@ -33,6 +37,10 @@
 5. 实现 `Disableable` 时更新[状态清单](tests/visual/control-states.txt)。仅作为子项使用的类型在 `check_disabled` 中关联父控件并增加 `item-disabled`。
 6. 样式变更运行 `cargo test --locked --features ui-tests --test design`。按[视觉回归说明](VISUAL.md)复核深浅主题和各档 DPI 后再更新基准。`target/visual` 中的完整截图无需提交。
 
+## 模板与外部接入
+
+仓库内运行 `cargo new-ui my-app settings`，或用 `cargo install --path tools/new-app --locked` 安装生成器后在仓库外运行 `elegant-new my-app settings --local`。另有 `themed` 和 `workbench`。本地模式优先写入相对路径，跨盘时使用绝对路径。两种入口都默认使用本地源码。传 `--registry` 可生成不含本地路径的项目，需要对应版本已经发布。
+
 ## 组件参考页
 
 示例变动时，用 PowerShell 7 更新 [Gallery 索引](GALLERY.md)，核对 [Kit 对照表](GPUI_KIT.md)中的源码行号。组件默认行为取自 [components.tsv](docs/components.tsv)，公开签名取自 Rustdoc。
@@ -40,9 +48,12 @@
 ```powershell
 cargo run --locked --example gallery -- --index | Set-Content -Encoding utf8 GALLERY.md
 cargo doc --locked --lib --no-deps
+python -B -X utf8 tools/inspector.py
 python -B -X utf8 tools/reference.py
-python -B -X utf8 tools/reference.py --check
+mise dx
 ```
+
+组件片段、预览及完整程序由同一批示例构造。调整 SDK 后先从 Rustdoc 更新可配置参数，再从 Gallery 生成参考页。两个生成器均支持 `--check`。运行 `python -B -X utf8 tools/test_exports.py` 在临时项目中分别验证默认、精简功能与组合流程。保留原有 `showcase` 演示的独立编译检查。
 
 改动项目模板后运行 `cargo test --locked --manifest-path tools/new-app/Cargo.toml`。改动配置面板的代码生成器后运行 `./tools/check-codegen.ps1` 编译所有示例。
 
@@ -76,7 +87,7 @@ cargo doc --locked --lib --no-deps
 
 默认和精简配置由 Gallery 编译业务适配模块，完整配置从库导入。检查普通应用的依赖可用 `cargo build --locked --lib` 和[最小应用](examples/minimal.rs)。
 
-macOS 和 Linux CI 检查库与示例并运行精简库测试。Linux 开发库见工作流。系统菜单、读屏、输入法、窗口材质、GPU 切换和跨显示器迁移仍需实机验证。
+macOS 和 Linux CI 检查库与示例，并以精简功能运行库测试和 [experience 接入测试](tests/experience.rs)。Linux 开发库见工作流。系统菜单、读屏、输入法、窗口材质、GPU 切换和跨显示器迁移仍需实机验证。
 
 ## 版本与发布
 

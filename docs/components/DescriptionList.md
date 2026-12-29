@@ -10,6 +10,23 @@ Pair field labels with values. The host controls width and wrapping.
 
 [Gallery · description_list](../../examples/gallery/general.rs#L152) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    DescriptionList::new()
+        .bordered(true)
+        .item("文件名", "月报", 1)
+        .item("状态", "已归档", 1)
+        .with_size(ControlSize::Medium)
+}
+```
+
 Traits · `Sizable`
 
 ## 构造与属性 · Construction and properties

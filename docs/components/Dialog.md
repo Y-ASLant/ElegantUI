@@ -10,6 +10,26 @@ Basic panels use the Fluent host. Modal options such as on_ok and on_cancel sele
 
 [Gallery · window_dialog](../../examples/gallery/api.rs#L185) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    Dialog::new("保存更改", |_, _| "确认保存当前文档？")
+        .width(px(360.))
+        .on_ok(|_, w, cx| {
+            Toast::new("已保存").show(w, cx);
+            true
+        })
+        .on_cancel(|_, _, _| true)
+        .trigger(Button::new("open").label("保存文档"))
+}
+```
+
 ## 构造与属性 · Construction and properties
 
 ```text

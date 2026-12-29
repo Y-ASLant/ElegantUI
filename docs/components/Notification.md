@@ -10,6 +10,27 @@ Kit queues app-local notices. This does not send an operating system notificatio
 
 [Gallery · notification](../../examples/gallery/integrations.rs#L89) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    let configure = |item: Notification| item;
+    Button::new("notify")
+        .label("推送通知")
+        .on_click(move |_, w, cx| {
+            w.push_notification(
+                configure(Notification::success("同步完成").title("工作区")),
+                cx,
+            );
+        })
+}
+```
+
 ## 构造与属性 · Construction and properties
 
 ```text
@@ -19,8 +40,8 @@ pub fn info(message: impl Into<SharedString>) -> Notification
 pub fn success(message: impl Into<SharedString>) -> Notification
 pub fn warning(message: impl Into<SharedString>) -> Notification
 pub fn error(message: impl Into<SharedString>) -> Notification
-pub fn id<T>(self) -> Notificationwhere T: 'static,
-pub fn id1<T>(self, key: impl Into<ElementId>) -> Notificationwhere T: 'static,
+pub fn id<T>(self) -> Notification where T: 'static,
+pub fn id1<T>(self, key: impl Into<ElementId>) -> Notification where T: 'static,
 pub fn title(self, title: impl Into<SharedString>) -> Notification
 pub fn icon(self, icon: impl Into<Icon>) -> Notification
 pub fn with_type(self, type_: NotificationType) -> Notification
@@ -31,7 +52,7 @@ pub fn in_app_and_system(self) -> Notification
 pub fn autohide(self, autohide: bool) -> Notification
 pub fn timeout(self, timeout: Option<Duration>) -> Notification
 pub fn closable(self, closable: bool) -> Notification
-pub fn action<F>(self, action: F) -> Notificationwhere F: Fn(&mut Notification, &mut Window, &mut Context<'_, Notification>) -> Button + 'static,
+pub fn action<F>(self, action: F) -> Notification where F: Fn(&mut Notification, &mut Window, &mut Context<'_, Notification>) -> Button + 'static,
 pub fn dismiss( &mut self, window: &mut Window, cx: &mut Context<'_, Notification>, )
 pub fn content( self, content: impl Fn(&mut Notification, &mut Window, &mut Context<'_, Notification>) -> AnyElement + 'static, ) -> Notification
 ```

@@ -10,15 +10,51 @@ Pair an accessible label with a child control. Keep validation errors with the f
 
 [Gallery · form](../../examples/gallery/essentials.rs#L187) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let name = w.use_keyed_state("project-name", cx, InputState::new);
+    let invalid = name.read(cx).value().trim().is_empty();
+    let submitted = w.use_keyed_state("submitted", cx, |_, _| false);
+    let error = invalid && *submitted.read(cx);
+    let field = FormField::new()
+        .label("项目名称")
+        .required(true)
+        .when(error, |f| f.error("请输入项目名称"))
+        .child(
+            TextField::new(&name)
+                .label("项目名称")
+                .invalid(error)
+                .on_change(|_, w, _| w.refresh()),
+        );
+    Form::new("project")
+        .child(field)
+        .with_size(ControlSize::Medium)
+        .on_submit("保存", move |w, cx| {
+            submitted.update(cx, |flag, _| *flag = true);
+            if !name.read(cx).value().trim().is_empty() {
+                Toast::new("已保存").show(w, cx);
+            }
+            w.refresh();
+        })
+}
+```
+
 ## 构造与属性 · Construction and properties
 
 ```text
 pub fn new() -> Field
 pub fn label(self, label: impl Into<FieldBuilder>) -> Field
 pub fn label_indent(self, indent: bool) -> Field
-pub fn label_fn<F, E>(self, label: F) -> Fieldwhere E: IntoElement, F: Fn(&mut Window, &mut App) -> E + 'static,
+pub fn label_fn<F, E>(self, label: F) -> Field where E: IntoElement, F: Fn(&mut Window, &mut App) -> E + 'static,
 pub fn description(self, description: impl Into<FieldBuilder>) -> Field
-pub fn description_fn<F, E>(self, description: F) -> Fieldwhere E: IntoElement, F: Fn(&mut Window, &mut App) -> E + 'static,
+pub fn description_fn<F, E>(self, description: F) -> Field where E: IntoElement, F: Fn(&mut Window, &mut App) -> E + 'static,
 pub fn error(self, error: impl Into<SharedString>) -> Field
 pub fn visible(self, visible: bool) -> Field
 pub fn required(self, required: bool) -> Field

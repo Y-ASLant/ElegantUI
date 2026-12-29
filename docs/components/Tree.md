@@ -10,6 +10,29 @@ Keep tree state outside render. Selection and expansion have distinct callbacks.
 
 [Gallery · tree_view](../../examples/gallery/controls.rs#L420) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let tree = w.use_keyed_state("folders", cx, |_, cx| {
+        TreeState::new(cx).items(vec![
+            TreeItem::new("docs", "文档")
+                .expanded(true)
+                .child(TreeItem::new("notes", "笔记")),
+        ])
+    });
+    div()
+        .w_full()
+        .h(px(110.))
+        .child(Tree::new(&tree).with_size(ControlSize::Medium))
+}
+```
+
 Traits · `Sizable` · `OnChange`
 
 ## 构造与属性 · Construction and properties

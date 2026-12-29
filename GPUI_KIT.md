@@ -1,10 +1,14 @@
 # GPUI Kit 与 ElegantUI 入口对照
 
+按[十二项质量标准](QUALITY.md)分别核对公开入口、独立用例、组合行为和无障碍。各项证据范围在对应清单中列出。
+
 [GPUI Component 1.2.0](https://docs.rs/gpui-component/1.2.0/gpui_component/#modules) 公开 75 个模块。这里用 1.2.0 作为模块对照目录。[Cargo.lock](Cargo.lock) 中的 GPUI Kit、Base 和 Component 统一使用 1.2.0。下表按模块归类，每项只计算一次，末尾另列 5 个基础设施模块。
 
 从 [逐模块接口对照](docs/kit-parity.md) 查看公开名称、构造器、属性和事件入口。75 个模块都按原名从 `elegant_ui::component` 导出，包含 70 个功能模块和 5 个基础设施模块。Gallery 的 216 个示例包含组合页面、动效和性能案例，示例数与组件数分开统计。
 
-[官方主题清单](docs/kit-catalog.tsv)记录 80 个文档主题的代表入口、使用说明和可运行示例。清单按主题计数，同一模块可以包含多个主题。参见[标准组件接入指南](docs/kit-guide.md)。
+[官方主题清单](docs/kit-catalog.tsv)记录 80 个文档主题的代表入口、使用说明和可运行示例。清单按主题计数，同一模块可以包含多个主题。其中 71 个主题对应可独立导出的 Gallery 示例，另 9 个使用[标准控件](examples/standard_controls.rs)和[导出流程](examples/export_review.rs)。参见[标准组件接入指南](docs/kit-guide.md)。
+
+运行 `mise dx` 可核对[配置面板](docs/inspector-coverage.md)、组件文档和最小示例，在独立宿主编译程序与组件片段，并测试表单中的键鼠操作。验收结论按可导入、可编译、交互回放和实机验证分别记录。
 
 `mise api-check` 会检查清单中的文件与示例 ID，并编译仅依赖 ElegantUI 的外部项目。升级时运行 `python -B -X utf8 tools/kit_catalog.py --upstream` 对比官方目录。CI 在锁文件或清单变动时执行同一检查。新旧 Kit 的公开签名差异保存在 `target/api-check/kit-<提交号>.json`，需逐项复核新增方法与回调的行为。
 

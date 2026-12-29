@@ -10,6 +10,27 @@ Group related actions together and provide accessible names for icon-only button
 
 [Gallery · toolbar_group](../../examples/gallery/integrations.rs#L555) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    Toolbar::new("tools")
+        .child(
+            ToolbarGroup::new("text")
+                .label("文字样式")
+                .child(Button::new("bold").label("加粗"))
+                .child(Button::new("italic").label("倾斜")),
+        )
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+}
+```
+
 Traits · `Sizable`
 
 ## 构造与属性 · Construction and properties
@@ -18,7 +39,7 @@ Traits · `Sizable`
 pub fn new(id: impl Into<ElementId>) -> Toolbar
 pub fn disabled(self, disabled: bool) -> Toolbar
 pub fn child(self, child: impl Sizable + IntoElement + 'static) -> Toolbar
-pub fn children<T>(self, children: impl IntoIterator<Item = T>) -> Toolbarwhere T: Sizable + IntoElement + 'static,
+pub fn children<T>(self, children: impl IntoIterator<Item = T>) -> Toolbar where T: Sizable + IntoElement + 'static,
 pub fn content(self, content: impl IntoElement) -> Toolbar
 pub fn contents(self, contents: impl IntoIterator<Item = AnyElement>) -> Toolbar
 ```

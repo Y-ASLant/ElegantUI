@@ -10,6 +10,28 @@ The first column remains pinned. Use background scheduling for large data and re
 
 [Gallery · large_grid](../../examples/gallery/api.rs#L286) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let grid = w.use_keyed_state("large", cx, |_, cx| {
+        Grid::new(
+            vec![Column::new("title", "文档", px(200.))],
+            (0..20_000)
+                .map(|i| Row::new(format!("file-{i}"), format!("文档 {i}")))
+                .collect(),
+            cx,
+        )
+    });
+    div().w_full().h(px(170.)).child(grid)
+}
+```
+
 Traits · `Focusable`
 
 ## 构造与属性 · Construction and properties

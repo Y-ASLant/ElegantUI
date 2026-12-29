@@ -1,4 +1,5 @@
 //! Developer mode keeps only the current preview's recent events in memory.
+use super::super::locale::tr;
 use super::*;
 use std::collections::VecDeque;
 
@@ -55,9 +56,9 @@ impl EventLog {
                     .flex()
                     .items_center()
                     .justify_between()
-                    .child("事件日志")
+                    .child(tr("事件日志"))
                     .child(
-                        ui.btn_small("clear-log", "清空", None, Tone::Ghost)
+                        ui.btn_small("clear-log", tr("清空"), None, Tone::Ghost)
                             .on_click(cx.listener(|ui, _, _, cx| {
                                 if let Some(log) = current(ui) {
                                     log.entries.clear();
@@ -76,7 +77,7 @@ impl EventLog {
                     .text_color(p.muted)
                     .when(self.entries.is_empty(), |d| {
                         d.debug_selector(|| "inspector-events-empty".into())
-                            .child("操作预览或修改属性以查看事件")
+                            .child(tr("操作预览或修改属性以查看事件"))
                     })
                     .children(
                         self.entries

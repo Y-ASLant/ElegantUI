@@ -10,6 +10,26 @@ Set a label and unit, then use legend(true) to show category values. Use TimePlo
 
 [Gallery · chart](../../examples/gallery/advanced.rs#L480) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    div()
+        .w_full()
+        .h(px(144.))
+        .child(Chart::new("week").label("导出数量").data([
+            ("周一", 18.),
+            ("周二", 29.),
+            ("周三", 21.),
+        ]))
+}
+```
+
 ## 构造与属性 · Construction and properties
 
 ```text

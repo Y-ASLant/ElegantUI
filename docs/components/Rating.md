@@ -10,6 +10,27 @@ Starts at zero out of five. The maximum is at least one. Store the requested rat
 
 [Gallery · rating](../../examples/gallery/general.rs#L285) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample(
+    rating: usize,
+    changed: impl Fn(&usize, &mut Window, &mut App) + 'static,
+) -> impl IntoElement {
+    let child = Rating::new("score")
+        .value(rating)
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+        .on_change(changed);
+    child
+}
+```
+
 Traits · `Sizable` · `Disableable` · `OnChange`
 
 ## 构造与属性 · Construction and properties

@@ -10,6 +10,49 @@ Implement the table delegate for column metadata, sorting and cell rendering. Fo
 
 [Gallery · data_table](../../examples/gallery/integrations.rs#L521) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    struct Rows;
+    impl TableDelegate for Rows {
+        fn columns_count(&self, _: &App) -> usize {
+            2
+        }
+        fn rows_count(&self, _: &App) -> usize {
+            100
+        }
+        fn column(&self, i: usize, _: &App) -> TableColumn {
+            TableColumn::new(format!("col-{i}"), ["编号", "文件名"][i]).width(px(140.))
+        }
+        fn render_td(
+            &mut self,
+            row: usize,
+            col: usize,
+            _: &mut Window,
+            _: &mut Context<TableState<Self>>,
+        ) -> impl IntoElement {
+            div().child(if col == 0 {
+                row.to_string()
+            } else {
+                format!("文档 {row}")
+            })
+        }
+    }
+    let state = w.use_keyed_state("table", cx, |w, cx| TableState::new(Rows, w, cx));
+    div().w_full().h(px(200.)).child(
+        DataTable::new(&state)
+            .accessibility_label("全部文档")
+            .with_size(ControlSize::Medium),
+    )
+}
+```
+
 Traits · `Sizable`
 
 ## 构造与属性 · Construction and properties

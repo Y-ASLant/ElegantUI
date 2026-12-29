@@ -26,6 +26,7 @@ impl Inspector {
                     ui.notify_toast(ui::ToastKind::Success, "已触发点击");
                     cx.notify();
                 }))
+                .configured(s)
                 .into_any_element(),
             Switch => c::Switch::new(id)
                 .show_label(s.show_label)
@@ -34,6 +35,7 @@ impl Inspector {
                 .with_size(size)
                 .disabled(s.disabled)
                 .on_change(cx.listener(checked))
+                .configured(s)
                 .into_any_element(),
             Checkbox => c::Checkbox::new(id)
                 .label(label)
@@ -41,6 +43,7 @@ impl Inspector {
                 .with_size(size)
                 .disabled(s.disabled)
                 .on_change(cx.listener(checked))
+                .configured(s)
                 .into_any_element(),
             Radio => c::Radio::new(id)
                 .label(label)
@@ -48,6 +51,7 @@ impl Inspector {
                 .with_size(size)
                 .disabled(s.disabled)
                 .on_change(cx.listener(checked))
+                .configured(s)
                 .into_any_element(),
             Progress => c::Progress::new(id)
                 .label(label)
@@ -55,16 +59,19 @@ impl Inspector {
                 .indeterminate(s.busy)
                 .variant(status)
                 .with_size(size)
+                .configured(s)
                 .into_any_element(),
             Ring => c::ProgressCircle::new(id)
                 .accessibility_label("导出进度")
                 .with_size(size)
                 .value((s.value * 20) as f32)
                 .loading(s.busy)
+                .configured(s)
                 .into_any_element(),
             Pill => c::StatusPill::new(label)
                 .variant(status)
                 .with_size(size)
+                .configured(s)
                 .into_any_element(),
             Tag => c::Tag::new(id)
                 .when(s.outline, |t| t.outline())
@@ -72,6 +79,7 @@ impl Inspector {
                 .variant(status)
                 .with_size(size)
                 .disabled(s.disabled)
+                .configured(s)
                 .into_any_element(),
             Badge => c::Badge::new()
                 .inline(true)
@@ -79,21 +87,25 @@ impl Inspector {
                 .child(label)
                 .variant(status)
                 .with_size(size)
+                .configured(s)
                 .into_any_element(),
             Alert => c::Alert::new(id, label)
                 .banner(s.banner)
                 .variant(status)
                 .with_size(size)
+                .configured(s)
                 .into_any_element(),
             Avatar => c::Avatar::new(id)
                 .name(label)
                 .with_size(size)
                 .disabled(s.disabled)
+                .configured(s)
                 .into_any_element(),
             Label => c::Label::new(label)
                 .masked(s.masked)
                 .with_size(size)
                 .disabled(s.disabled)
+                .configured(s)
                 .into_any_element(),
             Link => c::Link::new(id)
                 .on_click(cx.listener(|ui, _, _, cx| {
@@ -103,29 +115,35 @@ impl Inspector {
                 .label(label)
                 .with_size(size)
                 .disabled(s.disabled)
+                .configured(s)
                 .into_any_element(),
             Rating => c::Rating::new(id)
                 .value(s.value)
                 .with_size(size)
                 .disabled(s.disabled)
                 .on_change(cx.listener(|ui, v: &usize, _, cx| update(ui, cx, |s| s.value = *v)))
+                .configured(s)
                 .into_any_element(),
             Spinner => c::Spinner::new(id)
                 .running(s.busy)
                 .with_size(size)
+                .configured(s)
                 .into_any_element(),
             Keycaps => c::Keycaps::new(s.text.split('+').map(str::to_owned))
                 .with_size(size)
+                .configured(s)
                 .into_any_element(),
             EmptyState => c::Empty::new(id)
                 .title(label)
                 .with_size(size)
+                .configured(s)
                 .into_any_element(),
             Skeleton => c::Skeleton::new(id)
                 .lines(s.value.max(1))
                 .loading(s.busy)
                 .child("Ready")
                 .with_size(size)
+                .configured(s)
                 .into_any_element(),
             Input => c::TextField::new(&self.input)
                 .invalid(s.invalid)
@@ -133,14 +151,20 @@ impl Inspector {
                 .placeholder(label)
                 .with_size(size)
                 .disabled(s.disabled)
+                .configured(s)
                 .into_any_element(),
             Search => c::SearchField::new(&self.input)
                 .readonly(s.readonly)
                 .placeholder(label)
                 .with_size(size)
                 .disabled(s.disabled)
+                .configured(s)
                 .into_any_element(),
-            Scenario => w.with_id(self.entry.id, |w| (self.entry.render)(ui, w, cx)),
+            Scenario if s.picker() => s.preview_select(cx),
+            Scenario => w.with_id((self.entry.id, self.revision), |w| {
+                live_sample(self.entry.id, w, cx, s)
+                    .unwrap_or_else(|| (self.entry.render)(ui, w, cx))
+            }),
         };
         let child = if s.kind == Input {
             div().w_full().min_w_0().child(child).into_any_element()
@@ -165,6 +189,16 @@ impl Inspector {
         } else {
             child
         };
+        self.preview_frame(child, ui, cx)
+    }
+
+    pub(super) fn preview_frame(
+        &self,
+        child: AnyElement,
+        ui: &View,
+        cx: &mut Context<View>,
+    ) -> AnyElement {
+        let s = &self.props;
         div()
             .id("live-frame")
             .when(self.events.is_some(), |d| {

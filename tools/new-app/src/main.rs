@@ -10,7 +10,50 @@ fn template(kind: &str) -> Option<&'static str> {
     }
 }
 
-fn create(dir: &Path, kind: &str) -> io::Result<()> {
+fn dependency(dir: &Path, registry: bool) -> io::Result<String> {
+    if registry {
+        let version = include_str!("../../../Cargo.toml")
+            .lines()
+            .find_map(|line| line.strip_prefix("version = "))
+            .ok_or_else(|| io::Error::other("missing SDK version"))?;
+        return Ok(format!("version = {version}"));
+    }
+    let sdk = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()?;
+    let parent = dir
+        .parent()
+        .filter(|p| !p.as_os_str().is_empty())
+        .unwrap_or(Path::new("."))
+        .canonicalize()?;
+    let shared = sdk
+        .components()
+        .zip(parent.components())
+        .take_while(|(a, b)| a == b)
+        .count();
+    // Count the new project itself. When a relative path is impossible
+    // (a different Windows drive), retain a working local dependency.
+    let path = if shared > 0 {
+        let mut path = std::path::PathBuf::from("..");
+        for _ in parent.components().skip(shared) {
+            path.push("..");
+        }
+        path.extend(sdk.components().skip(shared));
+        path
+    } else {
+        sdk
+    };
+    let path = path
+        .to_str()
+        .ok_or_else(|| io::Error::other("SDK path is not UTF-8"))?
+        .replace('\\', "/");
+    Ok(format!(
+        "path = {:?}",
+        path.strip_prefix("//?/").unwrap_or(&path)
+    ))
+}
+
+fn create(dir: &Path, kind: &str, registry: bool) -> io::Result<()> {
     let name = dir
         .file_name()
         .and_then(|name| name.to_str())
@@ -25,15 +68,12 @@ fn create(dir: &Path, kind: &str) -> io::Result<()> {
             "use an ASCII project name beginning with a letter",
         ));
     }
-    let sdk = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .unwrap()
-        .parent()
-        .unwrap();
-    let sdk = sdk
-        .to_str()
-        .ok_or_else(|| io::Error::other("SDK path is not UTF-8"))?
-        .replace('\\', "/");
+    let source_spec = dependency(dir, registry)?;
+    let note = if registry {
+        "Requires the matching published elegant-ui version."
+    } else {
+        "This project references your local ElegantUI checkout."
+    };
     let manifest = format!(
         r#"[package]
 name = "{name}"
@@ -43,7 +83,7 @@ edition = "2024"
 [workspace]
 
 [dependencies]
-elegant-ui = {{ path = {sdk:?}, default-features = false }}
+elegant-ui = {{ {source_spec}, default-features = false }}
 
 [profile.dev]
 debug = 0
@@ -57,17 +97,23 @@ debug = 0
     fs::write(dir.join(".gitignore"), "/target/\n")?;
     fs::write(
         dir.join("README.md"),
-        format!(
-            "# {name}\n\nRun with \u{60}cargo run\u{60}. This project references your local ElegantUI checkout.\n"
-        ),
+        format!("# {name}\n\nRun with \u{60}cargo run\u{60}. {note}\n"),
     )?;
     Ok(())
 }
 
 fn main() -> ExitCode {
-    let args: Vec<_> = env::args().skip(1).collect();
+    let mut args: Vec<_> = env::args().skip(1).collect();
+    let local = args.iter().any(|arg| arg == "--local");
+    let registry = args.iter().any(|arg| arg == "--registry");
+    if local && registry {
+        eprintln!("Choose either --local or --registry.");
+        return ExitCode::FAILURE;
+    }
+    args.retain(|arg| arg != "--registry" && arg != "--local");
     if args.is_empty() || args[0] == "--help" || args.len() > 2 {
-        println!("cargo new-ui <new-directory> [settings|themed|workbench]");
+        println!("elegant-new <new-directory> [settings|themed|workbench] [--local|--registry]");
+        println!("Inside the ElegantUI checkout, cargo new-ui accepts the same arguments.");
         return if args.len() > 2 {
             ExitCode::FAILURE
         } else {
@@ -75,7 +121,7 @@ fn main() -> ExitCode {
         };
     }
     let kind = args.get(1).map_or("settings", String::as_str);
-    match create(Path::new(&args[0]), kind) {
+    match create(Path::new(&args[0]), kind, registry) {
         Ok(()) => {
             println!(
                 "Created {} ({kind}). Run cargo run --manifest-path \"{}/Cargo.toml\"",
@@ -94,12 +140,23 @@ fn main() -> ExitCode {
 mod tests {
     use super::*;
     #[test]
+    fn portable_templates_do_not_embed_checkout_paths() {
+        let local = dependency(Path::new("sample"), false).unwrap();
+        assert!(local.starts_with("path = \".."));
+        let portable = dependency(Path::new("sample"), true).unwrap();
+        assert!(portable.starts_with("version = "));
+        for template_name in ["settings", "themed", "workbench"] {
+            assert!(template(template_name).unwrap().contains("fn main()"));
+        }
+    }
+
+    #[test]
     fn exclusive_destination_and_invalid_arguments() {
         let dir = env::temp_dir().join(format!("elegant-new-{}", std::process::id()));
-        assert!(create(&dir, "missing").is_err());
-        assert!(create(&dir, "settings").is_ok());
+        assert!(create(&dir, "missing", false).is_err());
+        assert!(create(&dir, "settings", false).is_ok());
         assert_eq!(
-            create(&dir, "themed").unwrap_err().kind(),
+            create(&dir, "themed", false).unwrap_err().kind(),
             io::ErrorKind::AlreadyExists
         );
         assert_eq!(

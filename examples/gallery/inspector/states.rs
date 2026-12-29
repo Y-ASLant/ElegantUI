@@ -436,6 +436,14 @@ pub(in super::super) fn preview(
                 .disabled(disabled)
                 .into_any_element()
         }
+        // These cases seed the Gallery's entities in states::mount. The
+        // independent clipboard examples intentionally own different state.
+        _ if (lab.entry.module == "families" && lab.props.kind == Scenario)
+            || lab.entry.id == "tour" =>
+        {
+            let child = w.with_id(lab.entry.id, |w| (lab.entry.render)(ui, w, cx));
+            return lab.preview_frame(child, ui, cx);
+        }
         _ => return lab.preview(ui, w, cx),
     };
     div()

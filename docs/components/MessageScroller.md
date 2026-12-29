@@ -10,10 +10,31 @@ Manage history loading and tail following separately.
 
 [Gallery · message_scroller](../../examples/gallery/communication.rs#L172) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("thread", cx, |_, cx| {
+        MessageScrollerState::new(100, cx).with_uniform_item_height(px(32.))
+    });
+    div()
+        .w_full()
+        .h(px(126.))
+        .child(MessageScroller::new("history", state, |i, _, _| {
+            div().h(px(32.)).child(format!("第 {} 条消息", i + 1))
+        }))
+}
+```
+
 ## 构造与属性 · Construction and properties
 
 ```text
-pub fn new<E>( id: impl Into<ElementId>, state: Entity<MessageScrollerState>, renderer: impl FnMut(usize, &mut Window, &mut App) -> E + 'static, ) -> MessageScrollerwhere E: IntoElement,
+pub fn new<E>( id: impl Into<ElementId>, state: Entity<MessageScrollerState>, renderer: impl FnMut(usize, &mut Window, &mut App) -> E + 'static, ) -> MessageScroller where E: IntoElement,
 pub fn scrollbar(self, scrollbar: bool) -> MessageScroller
 pub fn jump_button(self, jump_button: bool) -> MessageScroller
 pub fn with_jump_button_label( self, label: impl Into<SharedString>, ) -> MessageScroller

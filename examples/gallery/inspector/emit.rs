@@ -1,7 +1,7 @@
 use super::*;
 impl Props {
     // These are embeddable builders. The host owns entity state and callbacks.
-    fn builder(&self) -> String {
+    fn builder(&self, layout: bool) -> String {
         let label = "text";
         let declaration = if self.kind.text() {
             format!("    let text = {:?};\n", self.text)
@@ -15,10 +15,7 @@ impl Props {
                     "Button::new(\"action\").label({label}).variant(Tone::{:?}).loading({})",
                     TONES[self.tone], self.busy
                 );
-                b.push_str(&format!(
-                    ".corner_radius(px({}.0)).preview_state(PreviewState::{:?})",
-                    RADII[self.radius], STATES[self.button_state]
-                ));
+                b.push_str(&format!(".corner_radius(px({}.0))", RADII[self.radius]));
                 if self.paint != 0 {
                     b.push_str(&format!(
                         ".accent(kit::rgb(0x{:06x}).into())",
@@ -102,6 +99,52 @@ impl Props {
         if self.kind.disabled() {
             code.push_str(&format!(".disabled({})", self.disabled));
         }
+        let frame = self.frame_source();
+        if self.kind.toggle() {
+            args = "checked: bool, changed: impl Fn(&bool, &mut Window, &mut App) + 'static";
+            code.push_str(".on_change(changed)");
+        } else if self.kind == Rating {
+            args = "rating: usize, changed: impl Fn(&usize, &mut Window, &mut App) + 'static";
+            code.push_str(".on_change(changed)");
+        } else if matches!(self.kind, Button | Link) {
+            args = "click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static";
+            code.push_str(".on_click(click)");
+        }
+        let comma = if args.is_empty() { "" } else { ",\n    " };
+        let row = if self.kind == Radio {
+            "    let child = RadioGroup::new(\"choices\").child(child);\n"
+        } else if self.kind == Input {
+            "    let child = div().w_full().min_w_0().child(child);\n"
+        } else if self.kind == Progress {
+            "    let child = div().w_full().min_w_0().flex().flex_col().gap_2().child(div().truncate().child(text)).child(child);\n"
+        } else if self.kind == Switch {
+            "    let child = div().flex().items_center().gap_2().child(text).child(child);\n"
+        } else {
+            ""
+        };
+        let code = code.replace(").", ")\n        .") + &self.edits();
+        let target = if layout {
+            format!("{frame}\n        .child(child)")
+        } else {
+            "child".into()
+        };
+        let args = if layout {
+            format!(
+                "{args}{comma}{}: Palette",
+                if self.border || self.tinted {
+                    "p"
+                } else {
+                    "_p"
+                }
+            )
+        } else {
+            args.to_owned()
+        };
+        format!(
+            "use elegant_ui::prelude::*;\n\npub fn sample({args}) -> impl IntoElement {{\n{declaration}    let child = {code};\n{row}    {target}\n}}\n"
+        )
+    }
+    fn frame_source(&self) -> String {
         let align = ["start", "center", "end"][self.align];
         let mut frame = format!(
             "div().w_full().min_w_0().flex().items_center()\n        .justify_{align}().p(px({}.0))",
@@ -116,80 +159,152 @@ impl Props {
         if self.tinted {
             frame.push_str("\n        .bg(p.accent.opacity(0.08))");
         }
-        frame.push_str(&format!("\n        .rounded(px({}.0))", RADII[self.radius]));
-        if self.paint > 0 {
-            frame.push_str(&format!(
-                "\n        .bg(kit::Hsla::from(kit::rgb(0x{:06x})).opacity(0.18))",
-                PAINTS[self.paint]
+        frame.push_str("\n        .rounded(design::radius::surface())");
+        frame
+    }
+    pub(super) fn config_chain(&self) -> String {
+        let mut chain = String::new();
+        if self.enabled_method("with_size") {
+            chain.push_str(&format!(
+                "\n        .with_size(ControlSize::{:?})",
+                SIZES[self.size]
             ));
         }
-        if self.kind.toggle() {
-            args = "checked: bool, changed: impl Fn(&bool, &mut Window, &mut App) + 'static";
-            code.push_str(".on_change(changed)");
-        } else if self.kind == Rating {
-            args = "rating: usize, changed: impl Fn(&usize, &mut Window, &mut App) + 'static";
-            code.push_str(".on_change(changed)");
-        } else if matches!(self.kind, Button | Link) {
-            args = "click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static";
-            code.push_str(".on_click(click)");
+        if self.enabled_method("disabled") {
+            chain.push_str(&format!("\n        .disabled({})", self.disabled));
         }
-        let comma = if args.is_empty() { "" } else { ",\n    " };
-        let row = if self.kind == Input {
-            "    let child = div().w_full().min_w_0().child(child);\n"
-        } else if self.kind == Progress {
-            "    let child = div().w_full().min_w_0().flex().flex_col().gap_2().child(div().truncate().child(text)).child(child);\n"
-        } else if self.kind == Switch {
-            "    let child = div().flex().items_center().gap_2().child(text).child(child);\n"
+        chain.push_str(&self.edits());
+        chain
+    }
+
+    fn sample_source(&self) -> Option<String> {
+        if self.picker() {
+            return Some(self.select_source());
+        }
+        let name = sample_name(self.id)?;
+        let source = samples::SOURCE;
+        let start = source.find(&format!("pub(in super::super) fn {name}("))?;
+        let body = &source[start..];
+        let end = body.find("\n}")? + 2;
+        let definition = &body[..end];
+        let (signature, body) = definition.split_at(definition.find("impl IntoElement")?);
+        let window = if signature.contains("_w:") { "_w" } else { "w" };
+        let context = if signature.contains("_cx:") {
+            "_cx"
+        } else {
+            "cx"
+        };
+        // Substitute the trusted sample before inserting any user-authored literals.
+        // A replacement must never parse a value as another code placeholder.
+        let body = if body.contains("props.configurator::") {
+            let ty = self.primary();
+            body.replace(
+                &format!("props.configurator::<{ty}>()"),
+                &format!("|item: {ty}| item{}", self.config_chain()),
+            )
+        } else {
+            body.replace(".configured(props)", &self.config_chain())
+        };
+        let helper = if body.contains("grid_demo(") {
+            let grid = &source[source.find("fn grid_demo(")?..];
+            &grid[..grid.find("\n}")? + 2]
         } else {
             ""
         };
-        let palette = if self.border || self.tinted {
-            "p"
+        Some(format!(
+            "pub fn sample<V: Render>({window}: &mut Window, {context}: &mut Context<V>) -> {body}\n{helper}\n"
+        ))
+    }
+
+    pub(super) fn standalone(&self) -> bool {
+        self.kind != Scenario || self.picker() || sample_name(self.id).is_some()
+    }
+
+    pub(super) fn dependency(&self) -> String {
+        let features = if self.standalone() {
+            ""
         } else {
-            "_p"
+            ", features = [\"showcase\"]"
         };
-        let code = code.replace(").", ")\n        .");
         format!(
-            "use elegant_ui::prelude::*;\n\npub fn sample(\n    {args}{comma}{palette}: Palette,\n) -> impl IntoElement {{\n{declaration}    let child = {code};\n{row}    {frame}\n        .child(child)\n}}\n"
+            "[dependencies]\n# 按实际位置修改本地路径。版本 {} 发布后可将 path 换为 version。\nelegant-ui = {{ path = \"../ElegantUI\", default-features = false{features} }}\n",
+            env!("CARGO_PKG_VERSION")
         )
     }
-}
 
-impl Props {
+    pub(super) fn component_source(&self) -> String {
+        if let Some(source) = self.sample_source() {
+            return format!("use elegant_ui::prelude::*;\n\n{source}");
+        }
+        if self.kind == Scenario {
+            return ENTRIES
+                .iter()
+                .find(|e| e.id == self.id)
+                .map_or_else(String::new, |entry| entry.source().to_owned());
+        }
+        self.builder(false)
+    }
+
     pub(super) fn export(&self, id: &str) -> String {
-        let mut text = self.builder();
-        let recipe = recipes::recipe(id, SIZES[self.size], self.disabled);
-        if self.kind == Scenario && recipe.is_none() {
+        debug_assert_eq!(self.id, id);
+        if self.picker() || sample_name(id).is_some() {
+            let snippet = self.component_source();
+            let frame = self.frame_source();
+            return format!(
+                r#"{snippet}
+struct Demo;
+impl Render for Demo {{
+    fn render(&mut self, w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {{
+        let p = Palette::current(cx);
+        let child = sample(w, cx);
+        div().size_full().flex().items_center().justify_center().p_4()
+            .bg(p.background).text_color(p.ink)
+            .child({frame}.child(child))
+    }}
+}}
+fn main() {{
+    ElegantApp::new().locale("zh-CN").run(|_, _| Demo);
+}}
+"#
+            );
+        }
+        self.program()
+    }
+
+    fn program(&self) -> String {
+        let id = self.id;
+        let mut text = self.builder(true);
+        if self.kind == Scenario {
             text.push_str(&format!("\n// Enable the optional elegant-ui feature \"showcase\" for the sample data.\nfn main() {{\n    elegant_ui::showcase::run_demo({id:?}, |child, p| sample(child, p).into_any_element());\n}}\n"));
             return text;
         }
-        let (fields, initial, args) = if let Some(recipe) = recipe {
-            recipe
+        let (fields, initial, args) = match self.kind {
+            Switch | Checkbox | Radio => (
+                "checked: bool",
+                format!("checked: {}", self.checked),
+                "self.checked, cx.listener(|view, next: &bool, _, cx| {view.checked=*next; cx.notify();}), ",
+            ),
+            Rating => (
+                "rating: usize",
+                format!("rating: {}", self.value),
+                "self.rating, cx.listener(|view, next: &usize, _, cx| {view.rating=*next; cx.notify();}), ",
+            ),
+            Button | Link => (
+                "clicks: usize",
+                "clicks: 0".into(),
+                "cx.listener(|view, _, _, cx| {view.clicks+=1; cx.notify();}), ",
+            ),
+            Input | Search => (
+                "input: Entity<InputState>",
+                "input: _cx.new(|cx| InputState::new(w,cx))".into(),
+                "&self.input, ",
+            ),
+            _ => ("", "".into(), ""),
+        };
+        let window = if matches!(self.kind, Input | Search) {
+            "w"
         } else {
-            let (fields, initial, args) = match self.kind {
-                Switch | Checkbox | Radio => (
-                    "checked: bool",
-                    format!("checked: {}", self.checked),
-                    "self.checked, cx.listener(|view, next: &bool, _, cx| {view.checked=*next; cx.notify();}), ",
-                ),
-                Rating => (
-                    "rating: usize",
-                    format!("rating: {}", self.value),
-                    "self.rating, cx.listener(|view, next: &usize, _, cx| {view.rating=*next; cx.notify();}), ",
-                ),
-                Button | Link => (
-                    "clicks: usize",
-                    "clicks: 0".into(),
-                    "cx.listener(|view, _, _, cx| {view.clicks+=1; cx.notify();}), ",
-                ),
-                Input | Search => (
-                    "input: Entity<InputState>",
-                    "input: _cx.new(|cx| InputState::new(w,cx))".into(),
-                    "&self.input, ",
-                ),
-                _ => ("", "".into(), ""),
-            };
-            (fields, initial, args.to_owned())
+            "_w"
         };
         let feedback = if matches!(self.kind, Button | Link) {
             ".child(format!(\"Clicks · {}\", self.clicks))"
@@ -198,33 +313,17 @@ impl Props {
         };
         text.push_str(&format!(
             r#"
-struct Demo {{ {fields} }}
-
+pub struct Demo {{ {fields} }}
+impl Demo {{
+    pub fn new({window}: &mut Window, _cx: &mut Context<Self>) -> Self {{ Self {{ {initial} }} }}
+}}
 impl Render for Demo {{
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {{
         let p = Palette::current(cx);
-        div().size_full().flex().flex_col().gap_3().items_center().justify_center().p_6()
-            .bg(p.background).text_color(p.ink)
-            .child(sample({args}p)){feedback}
-    }}
-}}
-
-fn main() {{
-    kit::application().with_assets(Assets).run(|cx| {{
-        elegant_ui::init(cx);
-        elegant_ui::set_locale("zh-CN",cx);
-        cx.on_window_closed(|cx, _| {{
-            if cx.windows().is_empty() {{ cx.quit(); }}
-        }}).detach();
-        kit::open_window(kit::WindowOptions::default(),cx, |w,cx| {{
-            elegant_ui::theme::follow_system(w, cx).detach();
-            cx.new(|_cx| Demo {{ {initial} }})
-        }}).detach_and_log_err(cx);
-        cx.activate(true);
-    }});
-}}
+        let widget = sample({args}p);
 "#
         ));
+        text.push_str(&format!("        div().size_full().flex().flex_col().gap_3().items_center().justify_center().p_6().bg(p.background).text_color(p.ink).child(widget){feedback}\n    }}\n}}\nfn main() {{\n    ElegantApp::new().locale(\"zh-CN\").run(Demo::new);\n}}\n"));
         text
     }
 }

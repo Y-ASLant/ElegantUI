@@ -10,6 +10,36 @@ Search is enabled by the state helper. A custom render_trigger owns its contents
 
 [Gallery · combobox](../../examples/gallery/essentials.rs#L147) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let city = w.use_keyed_state("city", cx, |w, cx| {
+        Combobox::state(
+            [
+                ComboItem::new("bj", "北京"),
+                ComboItem::new("sh", "上海"),
+                ComboItem::new("cd", "成都"),
+            ],
+            w,
+            cx,
+        )
+    });
+    Combobox::new(&city)
+        .placeholder("选择城市")
+        .search_placeholder("搜索城市")
+        .clearable(true)
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+        .on_change(|keys, _, _| println!("已选择 {keys:?}"))
+}
+```
+
 Traits · `Sizable` · `Disableable` · `OnChange`
 
 ## 构造与属性 · Construction and properties

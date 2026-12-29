@@ -10,6 +10,38 @@ Items start collapsed unless expanded keys are supplied. Use timestamps and sema
 
 [Gallery · event_timeline](../../examples/gallery/suite.rs#L357) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("events", cx, |_, _| Vec::<SharedString>::new());
+    let keys = state.read(cx).clone();
+    Timeline::new("history")
+        .item(
+            TimelineItem::new("build", "构建")
+                .timestamp("09:12")
+                .detail("已完成"),
+        )
+        .item(
+            TimelineItem::new("ship", "发布")
+                .timestamp("09:15")
+                .detail("等待确认"),
+        )
+        .expanded(keys)
+        .with_size(ControlSize::Small)
+        .disabled(false)
+        .on_change(move |v, w, cx| {
+            state.update(cx, |s, _| *s = v.to_vec());
+            w.refresh();
+        })
+}
+```
+
 Traits · `Sizable` · `Disableable` · `OnChange`
 
 ## 构造与属性 · Construction and properties

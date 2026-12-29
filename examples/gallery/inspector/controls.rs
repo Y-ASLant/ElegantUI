@@ -1,3 +1,4 @@
+use super::super::locale::tr;
 use super::*;
 fn property(label: &'static str, id: &'static str, control: impl IntoElement) -> Div {
     div()
@@ -60,11 +61,15 @@ impl Inspector {
         };
         let dark = ui.palette().dark;
         grid = grid.child(property(
-            "全局主题",
+            tr("全局主题"),
             "scheme",
             ui.btn_small(
                 "inspector-scheme",
-                if dark { "切换浅色" } else { "切换深色" },
+                if dark {
+                    tr("切换浅色")
+                } else {
+                    tr("切换深色")
+                },
                 None,
                 Tone::Plain,
             )
@@ -72,22 +77,22 @@ impl Inspector {
                 cx.listener(|ui, _, w, cx| super::super::preferences::toggle_theme(ui, w, cx)),
             ),
         ));
-        if s.kind.text() {
+        if s.kind.text() || s.picker() {
             grid = grid.child(property(
-                "文字",
+                tr("文字"),
                 "text",
                 div().w(px(170.)).child(
                     c::TextField::new(&self.label)
-                        .label("预览文字")
+                        .label(tr("预览文字"))
                         .clearable(true),
                 ),
             ));
         }
-        if s.kind != Scenario || self.has_recipe() {
+        if s.kind != Scenario || s.enabled_method("with_size") {
             grid = grid.child(select(
                 "size",
-                "尺寸",
-                &["迷你", "小", "标准", "大"],
+                tr("尺寸"),
+                &[tr("迷你"), tr("小"), tr("标准"), tr("大")],
                 s.size,
                 |p, i| p.size = i,
                 cx,
@@ -97,24 +102,24 @@ impl Inspector {
             grid = grid
                 .child(select(
                     "tone",
-                    "样式",
-                    &["默认", "强调", "危险", "透明"],
+                    tr("样式"),
+                    &[tr("默认"), tr("强调"), tr("危险"), tr("透明")],
                     s.tone,
                     |p, i| p.tone = i,
                     cx,
                 ))
                 .child(select(
                     "icon",
-                    "图标",
-                    &["无", "勾选", "设置", "刷新", "收藏"],
+                    tr("图标"),
+                    &[tr("无"), tr("勾选"), tr("设置"), tr("刷新"), tr("收藏")],
                     s.icon,
                     |p, i| p.icon = i,
                     cx,
                 ))
                 .child(select(
                     "state",
-                    "按钮状态",
-                    &["自然", "悬停", "按下", "焦点", "禁用"],
+                    tr("预览状态"),
+                    &[tr("自然"), tr("悬停"), tr("按下"), tr("焦点"), tr("禁用")],
                     s.button_state,
                     |p, i| p.button_state = i,
                     cx,
@@ -123,8 +128,8 @@ impl Inspector {
         if s.kind.status() {
             grid = grid.child(select(
                 "status",
-                "状态",
-                &["中性", "成功", "警告", "错误", "忙碌"],
+                tr("状态"),
+                &[tr("中性"), tr("成功"), tr("警告"), tr("错误"), tr("忙碌")],
                 s.color,
                 Props::set_status,
                 cx,
@@ -132,9 +137,9 @@ impl Inspector {
         }
         if matches!(s.kind, Rating | Skeleton | Progress | Ring | Badge) {
             let (title, values): (_, &[&str]) = match s.kind {
-                Rating => ("评分", &["0", "1", "2", "3", "4", "5"]),
-                Skeleton => ("行数", &["1", "2", "3", "4", "5"]),
-                _ => ("数值", &["0", "20", "40", "60", "80", "100"]),
+                Rating => (tr("评分"), &["0", "1", "2", "3", "4", "5"]),
+                Skeleton => (tr("行数"), &["1", "2", "3", "4", "5"]),
+                _ => (tr("数值"), &["0", "20", "40", "60", "80", "100"]),
             };
             let lines = s.kind == Skeleton;
             grid = grid.child(select(
@@ -146,23 +151,32 @@ impl Inspector {
                 cx,
             ));
         }
-        grid = grid
-            .child(select(
-                "radius",
-                "圆角",
-                &["0 px", "6 px", "10 px", "14 px", "20 px"],
-                s.radius,
-                |p, i| p.radius = i,
-                cx,
-            ))
-            .child(select(
-                "color",
-                "配色",
-                &["主题", "海蓝", "竹绿", "紫罗兰", "赤陶", "琥珀"],
-                s.paint,
-                |p, i| p.paint = i,
-                cx,
-            ));
+        if s.kind == Button {
+            grid = grid
+                .child(select(
+                    "radius",
+                    tr("圆角"),
+                    &["0 px", "6 px", "10 px", "14 px", "20 px"],
+                    s.radius,
+                    |p, i| p.radius = i,
+                    cx,
+                ))
+                .child(select(
+                    "color",
+                    tr("配色"),
+                    &[
+                        tr("主题"),
+                        tr("海蓝"),
+                        tr("竹绿"),
+                        tr("紫罗兰"),
+                        tr("赤陶"),
+                        tr("琥珀"),
+                    ],
+                    s.paint,
+                    |p, i| p.paint = i,
+                    cx,
+                ));
+        }
         let mut check =
             |key: &'static str, label: &'static str, value: bool, set: fn(&mut Props, bool)| {
                 property(
@@ -179,71 +193,110 @@ impl Inspector {
                     ),
                 )
             };
-        if s.kind.disabled() || self.has_recipe() {
-            grid = grid.child(check("disabled", "禁用", s.disabled, |s, v| {
+        if s.kind.disabled() || s.enabled_method("disabled") {
+            grid = grid.child(check("disabled", tr("禁用"), s.disabled, |s, v| {
                 s.disabled = v
             }));
         }
         if s.kind == Input {
-            grid = grid.child(check("invalid", "校验失败", s.invalid, |s, v| {
+            grid = grid.child(check("invalid", tr("校验失败"), s.invalid, |s, v| {
                 s.invalid = v
             }));
         }
         if matches!(s.kind, Input | Search) {
-            grid = grid.child(check("readonly", "只读", s.readonly, |s, v| {
+            grid = grid.child(check("readonly", tr("只读"), s.readonly, |s, v| {
                 s.readonly = v
             }));
         }
         if s.kind == Tag {
-            grid = grid.child(check("outline", "仅描边", s.outline, |s, v| {
+            grid = grid.child(check("outline", tr("仅描边"), s.outline, |s, v| {
                 s.outline = v
             }));
         }
         if s.kind == Alert {
-            grid = grid.child(check("banner", "横幅", s.banner, |s, v| s.banner = v));
+            grid = grid.child(check("banner", tr("横幅"), s.banner, |s, v| s.banner = v));
         }
         if s.kind == Label {
-            grid = grid.child(check("masked", "遮盖文字", s.masked, |s, v| {
+            grid = grid.child(check("masked", tr("遮盖文字"), s.masked, |s, v| {
                 s.masked = v
             }));
         }
         if s.kind == Switch {
-            grid = grid.child(check("show-label", "显示状态", s.show_label, |s, v| {
-                s.show_label = v
-            }));
+            grid = grid.child(check(
+                "show-label",
+                tr("显示状态"),
+                s.show_label,
+                |s, v| s.show_label = v,
+            ));
         }
         if s.kind.toggle() {
-            grid = grid.child(check("checked", "选中", s.checked, |s, v| s.checked = v));
+            grid = grid.child(check("checked", tr("选中"), s.checked, |s, v| {
+                s.checked = v
+            }));
         }
         if matches!(s.kind, Button | Progress | Ring | Spinner | Skeleton) {
-            grid = grid.child(check("busy", "加载中", s.busy, |s, v| s.busy = v));
+            grid = grid.child(check("busy", tr("加载中"), s.busy, |s, v| s.busy = v));
         }
-        grid = grid
-            .child(check("border", "边框", s.border, |s, v| s.border = v))
-            .child(check("tint", "强调底色", s.tinted, |s, v| s.tinted = v));
-        grid.child(select(
-            "width",
-            "最大宽度",
-            &["自适应", "240 px", "360 px", "480 px"],
-            s.width,
-            |p, i| p.width = i,
-            cx,
-        ))
-        .child(select(
-            "padding",
-            "内边距",
-            &["0 px", "8 px", "16 px", "24 px"],
-            s.padding,
-            |p, i| p.padding = i,
-            cx,
-        ))
-        .child(select(
-            "align",
-            "对齐",
-            &["左", "居中", "右"],
-            s.align,
-            |p, i| p.align = i,
-            cx,
-        ))
+        if s.picker() {
+            grid = grid
+                .child(check("search", tr("搜索"), s.choice.search, |s, v| {
+                    s.choice.search = v
+                }))
+                .child(check(
+                    "clear",
+                    tr("允许清除"),
+                    s.choice.clearable,
+                    |s, v| s.choice.clearable = v,
+                ))
+                .child(check(
+                    "variable",
+                    tr("动态行高"),
+                    s.choice.variable,
+                    |s, v| s.choice.variable = v,
+                ));
+            let choices = &s.choice.options;
+            let items = std::iter::once(tr("不选中").to_owned())
+                .chain(
+                    choices
+                        .iter()
+                        .filter(|row| !row.disabled)
+                        .map(|row| row.label.clone()),
+                )
+                .collect();
+            let at = s
+                .choice
+                .selected
+                .as_ref()
+                .and_then(|key| {
+                    choices
+                        .iter()
+                        .filter(|row| !row.disabled)
+                        .position(|row| &row.key == key)
+                })
+                .map_or(0, |i| i + 1);
+            grid = grid.child(property(
+                tr("选中项"),
+                "selected",
+                ui.select(
+                    "inspector-selection",
+                    tr("选中项"),
+                    items,
+                    Some(at),
+                    false,
+                    |ui, i, _, cx| {
+                        update(ui, cx, |s| {
+                            s.choice.selected = i
+                                .checked_sub(1)
+                                .and_then(|at| {
+                                    s.choice.options.iter().filter(|row| !row.disabled).nth(at)
+                                })
+                                .map(|r| r.key.clone())
+                        })
+                    },
+                    cx,
+                ),
+            ));
+        }
+        grid
     }
 }

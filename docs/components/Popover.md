@@ -10,6 +10,23 @@ Content is built lazily. An explicit open flag makes the popover controlled. A c
 
 [Gallery · popover](../../examples/gallery/essentials.rs#L366) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    Popover::new("details")
+        .label("查看提示")
+        .child("按 Esc 关闭")
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+}
+```
+
 Traits · `Sizable` · `Disableable` · `OnChange`
 
 ## 构造与属性 · Construction and properties

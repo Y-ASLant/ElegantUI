@@ -10,6 +10,27 @@ Use numeric_columns([1]) to align quantities. Enter or F2 starts editing. Tab co
 
 [Gallery · data_grid](../../examples/gallery/suite.rs#L194) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("cells", cx, |w, cx| {
+        DataGridState::new(["项目", "数量"], [["画板", "12"], ["图标", "32"]], w, cx)
+    });
+    div().w_full().h(px(158.)).child(
+        DataGrid::new(&state)
+            .numeric_columns([1])
+            .with_size(ControlSize::Small)
+            .disabled(false),
+    )
+}
+```
+
 Traits · `Sizable` · `Disableable` · `OnChange`
 
 ## 构造与属性 · Construction and properties

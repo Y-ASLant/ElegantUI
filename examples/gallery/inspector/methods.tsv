@@ -1,0 +1,1154 @@
+Accordion	on_toggle_click	event	pub fn on_toggle_click( self, callback: impl Fn(&[usize], &mut Window, &mut App) + 'static, ) -> Self
+Accordion	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Accordion	items	template	pub fn items(self, items: impl IntoIterator<Item = AccordionItem>) -> Self
+Accordion	item	template	pub fn item(self, item: AccordionItem) -> Self
+Accordion	bordered	bool	pub fn bordered(self, bordered: bool) -> Self
+Accordion	multiple	bool	pub fn multiple(self, multiple: bool) -> Self
+Accordion	expanded	template	pub fn expanded( self, keys: impl IntoIterator<Item = impl Into<SharedString>>, ) -> Self
+Accordion	on_change	event	pub fn on_change( self, change: impl Fn(&[SharedString], &mut Window, &mut App) + 'static, ) -> Self
+Accordion	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Accordion	disabled	quick	fn disabled(self, disabled: bool) -> Self
+AccordionItem	accessibility_label	template	pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self
+AccordionItem	accessibility_id	template	pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+AccordionItem	title	template	pub fn title(self, title: impl IntoElement) -> Self
+AccordionItem	open	template	pub fn open(self, value: bool) -> Self
+AccordionItem	title_style	template	pub fn title_style(self, style: StyleRefinement) -> Self
+AccordionItem	content_style	template	pub fn content_style(self, style: StyleRefinement) -> Self
+AccordionItem	hover	template	pub fn hover(self, f: impl FnOnce(StyleRefinement) -> StyleRefinement) -> Self
+AccordionItem	new	constructor	pub fn new( key: impl Into<SharedString>, label: impl Into<SharedString>, body: impl IntoElement, ) -> Self
+AccordionItem	icon	template	pub fn icon(self, name: impl Into<SharedString>) -> Self
+AccordionItem	disabled	template	pub fn disabled(self, value: bool) -> Self
+Alert	with_variant	template	pub fn with_variant(self, variant: AlertVariant) -> Self
+Alert	info	template	pub fn info(id: impl Into<ElementId>, text: impl Into<SharedString>) -> Self
+Alert	warning	template	pub fn warning(id: impl Into<ElementId>, text: impl Into<SharedString>) -> Self
+Alert	error	template	pub fn error(id: impl Into<ElementId>, text: impl Into<SharedString>) -> Self
+Alert	success	template	pub fn success(id: impl Into<ElementId>, text: impl Into<SharedString>) -> Self
+Alert	new	constructor	pub fn new(id: impl Into<ElementId>, message: impl Into<SharedString>) -> Self
+Alert	title	text	pub fn title(self, value: impl Into<SharedString>) -> Self
+Alert	variant	quick	pub fn variant(self, status: Status) -> Self
+Alert	icon	icon	pub fn icon(self, name: impl Into<SharedString>) -> Self
+Alert	banner	quick	pub fn banner(self, banner: bool) -> Self
+Alert	visible	bool	pub fn visible(self, visible: bool) -> Self
+Alert	on_close	event	pub fn on_close( self, close: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static, ) -> Self
+Alert	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Attachment	tooltip	text	pub fn tooltip(self, text: impl Into<SharedString>) -> Self
+Attachment	axis	axis	pub fn axis(self, axis: Axis) -> Self
+Attachment	actions	template	pub fn actions(self, actions: AttachmentActions) -> Self
+Attachment	id	template	pub fn id(self, id: impl Into<ElementId>) -> Self
+Attachment	content	template	pub fn content(self, content: AttachmentContent) -> Self
+Attachment	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Attachment	label	text	pub fn label(self, text: impl Into<SharedString>) -> Self
+Attachment	description	text	pub fn description(self, text: impl Into<SharedString>) -> Self
+Attachment	media	template	pub fn media(self, media: AttachmentMedia) -> Self
+Attachment	status	template	pub fn status(self, status: AttachmentStatus) -> Self
+Attachment	progress	fraction	pub fn progress(self, percent: f32) -> Self
+Attachment	on_click	event	pub fn on_click( self, f: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static, ) -> Self
+Attachment	on_retry	event	pub fn on_retry( self, f: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static, ) -> Self
+Attachment	on_remove	event	pub fn on_remove( self, f: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static, ) -> Self
+Attachment	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+AutoComplete	new	constructor	pub fn new(input: &Entity<InputState>) -> Self
+AutoComplete	placeholder	text	pub fn placeholder(self, value: impl Into<SharedString>) -> Self
+AutoComplete	item	template	pub fn item(self, item: impl Into<SharedString>) -> Self
+AutoComplete	items	template	pub fn items( self, items: impl IntoIterator<Item = impl Into<SharedString>>, ) -> Self
+AutoComplete	on_change	event	pub fn on_change( self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+AutoComplete	on_confirm	event	pub fn on_confirm( self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+AutoComplete	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+AutoComplete	disabled	quick	fn disabled(self, disabled: bool) -> Self
+Avatar	placeholder	template	pub fn placeholder(self, icon: impl Into<Icon>) -> Self
+Avatar	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Avatar	name	quick	pub fn name(self, name: impl Into<SharedString>) -> Self
+Avatar	src	template	pub fn src(self, source: impl Into<ImageSource>) -> Self
+Avatar	status	status	pub fn status(self, status: Status) -> Self
+Avatar	on_click	event	pub fn on_click( self, f: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static, ) -> Self
+Avatar	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Avatar	disabled	quick	fn disabled(self, disabled: bool) -> Self
+Badge	new	constructor	pub fn new() -> Self
+Badge	inline	bool	pub fn inline(self, inline: bool) -> Self
+Badge	count	quick	pub fn count(self, value: usize) -> Self
+Badge	dot	template	pub fn dot(self) -> Self
+Badge	color	color	pub fn color(self, color: impl Into<Hsla>) -> Self
+Badge	icon	icon	pub fn icon(self, name: impl Into<SharedString>) -> Self
+Badge	max	count	pub fn max(self, max: usize) -> Self
+Badge	show_zero	bool	pub fn show_zero(self, visible: bool) -> Self
+Badge	child	template	pub fn child(self, child: impl IntoElement) -> Self
+Badge	variant	quick	pub fn variant(self, status: Status) -> Self
+Badge	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Breadcrumb	id	template	pub fn id(self, id: impl Into<ElementId>) -> Self
+Breadcrumb	child	template	pub fn child(self, item: impl Into<BreadcrumbItem>) -> Self
+Breadcrumb	children	template	pub fn children( self, items: impl IntoIterator<Item = impl Into<BreadcrumbItem>>, ) -> Self
+Breadcrumb	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Breadcrumb	item	template	pub fn item(self, item: BreadcrumbItem) -> Self
+Breadcrumb	items	template	pub fn items(self, items: impl IntoIterator<Item = BreadcrumbItem>) -> Self
+Breadcrumb	on_change	event	pub fn on_change( self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+Breadcrumb	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Breadcrumb	disabled	quick	fn disabled(self, disabled: bool) -> Self
+BreadcrumbItem	on_click	event	pub fn on_click( self, f: impl Fn(&ClickEvent, &mut Window, &mut App) + Send + Sync + 'static, ) -> Self
+BreadcrumbItem	new	constructor	pub fn new(key: impl Into<SharedString>, label: impl Into<SharedString>) -> Self
+BreadcrumbItem	disabled	template	fn disabled(self, disabled: bool) -> Self
+Bubble	new	constructor	pub fn new() -> Bubble
+Bubble	alignment	template	pub fn alignment(self, alignment: MessageAlignment) -> Bubble
+Bubble	with_variant	template	pub fn with_variant(self, variant: BubbleVariant) -> Bubble
+Bubble	content	template	pub fn content(self, content: BubbleContent) -> Bubble
+Bubble	reactions	template	pub fn reactions(self, reactions: BubbleReactions) -> Bubble
+Button	track_focus	template	pub fn track_focus(self, handle: &FocusHandle) -> Self
+Button	tab_index	index	pub fn tab_index(self, index: isize) -> Self
+Button	tab_stop	bool	pub fn tab_stop(self, enabled: bool) -> Self
+Button	accessibility_label	text	pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self
+Button	accessibility_id	text	pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+Button	tooltip	text	pub fn tooltip(self, tip: impl Into<SharedString>) -> Self
+Button	tooltip_show_delay	delay	pub fn tooltip_show_delay(self, delay: Duration) -> Self
+Button	tooltip_placement	placement	pub fn tooltip_placement(self, placement: Placement) -> Self
+Button	tooltip_with_action	template	pub fn tooltip_with_action( self, tip: impl Into<SharedString>, action: &dyn Action, context: Option<&str>, ) -> Self
+Button	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Button	label	quick	pub fn label(self, text: impl Into<SharedString>) -> Self
+Button	icon	quick	pub fn icon(self, glyph: impl Into<SharedString>) -> Self
+Button	icon_size	px	pub fn icon_size(self, size: Pixels) -> Self
+Button	on_hover	event	pub fn on_hover( self, f: impl Fn(&bool, &mut Window, &mut App) + 'static, ) -> Self
+Button	outline	flag	pub fn outline(self) -> Self
+Button	active	template	pub fn active( self, style: impl FnOnce(StyleRefinement) -> StyleRefinement, ) -> Self
+Button	rounded	template	pub fn rounded(self, radius: impl Into<ButtonRounded>) -> Self
+Button	toggled	bool	pub fn toggled(self, value: bool) -> Self
+Button	compact	flag	pub fn compact(self) -> Self
+Button	role	template	pub fn role(self, role: Role) -> Self
+Button	dropdown_caret	bool	pub fn dropdown_caret(self, show: bool) -> Self
+Button	loading_icon	text	pub fn loading_icon(self, name: impl Into<SharedString>) -> Self
+Button	aria_expanded	bool	pub fn aria_expanded(self, value: bool) -> Self
+Button	aria_selected	bool	pub fn aria_selected(self, value: bool) -> Self
+Button	preview_state	quick	pub fn preview_state(self, value: PreviewState) -> Self
+Button	corner_radius	quick	pub fn corner_radius(self, value: Pixels) -> Self
+Button	accent	quick	pub fn accent(self, value: Hsla) -> Self
+Button	variant	quick	pub fn variant(self, tone: Tone) -> Self
+Button	loading	quick	pub fn loading(self, loading: bool) -> Self
+Button	on_click	event	pub fn on_click( self, click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static, ) -> Self
+Button	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Button	disabled	quick	fn disabled(self, disabled: bool) -> Self
+ButtonGroup	new	constructor	pub fn new(id: impl Into<ElementId>) -> ButtonGroup
+ButtonGroup	child	template	pub fn child(self, child: Button) -> ButtonGroup
+ButtonGroup	children	template	pub fn children(self, children: impl IntoIterator<Item = Button>) -> ButtonGroup
+ButtonGroup	multiple	bool	pub fn multiple(self, multiple: bool) -> ButtonGroup
+ButtonGroup	layout	axis	pub fn layout(self, layout: Axis) -> ButtonGroup
+ButtonGroup	compact	flag	pub fn compact(self) -> ButtonGroup
+ButtonGroup	outline	flag	pub fn outline(self) -> ButtonGroup
+ButtonGroup	on_click	event	pub fn on_click( self, handler: impl Fn(&Vec<usize>, &mut Window, &mut App) + 'static, ) -> ButtonGroup
+ButtonGroup	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+ButtonGroup	disabled	quick	fn disabled(self, disabled: bool) -> Self
+ButtonGroup	on_change	event	fn on_change(self, handler: impl Fn(&Self::Value, &mut Window, &mut App)) -> Self
+Carousel	accessibility_label	text	pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self
+Carousel	accessibility_id	text	pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+Carousel	new	constructor	pub fn new(id: impl Into<ElementId>, state: &Entity<CarouselState>) -> Self
+Carousel	label	text	pub fn label(self, label: impl Into<SharedString>) -> Self
+Carousel	child	template	pub fn child(self, item: impl IntoElement) -> Self
+Carousel	children	template	pub fn children<E: IntoElement>( self, items: impl IntoIterator<Item = E>, ) -> Self
+Carousel	on_change	event	pub fn on_change( self, f: impl Fn(&usize, &mut Window, &mut App) + 'static, ) -> Self
+Cascader	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Cascader	item	template	pub fn item(self, item: ChoiceNode) -> Self
+Cascader	items	template	pub fn items(self, nodes: impl IntoIterator<Item = ChoiceNode>) -> Self
+Cascader	selected	template	pub fn selected( self, keys: impl IntoIterator<Item = impl Into<SharedString>>, ) -> Self
+Cascader	on_request	event	pub fn on_request( self, f: impl Fn(&[SharedString], &mut Window, &mut App) + 'static, ) -> Self
+Cascader	on_change	event	pub fn on_change( self, f: impl Fn(&[SharedString], &mut Window, &mut App) + 'static, ) -> Self
+Cascader	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Cascader	disabled	quick	fn disabled(self, disabled: bool) -> Self
+Chart	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Chart	data	template	pub fn data<K: Into<SharedString>>( self, values: impl IntoIterator<Item = (K, f64)>, ) -> Self
+Chart	variant	template	pub fn variant(self, kind: ChartKind) -> Self
+Chart	scatter	template	pub fn scatter( id: impl Into<ElementId>, points: impl IntoIterator<Item = (f64, f64)>, ) -> Self
+Chart	radial_bars	template	pub fn radial_bars<K: Into<SharedString>>( id: impl Into<ElementId>, values: impl IntoIterator<Item = (K, f64)>, maximum: f64, ) -> Self
+Chart	candlesticks	template	pub fn candlesticks( id: impl Into<ElementId>, values: impl IntoIterator<Item = Candle>, ) -> Self
+Chart	sankey	template	pub fn sankey( id: impl Into<ElementId>, nodes: impl IntoIterator<Item = impl Into<SharedString>>, links: impl IntoIterator<Item = SankeyLink>, ) -> Self
+Chart	label	text	pub fn label(self, name: impl Into<SharedString>) -> Self
+Chart	color	color	pub fn color(self, color: Hsla) -> Self
+Chart	unit	text	pub fn unit(self, unit: impl Into<SharedString>) -> Self
+Chart	legend	bool	pub fn legend(self, visible: bool) -> Self
+Chart	interactive	bool	pub fn interactive(self, value: bool) -> Self
+Chart	animate	bool	pub fn animate(self, value: bool) -> Self
+Checkbox	on_click	event	pub fn on_click( self, f: impl Fn(&bool, &mut Window, &mut App) + 'static, ) -> Self
+Checkbox	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Checkbox	label	quick	pub fn label(self, label: impl Into<SharedString>) -> Self
+Checkbox	checked	quick	pub fn checked(self, value: bool) -> Self
+Checkbox	on_change	event	pub fn on_change( self, callback: impl Fn(&bool, &mut Window, &mut App) + 'static, ) -> Self
+Checkbox	track_focus	template	pub fn track_focus(self, handle: &FocusHandle) -> Self
+Checkbox	tab_index	index	pub fn tab_index(self, index: isize) -> Self
+Checkbox	tab_stop	bool	pub fn tab_stop(self, enabled: bool) -> Self
+Checkbox	accessibility_label	text	pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self
+Checkbox	accessibility_id	text	pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+Checkbox	tooltip	text	pub fn tooltip(self, tip: impl Into<SharedString>) -> Self
+Checkbox	tooltip_show_delay	delay	pub fn tooltip_show_delay(self, delay: Duration) -> Self
+Checkbox	role	template	pub fn role(self, role: Role) -> Self
+Checkbox	indeterminate	bool	pub fn indeterminate(self, mixed: bool) -> Self
+Checkbox	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Checkbox	disabled	quick	fn disabled(self, disabled: bool) -> Self
+Clipboard	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Clipboard	label	text	pub fn label(self, label: impl Into<SharedString>) -> Self
+Clipboard	value	text	pub fn value(self, value: impl Into<SharedString>) -> Self
+Clipboard	value_fn	template	pub fn value_fn( self, f: impl Fn(&mut Window, &mut App) -> SharedString + 'static, ) -> Self
+Clipboard	tooltip	text	pub fn tooltip(self, text: impl Into<SharedString>) -> Self
+Clipboard	accessibility_id	text	pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+Clipboard	tooltip_show_delay	delay	pub fn tooltip_show_delay(self, delay: Duration) -> Self
+Clipboard	accessibility_label	text	pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self
+Clipboard	on_copied	event	pub fn on_copied( self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+Clipboard	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Collapsible	motion_id	template	pub fn motion_id(self, id: impl Into<ElementId>) -> Self
+Collapsible	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Collapsible	label	text	pub fn label(self, text: impl Into<SharedString>) -> Self
+Collapsible	open	bool	pub fn open(self, open: bool) -> Self
+Collapsible	content	template	pub fn content(self, body: impl IntoElement) -> Self
+Collapsible	on_change	event	pub fn on_change( self, f: impl Fn(&bool, &mut Window, &mut App) + 'static, ) -> Self
+Collapsible	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Collapsible	disabled	quick	fn disabled(self, disabled: bool) -> Self
+ColorPicker	accessibility_label	text	pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self
+ColorPicker	icon	icon	pub fn icon(self, name: impl Into<SharedString>) -> Self
+ColorPicker	new	constructor	pub fn new(state: &Entity<ColorPickerState>) -> Self
+ColorPicker	featured_colors	template	pub fn featured_colors(self, colors: Vec<Hsla>) -> Self
+ColorPicker	label	text	pub fn label(self, label: impl Into<SharedString>) -> Self
+ColorPicker	placeholder	text	pub fn placeholder(self, text: impl Into<SharedString>) -> Self
+ColorPicker	accessibility_id	text	pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+ColorPicker	anchor	anchor	pub fn anchor(self, anchor: Anchor) -> Self
+ColorPicker	on_change	event	pub fn on_change( self, f: impl Fn(&ColorPickerEvent, &mut Window, &mut App) + 'static, ) -> Self
+ColorPicker	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+ColorPicker	disabled	quick	fn disabled(self, disabled: bool) -> Self
+Combobox	variable_item_height	bool	pub fn variable_item_height(self, variable: bool) -> Self
+Combobox	appearance	bool	pub fn appearance(self, visible: bool) -> Self
+Combobox	cleanable	bool	pub fn cleanable(self, enabled: bool) -> Self
+Combobox	empty	template	pub fn empty<E: IntoElement + 'static>( self, draw: impl Fn(&mut Window, &App) -> E + 'static, ) -> Self
+Combobox	render_trigger	template	pub fn render_trigger<E: IntoElement + 'static>( self, draw: impl Fn(&ComboboxTriggerContext<'_, SearchableVec<ComboItem>>, &mut Window, &mut App) -> E + 'static, ) -> Self
+Combobox	state	constructor	pub fn state( items: impl IntoIterator<Item = ComboItem>, w: &mut Window, cx: &mut Context<'_, ComboboxState>, ) -> ComboboxState
+Combobox	new	constructor	pub fn new(state: &Entity<ComboboxState>) -> Self
+Combobox	placeholder	text	pub fn placeholder(self, text: impl Into<SharedString>) -> Self
+Combobox	search_placeholder	text	pub fn search_placeholder(self, text: impl Into<SharedString>) -> Self
+Combobox	on_open_change	event	pub fn on_open_change( self, f: impl Fn(&bool, &mut Window, &mut App) + 'static, ) -> Self
+Combobox	empty_text	text	pub fn empty_text(self, text: impl Into<SharedString>) -> Self
+Combobox	menu_max_h	px	pub fn menu_max_h(self, height: Pixels) -> Self
+Combobox	menu_width	px	pub fn menu_width(self, width: impl Into<Length>) -> Self
+Combobox	highlight_matches	bool	pub fn highlight_matches(self, enabled: bool) -> Self
+Combobox	check_icon	icon	pub fn check_icon(self, name: &str) -> Self
+Combobox	icon	icon	pub fn icon(self, name: impl Into<SharedString>) -> Self
+Combobox	footer	template	pub fn footer<E: IntoElement + 'static>( self, build: impl Fn(&mut Window, &mut App) -> E + 'static, ) -> Self
+Combobox	clearable	bool	pub fn clearable(self, enabled: bool) -> Self
+Combobox	on_change	event	pub fn on_change( self, f: impl Fn(&[SharedString], &mut Window, &mut App) + 'static, ) -> Self
+Combobox	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Combobox	disabled	quick	fn disabled(self, disabled: bool) -> Self
+Command	searchable	bool	pub fn searchable(self, enabled: bool) -> Self
+Command	filterable	bool	pub fn filterable(self, enabled: bool) -> Self
+Command	highlight_matches	bool	pub fn highlight_matches(self, enabled: bool) -> Self
+Command	aria_label	text	pub fn aria_label(self, text: impl Into<SharedString>) -> Self
+Command	accessibility_id	text	pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+Command	max_h	px	pub fn max_h(self, height: impl Into<DefiniteLength>) -> Self
+Command	separator	template	pub fn separator(self) -> Self
+Command	scroll_bounce	bool	pub fn scroll_bounce(self, enabled: bool) -> Self
+Command	bordered	bool	pub fn bordered(self, enabled: bool) -> Self
+Command	header	template	pub fn header<E: IntoElement>( self, draw: impl Fn(&CommandState, &mut Window, &mut App) -> E + 'static, ) -> Self
+Command	footer	template	pub fn footer<E: IntoElement>( self, draw: impl Fn(&CommandState, &mut Window, &mut App) -> E + 'static, ) -> Self
+Command	empty	template	pub fn empty<E: IntoElement>( self, draw: impl Fn(&CommandState, &mut Window, &mut App) -> E + 'static, ) -> Self
+Command	new	constructor	pub fn new(state: &Entity<CommandState>) -> Self
+Command	item	template	pub fn item(self, item: CommandItem) -> Self
+Command	items	template	pub fn items(self, items: impl IntoIterator<Item = CommandItem>) -> Self
+Command	group	template	pub fn group( self, title: impl Into<SharedString>, items: impl IntoIterator<Item = CommandItem>, ) -> Self
+Command	placeholder	text	pub fn placeholder(self, text: impl Into<SharedString>) -> Self
+Command	height	px	pub fn height(self, value: Pixels) -> Self
+Command	max_height	px	pub fn max_height(self, value: Pixels) -> Self
+Command	on_query	event	pub fn on_query(self, f: impl Fn(&str, &mut Window, &mut App) + 'static) -> Self
+Command	on_cancel	event	pub fn on_cancel(self, f: impl Fn(&mut Window, &mut App) + 'static) -> Self
+Command	on_select	event	pub fn on_select( self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+Command	on_change	event	pub fn on_change( self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+Command	on_confirm	event	pub fn on_confirm( self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+Command	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+CommandItem	label	template	pub fn label(self, text: impl Into<SharedString>) -> Self
+CommandItem	child	template	pub fn child<E: IntoElement>( self, build: impl Fn(&mut Window, &mut App) -> E + 'static, ) -> Self
+CommandItem	new	constructor	pub fn new(key: impl Into<SharedString>, label: impl Into<SharedString>) -> Self
+CommandItem	icon	template	pub fn icon(self, name: &str) -> Self
+CommandItem	keywords	template	pub fn keywords( self, values: impl IntoIterator<Item = impl Into<SharedString>>, ) -> Self
+CommandItem	checked	template	pub fn checked(self, value: bool) -> Self
+CommandItem	action	template	pub fn action(self, action: Box<dyn Action>) -> Self
+CommandItem	disabled	template	fn disabled(self, disabled: bool) -> Self
+DataGrid	new	constructor	pub fn new(state: &Entity<DataGridState>) -> Self
+DataGrid	numeric_columns	template	pub fn numeric_columns(self, columns: impl IntoIterator<Item = usize>) -> Self
+DataGrid	on_change	event	pub fn on_change( self, f: impl Fn(&[CellEdit], &mut Window, &mut App) + 'static, ) -> Self
+DataGrid	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+DataGrid	disabled	quick	fn disabled(self, disabled: bool) -> Self
+DataTable	new	constructor	pub fn new(state: &Entity<TableState<D>>) -> DataTable<D>
+DataTable	accessibility_label	text	pub fn accessibility_label(self, label: impl Into<SharedString>) -> DataTable<D>
+DataTable	accessibility_id	text	pub fn accessibility_id(self, id: impl Into<SharedString>) -> DataTable<D>
+DataTable	stripe	bool	pub fn stripe(self, stripe: bool) -> DataTable<D>
+DataTable	scroll_bounce	bool	pub fn scroll_bounce(self, enabled: bool) -> DataTable<D>
+DataTable	bordered	bool	pub fn bordered(self, bordered: bool) -> DataTable<D>
+DataTable	header_row_height	px	pub fn header_row_height(self, height: impl Into<Pixels>) -> DataTable<D>
+DataTable	fixed_cols_border	bool	pub fn fixed_cols_border(self, fixed_cols_border: bool) -> DataTable<D>
+DataTable	scrollbar_visible	template	pub fn scrollbar_visible(self, vertical: bool, horizontal: bool) -> DataTable<D>
+DataTable	scrollbar_mode	template	pub fn scrollbar_mode(self, mode: ScrollbarMode) -> DataTable<D>
+DataTable	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+DatePicker	appearance	bool	pub fn appearance(self, visible: bool) -> Self
+DatePicker	cleanable	bool	pub fn cleanable(self, enabled: bool) -> Self
+DatePicker	new	constructor	pub fn new(state: &Entity<DatePickerState>) -> Self
+DatePicker	placeholder	text	pub fn placeholder(self, label: impl Into<SharedString>) -> Self
+DatePicker	number_of_months	count	pub fn number_of_months(self, count: usize) -> Self
+DatePicker	accessibility_label	text	pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self
+DatePicker	accessibility_id	text	pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+DatePicker	presets	template	pub fn presets(self, presets: impl IntoIterator<Item = DateRangePreset>) -> Self
+DatePicker	clearable	bool	pub fn clearable(self, enabled: bool) -> Self
+DatePicker	on_change	event	pub fn on_change( self, f: impl Fn(&DatePickerEvent, &mut Window, &mut App) + 'static, ) -> Self
+DatePicker	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+DatePicker	disabled	quick	fn disabled(self, disabled: bool) -> Self
+DateTimePicker	state	constructor	pub fn state( precision: TimePrecision, w: &mut Window, cx: &mut Context<'_, DatePickerState>, ) -> DatePickerState
+DateTimePicker	new	constructor	pub fn new(state: &Entity<DatePickerState>) -> Self
+DateTimePicker	placeholder	text	pub fn placeholder(self, label: impl Into<SharedString>) -> Self
+DateTimePicker	clearable	bool	pub fn clearable(self, yes: bool) -> Self
+DateTimePicker	on_change	event	pub fn on_change( self, f: impl Fn(&DatePickerEvent, &mut Window, &mut App) + 'static, ) -> Self
+DateTimePicker	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+DateTimePicker	disabled	quick	fn disabled(self, disabled: bool) -> Self
+DescriptionList	new	constructor	pub fn new() -> DescriptionList
+DescriptionList	vertical	template	pub fn vertical() -> DescriptionList
+DescriptionList	horizontal	template	pub fn horizontal() -> DescriptionList
+DescriptionList	label_width	px	pub fn label_width( self, label_width: impl Into<DefiniteLength>, ) -> DescriptionList
+DescriptionList	layout	axis	pub fn layout(self, layout: Axis) -> DescriptionList
+DescriptionList	bordered	bool	pub fn bordered(self, bordered: bool) -> DescriptionList
+DescriptionList	columns	count	pub fn columns(self, columns: usize) -> DescriptionList
+DescriptionList	item	template	pub fn item( self, label: impl Into<DescriptionText>, value: impl Into<DescriptionText>, span: usize, ) -> DescriptionList
+DescriptionList	child	template	pub fn child(self, child: impl Into<DescriptionItem>) -> DescriptionList
+DescriptionList	children	template	pub fn children( self, children: impl IntoIterator<Item = impl Into<DescriptionItem>>, ) -> DescriptionList
+DescriptionList	separator	template	pub fn separator(self) -> DescriptionList
+DescriptionList	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Dialog	new	constructor	pub fn new<E: IntoElement>( title: impl Into<SharedString>, body: impl Fn(&mut Window, &mut App) -> E + 'static, ) -> Self
+Dialog	title	text	pub fn title(self, title: impl Into<SharedString>) -> Self
+Dialog	footer	template	pub fn footer<E: IntoElement>( self, draw: impl Fn(&mut Window, &mut App) -> E + 'static, ) -> Self
+Dialog	on_enter	event	pub fn on_enter(self, accept: impl Fn(&mut Window, &mut App) + 'static) -> Self
+Dialog	width	px	pub fn width(self, width: Pixels) -> Self
+Dialog	w	px	pub fn w(self, width: impl Into<Pixels>) -> Self
+Dialog	sheet	flag	pub fn sheet(self) -> Self
+Dialog	close_on_outside	bool	pub fn close_on_outside(self, enabled: bool) -> Self
+Dialog	overlay_closable	bool	pub fn overlay_closable(self, enabled: bool) -> Self
+Dialog	configure_dialog	template	pub fn configure_dialog(self, f: impl Fn(Dialog) -> Dialog + 'static) -> Self
+Dialog	max_w	px	pub fn max_w(self, width: impl Into<Pixels>) -> Self
+Dialog	margin_top	px	pub fn margin_top(self, top: impl Into<Pixels>) -> Self
+Dialog	centered	flag	pub fn centered(self) -> Self
+Dialog	overlay	bool	pub fn overlay(self, visible: bool) -> Self
+Dialog	keyboard	bool	pub fn keyboard(self, enabled: bool) -> Self
+Dialog	close_button	bool	pub fn close_button(self, visible: bool) -> Self
+Dialog	entrance	template	pub fn entrance(self, value: DialogEntrance) -> Self
+Dialog	button_props	template	pub fn button_props(self, props: DialogButtonProps) -> Self
+Dialog	content	template	pub fn content( self, draw: impl Fn(DialogContent, &mut Window, &mut App) -> DialogContent + 'static, ) -> Self
+Dialog	on_ok	event	pub fn on_ok( self, f: impl Fn(&ClickEvent, &mut Window, &mut App) -> bool + 'static, ) -> Self
+Dialog	on_cancel	event	pub fn on_cancel( self, f: impl Fn(&ClickEvent, &mut Window, &mut App) -> bool + 'static, ) -> Self
+Dialog	on_close	event	pub fn on_close( self, f: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static, ) -> Self
+Dialog	trigger	template	pub fn trigger(self, trigger: impl IntoElement) -> impl IntoElement
+Dialog	show	runtime	pub fn show(self, w: &mut Window, cx: &mut App) -> bool
+Diff	syntax_highlight	bool	pub fn syntax_highlight(self, enabled: bool) -> Self
+Diff	sticky_header	bool	pub fn sticky_header(self, enabled: bool) -> Self
+Diff	hover_highlight	template	pub fn hover_highlight(self, highlight: DiffHoverHighlight) -> Self
+Diff	hunk_separator	template	pub fn hunk_separator(self, separator: DiffHunkSeparator) -> Self
+Diff	change_indicator	template	pub fn change_indicator(self, indicator: DiffChangeIndicator) -> Self
+Diff	change_background	bool	pub fn change_background(self, enabled: bool) -> Self
+Diff	horizontal_scrollbar_mode	template	pub fn horizontal_scrollbar_mode(self, mode: ScrollbarMode) -> Self
+Diff	annotations	template	pub fn annotations( self, items: impl IntoIterator<Item = DiffAnnotation>, ) -> Self
+Diff	decorations	template	pub fn decorations( self, items: impl IntoIterator<Item = DiffDecoration>, ) -> Self
+Diff	span_highlights	template	pub fn span_highlights( self, items: impl IntoIterator<Item = DiffSpanHighlight>, ) -> Self
+Diff	gutter_markers	template	pub fn gutter_markers( self, items: impl IntoIterator<Item = DiffGutterMarker>, ) -> Self
+Diff	text_cursor	template	pub fn text_cursor(self, cursor: CursorStyle) -> Self
+Diff	on_add_annotation	event	pub fn on_add_annotation( self, handler: impl Fn(&DiffLineRange, &mut Window, &mut App) + 'static, ) -> Self
+Diff	on_line_hover	event	pub fn on_line_hover( self, handler: impl Fn(Option<&DiffLinePosition>, &mut Window, &mut App) + 'static, ) -> Self
+Diff	on_text_hover	event	pub fn on_text_hover( self, handler: impl Fn(Option<&DiffTextPosition>, Modifiers, &mut Window, &mut App) + 'static, ) -> Self
+Diff	on_text_click	event	pub fn on_text_click( self, handler: impl Fn(&DiffTextPosition, &ClickEvent, &mut Window, &mut App) -> bool + 'static, ) -> Self
+Diff	notice	template	pub fn notice<E: IntoElement>( self, draw: impl Fn(&DiffFile, &mut Window, &mut App) -> Option<E> + 'static, ) -> Self
+Diff	new	constructor	pub fn new(state: &Entity<DiffState>) -> Self
+Diff	header_visible	bool	pub fn header_visible(self, value: bool) -> Self
+Diff	line_number	bool	pub fn line_number(self, value: bool) -> Self
+Diff	soft_wrap	bool	pub fn soft_wrap(self, value: bool) -> Self
+Diff	split_ratio	fraction	pub fn split_ratio(self, value: f32) -> Self
+Diff	on_line_click	event	pub fn on_line_click( self, f: impl Fn(&DiffLinePosition, &ClickEvent, &mut Window, &mut App) + 'static, ) -> Self
+Diff	on_change	event	pub fn on_change( self, f: impl Fn(&DiffEvent, &mut Window, &mut App) + 'static, ) -> Self
+Diff	render_annotation	template	pub fn render_annotation<E: IntoElement>( self, draw: impl Fn(&DiffAnnotation, &mut Window, &mut App) -> E + 'static, ) -> Self
+Diff	annotation_content	template	pub fn annotation_content<E: IntoElement>( self, draw: impl Fn(&DiffAnnotation, &mut Window, &mut App) -> E + 'static, ) -> Self
+Diff	render_gutter_marker	template	pub fn render_gutter_marker<E: IntoElement>( self, draw: impl Fn(&DiffGutterMarker, &mut Window, &mut App) -> E + 'static, ) -> Self
+Diff	render_header	template	pub fn render_header<E: IntoElement>( self, draw: impl Fn(&DiffFile, &mut Window, &mut App) -> E + 'static, ) -> Self
+Diff	render_header_prefix	template	pub fn render_header_prefix<E: IntoElement>( self, draw: impl Fn(&DiffFile, &mut Window, &mut App) -> E + 'static, ) -> Self
+Diff	render_header_title_suffix	template	pub fn render_header_title_suffix<E: IntoElement>( self, draw: impl Fn(&DiffFile, &mut Window, &mut App) -> E + 'static, ) -> Self
+Diff	render_header_suffix	template	pub fn render_header_suffix<E: IntoElement>( self, draw: impl Fn(&DiffFile, &mut Window, &mut App) -> E + 'static, ) -> Self
+Diff	header	template	pub fn header<E: IntoElement>( self, draw: impl Fn(&DiffFile, &mut Window, &mut App) -> E + 'static, ) -> Self
+Diff	header_prefix	template	pub fn header_prefix<E: IntoElement>( self, draw: impl Fn(&DiffFile, &mut Window, &mut App) -> E + 'static, ) -> Self
+Diff	header_title_suffix	template	pub fn header_title_suffix<E: IntoElement>( self, draw: impl Fn(&DiffFile, &mut Window, &mut App) -> E + 'static, ) -> Self
+Diff	header_suffix	template	pub fn header_suffix<E: IntoElement>( self, draw: impl Fn(&DiffFile, &mut Window, &mut App) -> E + 'static, ) -> Self
+Dock	tabs	template	pub fn tabs( panes: impl IntoIterator<Item = Entity<DockPane>>, cx: &App, ) -> DockLayout
+Dock	state	constructor	pub fn state( id: impl Into<SharedString>, layout: DockLayout, w: &mut Window, cx: &mut App, ) -> Entity<DockState>
+Dock	new	constructor	pub fn new(state: &Entity<DockState>) -> Self
+Dock	on_change	event	pub fn on_change( self, f: impl Fn(&DockEvent, &mut Window, &mut App) + 'static, ) -> Self
+DropdownButton	button	template	pub fn button(self, button: GroupButton) -> Self
+DropdownButton	dropdown_menu	template	pub fn dropdown_menu( self, build: impl Fn(PopupMenu, &mut Window, &mut Context<'_, PopupMenu>) -> PopupMenu + 'static, ) -> Self
+DropdownButton	dropdown_menu_with_anchor	template	pub fn dropdown_menu_with_anchor( self, anchor: impl Into<Anchor>, build: impl Fn(PopupMenu, &mut Window, &mut Context<'_, PopupMenu>) -> PopupMenu + 'static, ) -> Self
+DropdownButton	outline	flag	pub fn outline(self) -> Self
+DropdownButton	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+DropdownButton	label	text	pub fn label(self, text: impl Into<SharedString>) -> Self
+DropdownButton	icon	icon	pub fn icon(self, icon: impl Into<SharedString>) -> Self
+DropdownButton	menu_accessibility_label	text	pub fn menu_accessibility_label(self, label: impl Into<SharedString>) -> Self
+DropdownButton	variant	tone	pub fn variant(self, tone: Tone) -> Self
+DropdownButton	item	template	pub fn item(self, item: MenuItem) -> Self
+DropdownButton	items	template	pub fn items(self, items: impl IntoIterator<Item = MenuItem>) -> Self
+DropdownButton	on_click	event	pub fn on_click( self, f: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static, ) -> Self
+DropdownButton	on_change	event	pub fn on_change( self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+DropdownButton	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+DropdownButton	disabled	quick	fn disabled(self, disabled: bool) -> Self
+Editor	configure_input	template	pub fn configure_input(self, configure: impl FnOnce(Editor) -> Editor) -> Self
+Editor	accessibility_id	text	pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+Editor	aria_label	text	pub fn aria_label(self, label: impl Into<SharedString>) -> Self
+Editor	role	template	pub fn role(self, role: impl Into<RoleOverride>) -> Self
+Editor	tab_index	index	pub fn tab_index(self, index: isize) -> Self
+Editor	on_paste	event	pub fn on_paste( self, handler: impl Fn(&ClipboardItem, &mut Window, &mut App) -> bool + 'static, ) -> Self
+Editor	context_menu	template	pub fn context_menu( self, build: impl Fn(NativeMenu, &mut Window, &mut App) -> NativeMenu + 'static, ) -> Self
+Editor	on_event	event	pub fn on_event( self, f: impl Fn(&InputEvent, &mut Window, &mut App) + 'static, ) -> Self
+Editor	new	constructor	pub fn new(state: &Entity<EditorState>) -> Self
+Editor	label	text	pub fn label(self, label: impl Into<SharedString>) -> Self
+Editor	readonly	bool	pub fn readonly(self, value: bool) -> Self
+Editor	on_change	event	pub fn on_change( self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+Editor	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Editor	disabled	quick	fn disabled(self, disabled: bool) -> Self
+Empty	header	template	pub fn header(self, header: EmptyHeader) -> Self
+Empty	content	template	pub fn content(self, content: EmptyContent) -> Self
+Empty	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Empty	title	quick	pub fn title(self, title: impl Into<SharedString>) -> Self
+Empty	description	text	pub fn description(self, text: impl Into<SharedString>) -> Self
+Empty	icon	icon	pub fn icon(self, name: impl Into<SharedString>) -> Self
+Empty	action	template	pub fn action(self, action: impl IntoElement) -> Self
+Empty	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+FileDropZone	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+FileDropZone	label	text	pub fn label(self, v: impl Into<SharedString>) -> Self
+FileDropZone	progress	fraction	pub fn progress(self, v: f32) -> Self
+FileDropZone	error	text	pub fn error(self, v: impl Into<SharedString>) -> Self
+FileDropZone	on_click	event	pub fn on_click( self, f: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static, ) -> Self
+FileDropZone	on_change	event	pub fn on_change( self, f: impl Fn(&[PathBuf], &mut Window, &mut App) + 'static, ) -> Self
+FileDropZone	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+FileDropZone	disabled	quick	fn disabled(self, disabled: bool) -> Self
+FontChooser	new	constructor	pub fn new(w: &mut Window, cx: &mut Context<'_, Self>) -> Self
+FontChooser	for_role	template	pub fn for_role( role: FontRole, w: &mut Window, cx: &mut Context<'_, Self>, ) -> Self
+FontChooser	selected	runtime	pub fn selected(&self) -> &str
+Form	vertical	template	pub fn vertical(id: impl Into<ElementId>) -> Self
+Form	layout	axis	pub fn layout(self, layout: Axis) -> Self
+Form	label_text_size	template	pub fn label_text_size(self, size: Rems) -> Self
+Form	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Form	horizontal	px	pub fn horizontal(self, label_width: Pixels) -> Self
+Form	label_layout	axis	pub fn label_layout(self, axis: Axis) -> Self
+Form	label_width	px	pub fn label_width(self, width: Pixels) -> Self
+Form	children	template	pub fn children(self, fields: impl IntoIterator<Item = FormField>) -> Self
+Form	columns	count	pub fn columns(self, count: usize) -> Self
+Form	child	template	pub fn child(self, field: FormField) -> Self
+Form	field	template	pub fn field( self, label: impl Into<SharedString>, control: impl IntoElement, ) -> Self
+Form	footer	template	pub fn footer(self, view: impl IntoElement) -> Self
+Form	on_submit	event	pub fn on_submit( self, label: impl Into<SharedString>, submit: impl Fn(&mut Window, &mut App) + 'static, ) -> Self
+Form	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+FormField	new	constructor	pub fn new() -> Field
+FormField	label	template	pub fn label(self, label: impl Into<FieldBuilder>) -> Field
+FormField	label_indent	template	pub fn label_indent(self, indent: bool) -> Field
+FormField	label_fn	template	pub fn label_fn<F, E>(self, label: F) -> Field where E: IntoElement, F: Fn(&mut Window, &mut App) -> E + 'static,
+FormField	description	template	pub fn description(self, description: impl Into<FieldBuilder>) -> Field
+FormField	description_fn	template	pub fn description_fn<F, E>(self, description: F) -> Field where E: IntoElement, F: Fn(&mut Window, &mut App) -> E + 'static,
+FormField	error	template	pub fn error(self, error: impl Into<SharedString>) -> Field
+FormField	visible	template	pub fn visible(self, visible: bool) -> Field
+FormField	required	template	pub fn required(self, required: bool) -> Field
+FormField	items_start	template	pub fn items_start(self) -> Field
+FormField	items_end	template	pub fn items_end(self) -> Field
+FormField	items_center	template	pub fn items_center(self) -> Field
+FormField	col_span	template	pub fn col_span(self, col_span: u16) -> Field
+FormField	col_start	template	pub fn col_start(self, col_start: i16) -> Field
+FormField	col_end	template	pub fn col_end(self, col_end: i16) -> Field
+Grid	new	constructor	pub fn new( columns: Vec<Column>, roots: Vec<Row>, cx: &mut Context<'_, Self>, ) -> Self
+Grid	multi_select	template	pub fn multi_select(self, enabled: bool) -> Self
+Grid	set_children	runtime	pub fn set_children( &mut self, key: impl Into<SharedString>, rows: Vec<Row>, cx: &mut Context<'_, Self>, )
+Grid	replace_rows	runtime	pub fn replace_rows(&mut self, rows: Vec<Row>, cx: &mut Context<'_, Self>)
+Grid	set_filter	runtime	pub fn set_filter( &mut self, column: usize, query: &str, cx: &mut Context<'_, Self>, )
+Grid	set_visible	runtime	pub fn set_visible( &mut self, column: usize, visible: bool, cx: &mut Context<'_, Self>, )
+Grid	move_column	runtime	pub fn move_column( &mut self, column: usize, by: isize, cx: &mut Context<'_, Self>, )
+Grid	reset_columns	runtime	pub fn reset_columns(&mut self, cx: &mut Context<'_, Self>)
+Grid	visible_columns	runtime	pub fn visible_columns(&self) -> impl Iterator<Item = usize> + '_
+Grid	column_width	runtime	pub fn column_width(&self, i: usize) -> Option<Pixels>
+Grid	selected	runtime	pub fn selected(&self) -> Vec<String>
+Grid	visible_rows	runtime	pub fn visible_rows(&self) -> impl Iterator<Item = &Row>
+Grid	expand	runtime	pub fn expand(&mut self, key: SharedString, cx: &mut Context<'_, Self>)
+Grid	sort_by	runtime	pub fn sort_by(&mut self, column: usize, cx: &mut Context<'_, Self>)
+Grid	sort_by_background	runtime	pub fn sort_by_background(&mut self, column: usize, cx: &mut Context<'_, Self>)
+Grid	set_filter_background	runtime	pub fn set_filter_background( &mut self, column: usize, query: &str, cx: &mut Context<'_, Self>, )
+Grid	patch_rows	runtime	pub fn patch_rows( &mut self, updates: impl IntoIterator<Item = Row>, removed: &[SharedString], cx: &mut Context<'_, Self>, )
+Grid	is_updating	runtime	pub fn is_updating(&self) -> bool
+Grid	is_sorting	runtime	pub fn is_sorting(&self) -> bool
+Grid	export_tsv	runtime	pub fn export_tsv(&self, only_selection: bool) -> String
+GridLayout	new	constructor	pub fn new(id: impl Into<ElementId>, state: &Entity<GridLayoutState>) -> Self
+GridLayout	row_height	px	pub fn row_height(self, px_height: Pixels) -> Self
+GridLayout	gap	px	pub fn gap(self, gap: Pixels) -> Self
+GridLayout	item	template	pub fn item(self, item: GridItem) -> Self
+GridLayout	items	template	pub fn items(self, items: impl IntoIterator<Item = GridItem>) -> Self
+GridLayout	on_change	event	pub fn on_change( self, f: impl Fn(&GridLayoutEvent, &mut Window, &mut App) + 'static, ) -> Self
+GroupBox	new	constructor	pub fn new() -> GroupBox
+GroupBox	id	template	pub fn id(self, id: impl Into<ElementId>) -> GroupBox
+GroupBox	title	text	pub fn title(self, title: impl IntoElement) -> GroupBox
+GroupBox	title_style	template	pub fn title_style(self, style: StyleRefinement) -> GroupBox
+GroupBox	content_style	template	pub fn content_style(self, style: StyleRefinement) -> GroupBox
+GroupBox	footer	template	pub fn footer(self, footer: impl IntoElement) -> GroupBox
+HoverCard	new	constructor	pub fn new(id: impl Into<ElementId>) -> HoverCard
+HoverCard	anchor	anchor	pub fn anchor(self, anchor: impl Into<Anchor>) -> HoverCard
+HoverCard	trigger	template	pub fn trigger<T>(self, trigger: T) -> HoverCard where T: IntoElement + 'static,
+HoverCard	trigger_style	template	pub fn trigger_style(self, style: StyleRefinement) -> HoverCard
+HoverCard	content	template	pub fn content<F, E>(self, content: F) -> HoverCard where F: Fn(&mut HoverCardState, &mut Window, &mut Context<'_, HoverCardState>) -> E + 'static, E: IntoElement + 'static,
+HoverCard	open_delay	delay	pub fn open_delay(self, duration: Duration) -> HoverCard
+HoverCard	close_delay	delay	pub fn close_delay(self, duration: Duration) -> HoverCard
+HoverCard	appearance	bool	pub fn appearance(self, appearance: bool) -> HoverCard
+HoverCard	on_open_change	event	pub fn on_open_change<F>(self, callback: F) -> HoverCard where F: Fn(&bool, &mut Window, &mut App) + 'static,
+InputGroup	new	constructor	pub fn new(id: impl Into<ElementId>) -> InputGroup
+InputGroup	input	template	pub fn input(self, input: impl Into<InputGroupControl>) -> InputGroup
+InputGroup	addon	template	pub fn addon(self, addon: InputGroupAddon) -> InputGroup
+InputGroup	disabled	quick	pub fn disabled(self, disabled: bool) -> InputGroup
+InputGroup	readonly	bool	pub fn readonly(self, readonly: bool) -> InputGroup
+InputGroup	invalid	bool	pub fn invalid(self, invalid: bool) -> InputGroup
+InputGroup	aria_label	text	pub fn aria_label(self, label: impl Into<SharedString>) -> InputGroup
+InputGroup	accessibility_id	text	pub fn accessibility_id(self, id: impl Into<SharedString>) -> InputGroup
+InputGroup	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Keycaps	label	template	pub fn label(text: impl Into<SharedString>) -> Self
+Keycaps	appearance	bool	pub fn appearance(self, enabled: bool) -> Self
+Keycaps	outline	flag	pub fn outline(self) -> Self
+Keycaps	format	template	pub fn format(stroke: &Keystroke) -> String
+Keycaps	binding_for_action	template	pub fn binding_for_action( action: &dyn Action, context: Option<&str>, w: &Window, ) -> Option<Self>
+Keycaps	binding_for_action_in	template	pub fn binding_for_action_in( action: &dyn Action, focus: &FocusHandle, w: &Window, ) -> Option<Self>
+Keycaps	global_binding_for_action	template	pub fn global_binding_for_action( action: &dyn Action, w: &Window, ) -> Option<Self>
+Keycaps	new	constructor	pub fn new(keys: impl IntoIterator<Item = impl Into<SharedString>>) -> Self
+Keycaps	inactive	bool	pub fn inactive(self, off: bool) -> Self
+Keycaps	flash	fraction	pub fn flash(self, value: f32) -> Self
+Keycaps	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Label	new	constructor	pub fn new(text: impl Into<SharedString>) -> Self
+Label	secondary	text	pub fn secondary(self, value: impl Into<SharedString>) -> Self
+Label	id	template	pub fn id(self, id: impl Into<ElementId>) -> Self
+Label	masked	quick	pub fn masked(self, masked: bool) -> Self
+Label	highlights	template	pub fn highlights(self, query: impl Into<HighlightsMatch>) -> Self
+Label	required	bool	pub fn required(self, required: bool) -> Self
+Label	selectable	bool	pub fn selectable(self, selectable: bool) -> Self
+Label	for_control	template	pub fn for_control(self, handle: &FocusHandle) -> Self
+Label	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Label	disabled	quick	fn disabled(self, disabled: bool) -> Self
+Link	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Link	label	quick	pub fn label(self, text: impl Into<SharedString>) -> Self
+Link	href	template	pub fn href(self, href: impl Into<SharedString>) -> Self
+Link	on_click	event	pub fn on_click( self, f: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static, ) -> Self
+Link	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Link	disabled	quick	fn disabled(self, disabled: bool) -> Self
+List	scrollbar_visible	bool	pub fn scrollbar_visible(self, visible: bool) -> Self
+List	scroll_bounce	bool	pub fn scroll_bounce(self, enabled: bool) -> Self
+List	state	constructor	pub fn state( items: impl IntoIterator<Item = ListItem>, w: &mut Window, cx: &mut Context<'_, ListState>, ) -> ListState
+List	new	constructor	pub fn new(state: &Entity<ListState>) -> Self
+List	search_placeholder	text	pub fn search_placeholder(self, text: impl Into<SharedString>) -> Self
+List	on_change	event	pub fn on_change( self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+List	on_confirm	event	pub fn on_confirm( self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+List	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+ListItem	selected	template	pub fn selected(self, value: bool) -> Self
+ListItem	confirmed	template	pub fn confirmed(self, value: bool) -> Self
+ListItem	separator	template	pub fn separator(self) -> Self
+ListItem	accessibility_label	template	pub fn accessibility_label(self, text: impl Into<SharedString>) -> Self
+ListItem	check_icon	template	pub fn check_icon(self, icon: impl Into<Icon>) -> Self
+ListItem	suffix	template	pub fn suffix<E: IntoElement>( self, build: impl Fn(&mut Window, &mut App) -> E + Send + Sync + 'static, ) -> Self
+ListItem	on_click	event	pub fn on_click( self, f: impl Fn(&ClickEvent, &mut Window, &mut App) + Send + Sync + 'static, ) -> Self
+ListItem	on_mouse_down	event	pub fn on_mouse_down( self, button: MouseButton, f: impl Fn(&MouseDownEvent, &mut Window, &mut App) + Send + Sync + 'static, ) -> Self
+ListItem	on_mouse_enter	event	pub fn on_mouse_enter( self, f: impl Fn(&MouseMoveEvent, &mut Window, &mut App) + Send + Sync + 'static, ) -> Self
+ListItem	new	constructor	pub fn new(key: impl Into<SharedString>, label: impl Into<SharedString>) -> Self
+ListItem	icon	template	pub fn icon(self, name: impl Into<SharedString>) -> Self
+ListItem	detail	template	pub fn detail(self, text: impl Into<SharedString>) -> Self
+ListItem	disabled	template	pub fn disabled(self, value: bool) -> Self
+ListItem	key	runtime	pub fn key(&self) -> &SharedString
+ListItem	label	runtime	pub fn label(&self) -> &SharedString
+LiveRegion	new	constructor	pub fn new( id: impl Into<ElementId>, text: impl Into<SharedString>, ) -> LiveRegion
+LiveRegion	assertive	flag	pub fn assertive(self) -> LiveRegion
+Marker	new	constructor	pub fn new() -> Marker
+Marker	id	template	pub fn id(self, id: impl Into<ElementId>) -> Marker
+Marker	role	template	pub fn role(self, role: impl Into<RoleOverride>) -> Marker
+Marker	with_variant	template	pub fn with_variant(self, variant: MarkerVariant) -> Marker
+Marker	alignment	template	pub fn alignment(self, alignment: MarkerAlignment) -> Marker
+Marker	loading	bool	pub fn loading(self, loading: bool) -> Marker
+Marker	with_loading_style	template	pub fn with_loading_style(self, loading_style: MarkerLoadingStyle) -> Marker
+Marker	with_shimmer_style	template	pub fn with_shimmer_style(self, shimmer_style: ShimmerStyle) -> Marker
+Marker	separator_style	template	pub fn separator_style(self, style: StyleRefinement) -> Marker
+Marker	icon	template	pub fn icon(self, icon: MarkerIcon) -> Marker
+Marker	content	template	pub fn content(self, content: MarkerContent) -> Marker
+MaskedInput	state	constructor	pub fn state( mask: &str, w: &mut Window, cx: &mut Context<'_, InputState>, ) -> InputState
+MaskedInput	new	constructor	pub fn new(state: &Entity<InputState>) -> Self
+MaskedInput	label	text	pub fn label(self, label: impl Into<SharedString>) -> Self
+MaskedInput	on_change	event	pub fn on_change( self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+MaskedInput	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+MaskedInput	disabled	quick	fn disabled(self, disabled: bool) -> Self
+Menu	new	constructor	pub fn new(items: Vec<MenuItem>) -> Self
+Menu	on_change	event	pub fn on_change( self, callback: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+Menu	show_at	runtime	pub fn show_at(self, at: Point<Pixels>, w: &mut Window, cx: &mut App) -> bool
+Message	role	template	pub fn role(self, role: impl Into<RoleOverride>) -> Self
+Message	with_stack_style	template	pub fn with_stack_style(self, style: StyleRefinement) -> Self
+Message	id	template	pub fn id(self, id: impl Into<ElementId>) -> Self
+Message	header	template	pub fn header(self, header: MessageHeader) -> Self
+Message	avatar_slot	template	pub fn avatar_slot(self, avatar: MessageAvatar) -> Self
+Message	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Message	author	text	pub fn author(self, name: impl Into<SharedString>) -> Self
+Message	avatar	template	pub fn avatar(self, avatar: impl IntoElement) -> Self
+Message	content	template	pub fn content(self, body: impl IntoElement) -> Self
+Message	footer	template	pub fn footer(self, footer: impl IntoElement) -> Self
+Message	alignment	template	pub fn alignment(self, alignment: MessageAlignment) -> Self
+Message	variant	template	pub fn variant(self, variant: BubbleVariant) -> Self
+MessageScroller	new	constructor	pub fn new<E>( id: impl Into<ElementId>, state: Entity<MessageScrollerState>, renderer: impl FnMut(usize, &mut Window, &mut App) -> E + 'static, ) -> MessageScroller where E: IntoElement,
+MessageScroller	scrollbar	bool	pub fn scrollbar(self, scrollbar: bool) -> MessageScroller
+MessageScroller	jump_button	bool	pub fn jump_button(self, jump_button: bool) -> MessageScroller
+MessageScroller	with_jump_button_label	text	pub fn with_jump_button_label( self, label: impl Into<SharedString>, ) -> MessageScroller
+MessageScroller	with_content_style	template	pub fn with_content_style(self, style: StyleRefinement) -> MessageScroller
+MessageScroller	with_list_style	template	pub fn with_list_style(self, style: StyleRefinement) -> MessageScroller
+MessageScroller	with_row_style	template	pub fn with_row_style(self, style: StyleRefinement) -> MessageScroller
+MessageScroller	with_jump_button_style	template	pub fn with_jump_button_style(self, style: StyleRefinement) -> MessageScroller
+MessageScroller	with_jump_button_renderer	template	pub fn with_jump_button_renderer( self, renderer: impl FnOnce(Button) -> Button + 'static, ) -> MessageScroller
+MessageScroller	with_jump_button_transition	delay	pub fn with_jump_button_transition(self, duration: Duration) -> MessageScroller
+MessageScroller	with_bottom_fade	color	pub fn with_bottom_fade(self, color: impl Into<Hsla>) -> MessageScroller
+MetricTable	height_for_rows	runtime	pub fn height_for_rows(&self, rows: usize) -> Pixels
+MetricTable	new	constructor	pub fn new( id: impl Into<SharedString>, columns: Vec<Column>, rows: impl Into<Rc<[Row]>>, scroll: &UniformListScrollHandle, ) -> Self
+MetricTable	selection	template	pub fn selection( self, key: Option<SharedString>, select: impl Fn(SharedString, &mut Window, &mut App) + 'static, ) -> Self
+MetricTable	sorting	template	pub fn sorting( self, sort: Sort, change: impl Fn(usize, &mut Window, &mut App) + 'static, ) -> Self
+NativeMenu	new	constructor	pub fn new() -> NativeMenu
+NativeMenu	menu	template	pub fn menu( self, label: impl Into<SharedString>, action: Box<dyn Action>, ) -> NativeMenu
+NativeMenu	menu_with_disabled	template	pub fn menu_with_disabled( self, label: impl Into<SharedString>, disabled: bool, action: Box<dyn Action>, ) -> NativeMenu
+NativeMenu	menu_with_check	template	pub fn menu_with_check( self, label: impl Into<SharedString>, checked: bool, action: Box<dyn Action>, ) -> NativeMenu
+NativeMenu	menu_with_icon	template	pub fn menu_with_icon( self, label: impl Into<SharedString>, icon: impl Into<Icon>, action: Box<dyn Action>, ) -> NativeMenu
+NativeMenu	menu_with_icon_disabled	template	pub fn menu_with_icon_disabled( self, label: impl Into<SharedString>, icon: impl Into<Icon>, disabled: bool, action: Box<dyn Action>, ) -> NativeMenu
+NativeMenu	menu_with_icon_and_disabled	template	pub fn menu_with_icon_and_disabled( self, label: impl Into<SharedString>, icon: impl Into<Icon>, action: Box<dyn Action>, disabled: bool, ) -> NativeMenu
+NativeMenu	separator	template	pub fn separator(self) -> NativeMenu
+NativeMenu	submenu	template	pub fn submenu( self, label: impl Into<SharedString>, submenu: NativeMenu, ) -> NativeMenu
+NativeMenu	is_empty	runtime	pub fn is_empty(&self) -> bool
+NativeMenu	show	runtime	pub fn show(self, position: Point<Pixels>, window: &mut Window, cx: &mut App)
+Notification	new	constructor	pub fn new() -> Notification
+Notification	message	text	pub fn message(self, message: impl Into<SharedString>) -> Notification
+Notification	info	template	pub fn info(message: impl Into<SharedString>) -> Notification
+Notification	success	template	pub fn success(message: impl Into<SharedString>) -> Notification
+Notification	warning	template	pub fn warning(message: impl Into<SharedString>) -> Notification
+Notification	error	template	pub fn error(message: impl Into<SharedString>) -> Notification
+Notification	id	template	pub fn id<T>(self) -> Notification where T: 'static,
+Notification	id1	template	pub fn id1<T>(self, key: impl Into<ElementId>) -> Notification where T: 'static,
+Notification	title	text	pub fn title(self, title: impl Into<SharedString>) -> Notification
+Notification	icon	template	pub fn icon(self, icon: impl Into<Icon>) -> Notification
+Notification	with_type	template	pub fn with_type(self, type_: NotificationType) -> Notification
+Notification	placement	anchor	pub fn placement(self, placement: Anchor) -> Notification
+Notification	delivery	template	pub fn delivery(self, delivery: NotificationDelivery) -> Notification
+Notification	system	template	pub fn system(self) -> Notification
+Notification	in_app_and_system	template	pub fn in_app_and_system(self) -> Notification
+Notification	autohide	bool	pub fn autohide(self, autohide: bool) -> Notification
+Notification	timeout	template	pub fn timeout(self, timeout: Option<Duration>) -> Notification
+Notification	closable	bool	pub fn closable(self, closable: bool) -> Notification
+Notification	on_click	event	pub fn on_click( self, on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static, ) -> Notification
+Notification	on_close	event	pub fn on_close( self, on_close: impl Fn(&mut Window, &mut App) + 'static, ) -> Notification
+Notification	action	template	pub fn action<F>(self, action: F) -> Notification where F: Fn(&mut Notification, &mut Window, &mut Context<'_, Notification>) -> Button + 'static,
+Notification	dismiss	runtime	pub fn dismiss( &mut self, window: &mut Window, cx: &mut Context<'_, Notification>, )
+Notification	content	template	pub fn content( self, content: impl Fn(&mut Notification, &mut Window, &mut Context<'_, Notification>) -> AnyElement + 'static, ) -> Notification
+NumberInput	placeholder	text	pub fn placeholder(self, text: impl Into<SharedString>) -> Self
+NumberInput	prefix	template	pub fn prefix(self, content: impl IntoElement) -> Self
+NumberInput	accessibility_id	text	pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+NumberInput	stepper	bool	pub fn stepper(self, enabled: bool) -> Self
+NumberInput	suffix	template	pub fn suffix(self, content: impl IntoElement) -> Self
+NumberInput	appearance	bool	pub fn appearance(self, visible: bool) -> Self
+NumberInput	accessibility_label	text	pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self
+NumberInput	state	constructor	pub fn state( range: RangeInclusive<f64>, step: f64, decimals: usize, w: &mut Window, cx: &mut Context<'_, InputState>, ) -> InputState
+NumberInput	new	constructor	pub fn new(state: &Entity<InputState>) -> Self
+NumberInput	unit	text	pub fn unit(self, unit: impl Into<SharedString>) -> Self
+NumberInput	label	text	pub fn label(self, label: impl Into<SharedString>) -> Self
+NumberInput	on_change	event	pub fn on_change( self, f: impl Fn(&Option<f64>, &mut Window, &mut App) + 'static, ) -> Self
+NumberInput	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+NumberInput	disabled	quick	fn disabled(self, disabled: bool) -> Self
+OtpInput	new	constructor	pub fn new(state: &Entity<OtpState>) -> Self
+OtpInput	label	text	pub fn label(self, label: impl Into<SharedString>) -> Self
+OtpInput	groups	count	pub fn groups(self, groups: usize) -> Self
+OtpInput	on_change	event	pub fn on_change( self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+OtpInput	on_complete	event	pub fn on_complete( self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+OtpInput	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+OtpInput	disabled	quick	fn disabled(self, disabled: bool) -> Self
+Pagination	current_page	template	pub fn current_page(self, page: usize) -> Self
+Pagination	total_pages	count	pub fn total_pages(self, total: usize) -> Self
+Pagination	compact	flag	pub fn compact(self) -> Self
+Pagination	on_click	event	pub fn on_click( self, f: impl Fn(&usize, &mut Window, &mut App) + 'static, ) -> Self
+Pagination	new	constructor	pub fn new(id: impl Into<ElementId>, page: usize, total: usize) -> Self
+Pagination	visible_pages	count	pub fn visible_pages(self, count: usize) -> Self
+Pagination	on_change	event	pub fn on_change( self, f: impl Fn(&usize, &mut Window, &mut App) + 'static, ) -> Self
+Pagination	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Pagination	disabled	quick	fn disabled(self, disabled: bool) -> Self
+Plot	paint	runtime	fn paint(&mut self, bounds: Bounds<Pixels>, window: &mut Window, cx: &mut App)
+Plot	prepaint	runtime	fn prepaint( &mut self, _bounds: Bounds<Pixels>, _window: &mut Window, _cx: &mut App, ) -> Vec<AnyElement>
+Plot	id	runtime	fn id(&self) -> Option<ElementId>
+Plot	accessibility_label	runtime	fn accessibility_label(&self) -> Option<SharedString>
+Plot	interactive	runtime	fn interactive(&self) -> bool
+Plot	appear	runtime	fn appear(&mut self, _appear: PlotAppear, _window: &mut Window, _cx: &mut App)
+Plot	appear_generation	runtime	fn appear_generation(&self) -> Option<u64>
+Plot	tooltip_state	runtime	fn tooltip_state( &self, _position: Point<Pixels>, _bounds: Bounds<Pixels>, _cx: &App, ) -> Option<TooltipState>
+Plot	hover	runtime	fn hover( &mut self, _hover: Option<&PlotHover>, _window: &mut Window, _cx: &mut App, )
+Plot	tooltip	runtime	fn tooltip( &self, _state: &TooltipState, _cursor: Point<Pixels>, _bounds: Bounds<Pixels>, _window: &mut Window, _cx: &mut App, ) -> Option<AnyElement>
+PlotGrid	new	constructor	pub fn new(id: impl Into<ElementId>, cards: Vec<PlotCard>) -> Self
+PlotGrid	captions	bool	pub fn captions(self, show: bool) -> Self
+Popover	trigger	template	pub fn trigger<T: Selectable + Disableable + IntoElement + 'static>( self, trigger: T, ) -> Self
+Popover	trigger_style	template	pub fn trigger_style(self, style: StyleRefinement) -> Self
+Popover	arrow	bool	pub fn arrow(self, enabled: bool) -> Self
+Popover	appearance	bool	pub fn appearance(self, visible: bool) -> Self
+Popover	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Popover	label	text	pub fn label(self, label: impl Into<SharedString>) -> Self
+Popover	icon	icon	pub fn icon(self, glyph: impl Into<SharedString>) -> Self
+Popover	width	px	pub fn width(self, width: Pixels) -> Self
+Popover	anchor	anchor	pub fn anchor(self, anchor: Anchor) -> Self
+Popover	offset	px	pub fn offset(self, offset: Pixels) -> Self
+Popover	boundary	template	pub fn boundary(self, boundary: Bounds<Pixels>) -> Self
+Popover	mouse_button	template	pub fn mouse_button(self, button: MouseButton) -> Self
+Popover	track_focus	template	pub fn track_focus(self, handle: &FocusHandle) -> Self
+Popover	default_open	bool	pub fn default_open(self, open: bool) -> Self
+Popover	overlay_closable	bool	pub fn overlay_closable(self, closable: bool) -> Self
+Popover	open	bool	pub fn open(self, open: bool) -> Self
+Popover	on_open_change	event	pub fn on_open_change( self, f: impl Fn(&bool, &mut Window, &mut App) + 'static, ) -> Self
+Popover	on_change	event	pub fn on_change( self, f: impl Fn(&bool, &mut Window, &mut App) + 'static, ) -> Self
+Popover	content	template	pub fn content<E: IntoElement>( self, render: impl FnOnce(&mut PopoverState, &mut Window, &mut Context<'_, PopoverState>) -> E + 'static, ) -> Self
+Popover	child	template	pub fn child(self, child: impl IntoElement + 'static) -> Self
+Popover	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Popover	disabled	quick	fn disabled(self, disabled: bool) -> Self
+Progress	loading	bool	pub fn loading(self, value: bool) -> Self
+Progress	accessibility_label	text	pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self
+Progress	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Progress	label	quick	pub fn label(self, label: impl Into<SharedString>) -> Self
+Progress	value	quick	pub fn value(self, value: f32) -> Self
+Progress	color	color	pub fn color(self, color: impl Into<Hsla>) -> Self
+Progress	accessibility_id	text	pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+Progress	indeterminate	quick	pub fn indeterminate(self, enabled: bool) -> Self
+Progress	variant	quick	pub fn variant(self, status: Status) -> Self
+Progress	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+ProgressCircle	new	constructor	pub fn new(id: impl Into<ElementId>) -> ProgressCircle
+ProgressCircle	loading	quick	pub fn loading(self, loading: bool) -> ProgressCircle
+ProgressCircle	color	color	pub fn color(self, color: impl Into<Hsla>) -> ProgressCircle
+ProgressCircle	value	quick	pub fn value(self, value: f32) -> ProgressCircle
+ProgressCircle	accessibility_label	text	pub fn accessibility_label( self, label: impl Into<SharedString>, ) -> ProgressCircle
+ProgressCircle	accessibility_id	text	pub fn accessibility_id(self, id: impl Into<SharedString>) -> ProgressCircle
+ProgressCircle	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+PropertyGrid	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+PropertyGrid	group	template	pub fn group( self, label: impl Into<SharedString>, rows: impl IntoIterator<Item = Property>, ) -> Self
+PropertyGrid	group_with_id	template	pub fn group_with_id( self, key: impl Into<SharedString>, label: impl Into<SharedString>, rows: impl IntoIterator<Item = Property>, ) -> Self
+PropertyGrid	on_change	event	pub fn on_change( self, f: impl Fn(&Property, &mut Window, &mut App) + 'static, ) -> Self
+PropertyGrid	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+PropertyGrid	disabled	quick	fn disabled(self, disabled: bool) -> Self
+Questionnaire	new	constructor	pub fn new(state: &Entity<QuestionnaireState>) -> Self
+Questionnaire	on_submit	event	pub fn on_submit( self, f: impl Fn(&QuestionnaireSubmission, &mut Window, &mut App) + 'static, ) -> Self
+Questionnaire	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Radio	on_click	event	pub fn on_click( self, f: impl Fn(&bool, &mut Window, &mut App) + 'static, ) -> Self
+Radio	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Radio	label	quick	pub fn label(self, label: impl Into<SharedString>) -> Self
+Radio	checked	quick	pub fn checked(self, value: bool) -> Self
+Radio	on_change	event	pub fn on_change( self, callback: impl Fn(&bool, &mut Window, &mut App) + 'static, ) -> Self
+Radio	track_focus	template	pub fn track_focus(self, handle: &FocusHandle) -> Self
+Radio	tab_index	index	pub fn tab_index(self, index: isize) -> Self
+Radio	tab_stop	bool	pub fn tab_stop(self, enabled: bool) -> Self
+Radio	accessibility_label	text	pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self
+Radio	accessibility_id	text	pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+Radio	tooltip	text	pub fn tooltip(self, tip: impl Into<SharedString>) -> Self
+Radio	tooltip_show_delay	delay	pub fn tooltip_show_delay(self, delay: Duration) -> Self
+Radio	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Radio	disabled	quick	fn disabled(self, disabled: bool) -> Self
+RadioGroup	new	constructor	pub fn new(id: impl Into<ElementId>) -> RadioGroup
+RadioGroup	axis	template	pub fn axis(self, axis: Axis) -> RadioGroup
+Rating	on_click	event	pub fn on_click( self, f: impl Fn(&usize, &mut Window, &mut App) + 'static, ) -> Self
+Rating	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Rating	value	quick	pub fn value(self, value: usize) -> Self
+Rating	max	count	pub fn max(self, max: usize) -> Self
+Rating	color	color	pub fn color(self, color: Hsla) -> Self
+Rating	on_change	event	pub fn on_change( self, f: impl Fn(&usize, &mut Window, &mut App) + 'static, ) -> Self
+Rating	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Rating	disabled	quick	fn disabled(self, disabled: bool) -> Self
+Resizable	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Resizable	vertical	flag	pub fn vertical(self) -> Self
+Resizable	with_state	template	pub fn with_state(self, state: &Entity<ResizableState>) -> Self
+Resizable	child	template	pub fn child(self, panel: ResizablePanel) -> Self
+Resizable	panel	template	pub fn panel(self, content: impl IntoElement) -> Self
+Resizable	on_resize	event	pub fn on_resize( self, f: impl Fn(&[Pixels], &mut Window, &mut App) + 'static, ) -> Self
+Resizable	on_change	event	pub fn on_change( self, f: impl Fn(&[Pixels], &mut Window, &mut App) + 'static, ) -> Self
+SearchField	token	template	pub fn token<E: IntoElement>( self, draw: impl Fn(&InlineTokenContext, &mut Window, &mut App) -> E + 'static, ) -> Self
+SearchField	on_token_click	event	pub fn on_token_click( self, f: impl Fn(&InlineTokenClickEvent, &mut Window, &mut App) + 'static, ) -> Self
+SearchField	on_token_hover	event	pub fn on_token_hover( self, f: impl Fn(&InlineTokenHoverEvent, &mut Window, &mut App) + 'static, ) -> Self
+SearchField	configure_input	template	pub fn configure_input(self, configure: impl FnOnce(Input) -> Input) -> Self
+SearchField	accessibility_id	text	pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+SearchField	aria_label	text	pub fn aria_label(self, label: impl Into<SharedString>) -> Self
+SearchField	role	template	pub fn role(self, role: impl Into<RoleOverride>) -> Self
+SearchField	tab_index	index	pub fn tab_index(self, index: isize) -> Self
+SearchField	on_paste	event	pub fn on_paste( self, handler: impl Fn(&ClipboardItem, &mut Window, &mut App) -> bool + 'static, ) -> Self
+SearchField	context_menu	template	pub fn context_menu( self, build: impl Fn(NativeMenu, &mut Window, &mut App) -> NativeMenu + 'static, ) -> Self
+SearchField	on_event	event	pub fn on_event( self, f: impl Fn(&InputEvent, &mut Window, &mut App) + 'static, ) -> Self
+SearchField	new	constructor	pub fn new(state: &Entity<InputState>) -> Self
+SearchField	placeholder	quick	pub fn placeholder(self, text: impl Into<SharedString>) -> Self
+SearchField	label	text	pub fn label(self, text: impl Into<SharedString>) -> Self
+SearchField	shortcut	text	pub fn shortcut(self, keys: impl Into<SharedString>) -> Self
+SearchField	clearable	bool	pub fn clearable(self, enabled: bool) -> Self
+SearchField	readonly	quick	pub fn readonly(self, readonly: bool) -> Self
+SearchField	on_change	event	pub fn on_change( self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+SearchField	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+SearchField	disabled	quick	fn disabled(self, disabled: bool) -> Self
+SearchableList	new	constructor	pub fn new(state: &Entity<ListState<D>>) -> List<D>
+SearchableList	scrollbar_visible	bool	pub fn scrollbar_visible(self, visible: bool) -> List<D>
+SearchableList	scroll_bounce	bool	pub fn scroll_bounce(self, enabled: bool) -> List<D>
+SearchableList	search_placeholder	text	pub fn search_placeholder(self, placeholder: impl Into<SharedString>) -> List<D>
+SearchableList	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Segments	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Segments	items	template	pub fn items(self, items: impl IntoIterator<Item = Segment>) -> Self
+Segments	item	template	pub fn item(self, item: Segment) -> Self
+Segments	selected	template	pub fn selected(self, key: impl Into<SharedString>) -> Self
+Segments	full_width	bool	pub fn full_width(self, full_width: bool) -> Self
+Segments	on_change	event	pub fn on_change( self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+Segments	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Segments	disabled	quick	fn disabled(self, disabled: bool) -> Self
+Select	id	template	pub fn id(self, id: impl Into<ElementId>) -> Self
+Select	accessibility_label	text	pub fn accessibility_label(self, text: impl Into<SharedString>) -> Self
+Select	appearance	bool	pub fn appearance(self, visible: bool) -> Self
+Select	cleanable	quick	pub fn cleanable(self, enabled: bool) -> Self
+Select	search_placeholder	quick	pub fn search_placeholder(self, text: impl Into<SharedString>) -> Self
+Select	highlight_matches	bool	pub fn highlight_matches(self, enabled: bool) -> Self
+Select	variable_item_height	quick	pub fn variable_item_height(self, variable: bool) -> Self
+Select	scroll_bounce	bool	pub fn scroll_bounce(self, enabled: bool) -> Self
+Select	empty	template	pub fn empty<E: IntoElement + 'static>( self, build: impl Fn(&mut Window, &App) -> E + 'static, ) -> Self
+Select	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Select	item	quick	pub fn item( self, key: impl Into<SharedString>, label: impl Into<SharedString>, ) -> Self
+Select	item_disabled	quick	pub fn item_disabled( self, key: impl Into<SharedString>, label: impl Into<SharedString>, disabled: bool, ) -> Self
+Select	items	quick	pub fn items( self, items: impl IntoIterator<Item = impl Into<SharedString>>, ) -> Self
+Select	label	quick	pub fn label(self, label: impl Into<SharedString>) -> Self
+Select	placeholder	quick	pub fn placeholder(self, label: impl Into<SharedString>) -> Self
+Select	selected	quick	pub fn selected(self, key: impl Into<SharedString>) -> Self
+Select	compact	bool	pub fn compact(self, compact: bool) -> Self
+Select	menu_width	quick	pub fn menu_width(self, width: Pixels) -> Self
+Select	menu_max_h	quick	pub fn menu_max_h(self, max_height: Pixels) -> Self
+Select	accessibility_id	text	pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+Select	title_prefix	text	pub fn title_prefix(self, prefix: impl Into<SharedString>) -> Self
+Select	on_clear	event	pub fn on_clear( self, callback: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static, ) -> Self
+Select	icon	icon	pub fn icon(self, name: impl Into<SharedString>) -> Self
+Select	on_open_change	event	pub fn on_open_change( self, f: impl Fn(&bool, &mut Window, &mut App) + 'static, ) -> Self
+Select	on_change	event	pub fn on_change( self, change: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+Select	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Select	disabled	quick	fn disabled(self, disabled: bool) -> Self
+Separator	vertical	template	pub fn vertical() -> Separator
+Separator	horizontal	template	pub fn horizontal() -> Separator
+Separator	vertical_dashed	template	pub fn vertical_dashed() -> Separator
+Separator	horizontal_dashed	template	pub fn horizontal_dashed() -> Separator
+Separator	label	text	pub fn label(self, label: impl Into<SharedString>) -> Separator
+Separator	color	color	pub fn color(self, color: impl Into<Hsla>) -> Separator
+Separator	dashed	template	pub fn dashed(self) -> Separator
+SettingCard	new	constructor	pub fn new(id: impl Into<SharedString>, title: impl IntoElement) -> Self
+SettingCard	icon	icon	pub fn icon(self, name: &str) -> Self
+SettingCard	description	text	pub fn description(self, element: impl IntoElement) -> Self
+SettingCard	error	text	pub fn error(self, element: impl IntoElement) -> Self
+SettingCard	control	template	pub fn control(self, element: impl IntoElement) -> Self
+SettingCard	body	template	pub fn body(self, element: impl IntoElement) -> Self
+Settings	new	constructor	pub fn new(id: impl Into<ElementId>) -> Settings
+Settings	searchable	bool	pub fn searchable(self, searchable: bool) -> Settings
+Settings	sidebar_width	px	pub fn sidebar_width(self, width: impl Into<Pixels>) -> Settings
+Settings	sidebar_size_range	template	pub fn sidebar_size_range(self, range: impl Into<Range<Pixels>>) -> Settings
+Settings	page	template	pub fn page(self, page: SettingPage) -> Settings
+Settings	pages	template	pub fn pages(self, pages: impl IntoIterator<Item = SettingPage>) -> Settings
+Settings	section	template	pub fn section(self, section: SettingSection) -> Settings
+Settings	with_group_variant	template	pub fn with_group_variant(self, variant: GroupBoxVariant) -> Settings
+Settings	sidebar_style	template	pub fn sidebar_style(self, style: &StyleRefinement) -> Settings
+Settings	default_selected_index	template	pub fn default_selected_index(self, index: SelectIndex) -> Settings
+Settings	header_style	template	pub fn header_style(self, style: &StyleRefinement) -> Settings
+Settings	state	constructor	pub fn state(self, state: &Entity<SettingsState>) -> Settings
+Settings	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Sheet	new	constructor	pub fn new(_: &mut Window, cx: &mut App) -> Sheet
+Sheet	title	text	pub fn title(self, title: impl IntoElement + 'static) -> Sheet
+Sheet	footer	template	pub fn footer(self, footer: impl IntoElement) -> Sheet
+Sheet	size	px	pub fn size(self, size: impl Into<DefiniteLength>) -> Sheet
+Sheet	resizable	bool	pub fn resizable(self, resizable: bool) -> Sheet
+Sheet	overlay	bool	pub fn overlay(self, overlay: bool) -> Sheet
+Sheet	overlay_closable	bool	pub fn overlay_closable(self, overlay_closable: bool) -> Sheet
+Sheet	on_close	event	pub fn on_close( self, on_close: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static, ) -> Sheet
+ShimmerText	new	constructor	pub fn new(text: impl Into<SharedString>) -> ShimmerText
+ShimmerText	id	template	pub fn id(self, id: impl Into<ElementId>) -> ShimmerText
+ShimmerText	with_shimmer_style	template	pub fn with_shimmer_style(self, style: ShimmerStyle) -> ShimmerText
+ShimmerText	duration	delay	pub fn duration(self, duration: Duration) -> ShimmerText
+ShimmerText	highlight_color	color	pub fn highlight_color(self, color: impl Into<Hsla>) -> ShimmerText
+ShimmerText	spread	template	pub fn spread(self, spread: impl Into<ShimmerSpread>) -> ShimmerText
+ShimmerText	reverse	bool	pub fn reverse(self, reverse: bool) -> ShimmerText
+ShimmerText	once	bool	pub fn once(self, once: bool) -> ShimmerText
+ShortcutRecorder	new	constructor	pub fn new(value: impl Into<String>, cx: &mut Context<'_, Self>) -> Self
+ShortcutRecorder	value	runtime	pub fn value(&self) -> &str
+ShortcutRecorder	set_disabled	runtime	pub fn set_disabled(&mut self, disabled: bool, cx: &mut Context<'_, Self>)
+ShortcutRecorder	set_value	runtime	pub fn set_value( &mut self, value: impl Into<String>, cx: &mut Context<'_, Self>, )
+ShortcutRecorder	active	runtime	pub fn active(&self) -> bool
+ShortcutRecorder	with_size	template	fn with_size(self, size: ControlSize) -> Self
+ShortcutRecorder	disabled	template	fn disabled(self, disabled: bool) -> Self
+Sidebar	side	side	pub fn side(self, side: Side) -> Self
+Sidebar	collapsible	template	pub fn collapsible(self, mode: impl Into<SidebarCollapsible>) -> Self
+Sidebar	child	template	pub fn child(self, item: SidebarItem) -> Self
+Sidebar	children	template	pub fn children(self, items: impl IntoIterator<Item = SidebarItem>) -> Self
+Sidebar	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Sidebar	width	px	pub fn width(self, width: Pixels) -> Self
+Sidebar	items	template	pub fn items(self, items: impl IntoIterator<Item = SidebarItem>) -> Self
+Sidebar	item	template	pub fn item(self, item: SidebarItem) -> Self
+Sidebar	selected	template	pub fn selected(self, key: impl Into<SharedString>) -> Self
+Sidebar	collapsed	bool	pub fn collapsed(self, collapsed: bool) -> Self
+Sidebar	header	template	pub fn header(self, child: impl IntoElement) -> Self
+Sidebar	footer	template	pub fn footer(self, child: impl IntoElement) -> Self
+Sidebar	on_change	event	pub fn on_change( self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+Sidebar	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Skeleton	secondary	template	pub fn secondary(self) -> Self
+Skeleton	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Skeleton	lines	quick	pub fn lines(self, count: usize) -> Self
+Skeleton	avatar	bool	pub fn avatar(self, visible: bool) -> Self
+Skeleton	loading	quick	pub fn loading(self, value: bool) -> Self
+Skeleton	child	template	pub fn child(self, content: impl IntoElement) -> Self
+Skeleton	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Slider	accessibility_label	text	pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self
+Slider	new	constructor	pub fn new(state: &Entity<SliderState>) -> Self
+Slider	horizontal	flag	pub fn horizontal(self) -> Self
+Slider	accessibility_id	text	pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+Slider	vertical	flag	pub fn vertical(self) -> Self
+Slider	reverse	flag	pub fn reverse(self) -> Self
+Slider	tab_stop	bool	pub fn tab_stop(self, enabled: bool) -> Self
+Slider	tab_index	index	pub fn tab_index(self, index: isize) -> Self
+Slider	label	text	pub fn label(self, label: impl Into<SharedString>) -> Self
+Slider	on_change	event	pub fn on_change( self, callback: impl Fn(&SliderValue, &mut Window, &mut App) + 'static, ) -> Self
+Slider	on_release	event	pub fn on_release( self, callback: impl Fn(&SliderValue, &mut Window, &mut App) + 'static, ) -> Self
+Slider	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Slider	disabled	quick	fn disabled(self, disabled: bool) -> Self
+SpeechButton	new	constructor	pub fn new(state: &Entity<SpeechState>) -> SpeechButton
+SpeechButton	show_when_unsupported	bool	pub fn show_when_unsupported(self, show: bool) -> SpeechButton
+SpeechButton	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+SpeechButton	disabled	quick	fn disabled(self, disabled: bool) -> Self
+Spinner	icon	template	pub fn icon(self, icon: impl Into<Icon>) -> Self
+Spinner	ease	template	pub fn ease( self, f: impl Fn(f32) -> f32 + Send + Sync + UnwindSafe + RefUnwindSafe + 'static, ) -> Self
+Spinner	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Spinner	color	color	pub fn color(self, color: Hsla) -> Self
+Spinner	running	quick	pub fn running(self, running: bool) -> Self
+Spinner	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+StatusBar	new	constructor	pub fn new() -> StatusBar
+StatusBar	left	template	pub fn left(self, child: impl IntoElement) -> StatusBar
+StatusBar	right	template	pub fn right(self, child: impl IntoElement) -> StatusBar
+StatusPill	new	constructor	pub fn new(label: impl Into<SharedString>) -> Self
+StatusPill	variant	quick	pub fn variant(self, status: Status) -> Self
+StatusPill	button	template	pub fn button(self, id: impl Into<ElementId>) -> Button
+StatusPill	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Stepper	new	constructor	pub fn new( value: i32, limits: RangeInclusive<i32>, cx: &mut Context<'_, Self>, ) -> Self
+Stepper	unit	template	pub fn unit(self, text: impl Into<SharedString>) -> Self
+Stepper	step	template	pub fn step(self, delta: i32) -> Self
+Stepper	set_disabled	runtime	pub fn set_disabled(&mut self, disabled: bool, cx: &mut Context<'_, Self>)
+Stepper	value	runtime	pub fn value(&self) -> i32
+Stepper	set_value	runtime	pub fn set_value(&mut self, value: i32, cx: &mut Context<'_, Self>)
+Stepper	with_size	template	fn with_size(self, size: ControlSize) -> Self
+Stepper	disabled	template	fn disabled(self, disabled: bool) -> Self
+Switch	track_focus	template	pub fn track_focus(self, handle: &FocusHandle) -> Self
+Switch	tab_index	index	pub fn tab_index(self, index: isize) -> Self
+Switch	tab_stop	bool	pub fn tab_stop(self, enabled: bool) -> Self
+Switch	accessibility_label	text	pub fn accessibility_label(self, label: impl Into<SharedString>) -> Self
+Switch	accessibility_id	text	pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+Switch	tooltip	text	pub fn tooltip(self, tip: impl Into<SharedString>) -> Self
+Switch	tooltip_show_delay	delay	pub fn tooltip_show_delay(self, delay: Duration) -> Self
+Switch	on_click	event	pub fn on_click( self, f: impl Fn(&bool, &mut Window, &mut App) + 'static, ) -> Self
+Switch	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Switch	label	quick	pub fn label(self, label: impl Into<SharedString>) -> Self
+Switch	checked	quick	pub fn checked(self, checked: bool) -> Self
+Switch	show_label	quick	pub fn show_label(self, show: bool) -> Self
+Switch	color	color	pub fn color(self, color: impl Into<Hsla>) -> Self
+Switch	label_side	side	pub fn label_side(self, side: Side) -> Self
+Switch	on_change	event	pub fn on_change( self, f: impl Fn(&bool, &mut Window, &mut App) + 'static, ) -> Self
+Switch	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Switch	disabled	quick	fn disabled(self, disabled: bool) -> Self
+TabBar	new	constructor	pub fn new(id: impl Into<ElementId>) -> TabBar
+TabBar	with_variant	template	pub fn with_variant(self, variant: TabVariant) -> TabBar
+TabBar	pill	flag	pub fn pill(self) -> TabBar
+TabBar	outline	flag	pub fn outline(self) -> TabBar
+TabBar	segmented	flag	pub fn segmented(self) -> TabBar
+TabBar	underline	flag	pub fn underline(self) -> TabBar
+TabBar	folder	flag	pub fn folder(self) -> TabBar
+TabBar	menu	bool	pub fn menu(self, menu: bool) -> TabBar
+TabBar	max_width	px	pub fn max_width(self, width: impl Into<Pixels>) -> TabBar
+TabBar	track_scroll	template	pub fn track_scroll(self, scroll_handle: &ScrollHandle) -> TabBar
+TabBar	prefix	template	pub fn prefix(self, prefix: impl IntoElement) -> TabBar
+TabBar	suffix	template	pub fn suffix(self, suffix: impl IntoElement) -> TabBar
+TabBar	children	template	pub fn children( self, children: impl IntoIterator<Item = impl Into<Tab>>, ) -> TabBar
+TabBar	child	template	pub fn child(self, child: impl Into<Tab>) -> TabBar
+TabBar	selected_index	count	pub fn selected_index(self, index: usize) -> TabBar
+TabBar	last_empty_space	template	pub fn last_empty_space(self, last_empty_space: impl IntoElement) -> TabBar
+TabBar	on_click	event	pub fn on_click<F>(self, on_click: F) -> TabBar where F: Fn(&usize, &mut Window, &mut App) + 'static,
+TabBar	context_menu	template	pub fn context_menu<F>(self, f: F) -> TabBar where F: Fn(usize, PopupMenu, &mut Window, &mut Context<'_, PopupMenu>) -> PopupMenu + 'static,
+TabBar	on_reorder	event	pub fn on_reorder<F>(self, on_reorder: F) -> TabBar where F: Fn(usize, usize, &mut Window, &mut App) + 'static,
+TabBar	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+TabBar	on_change	event	fn on_change(self, handler: impl Fn(&Self::Value, &mut Window, &mut App)) -> Self
+Tag	primary	template	pub fn primary(id: impl Into<ElementId>) -> Self
+Tag	secondary	template	pub fn secondary(id: impl Into<ElementId>) -> Self
+Tag	success	template	pub fn success(id: impl Into<ElementId>) -> Self
+Tag	warning	template	pub fn warning(id: impl Into<ElementId>) -> Self
+Tag	info	template	pub fn info(id: impl Into<ElementId>) -> Self
+Tag	danger	template	pub fn danger(id: impl Into<ElementId>) -> Self
+Tag	custom	template	pub fn custom( id: impl Into<ElementId>, color: Hsla, foreground: Hsla, border: Hsla, ) -> Self
+Tag	with_variant	template	pub fn with_variant(self, variant: TagVariant) -> Self
+Tag	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Tag	label	quick	pub fn label(self, label: impl Into<SharedString>) -> Self
+Tag	variant	quick	pub fn variant(self, status: Status) -> Self
+Tag	color	color	pub fn color(self, color: impl Into<Hsla>) -> Self
+Tag	outline	quick	pub fn outline(self) -> Self
+Tag	rounded	px	pub fn rounded(self, radius: Pixels) -> Self
+Tag	rounded_full	template	pub fn rounded_full(self) -> Self
+Tag	on_remove	event	pub fn on_remove( self, remove: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static, ) -> Self
+Tag	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Tag	disabled	quick	fn disabled(self, disabled: bool) -> Self
+TextField	token	template	pub fn token<E: IntoElement>( self, draw: impl Fn(&InlineTokenContext, &mut Window, &mut App) -> E + 'static, ) -> Self
+TextField	on_token_click	event	pub fn on_token_click( self, f: impl Fn(&InlineTokenClickEvent, &mut Window, &mut App) + 'static, ) -> Self
+TextField	on_token_hover	event	pub fn on_token_hover( self, f: impl Fn(&InlineTokenHoverEvent, &mut Window, &mut App) + 'static, ) -> Self
+TextField	configure_input	template	pub fn configure_input(self, configure: impl FnOnce(Input) -> Input) -> Self
+TextField	accessibility_id	text	pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+TextField	aria_label	text	pub fn aria_label(self, label: impl Into<SharedString>) -> Self
+TextField	role	template	pub fn role(self, role: impl Into<RoleOverride>) -> Self
+TextField	tab_index	index	pub fn tab_index(self, index: isize) -> Self
+TextField	on_paste	event	pub fn on_paste( self, handler: impl Fn(&ClipboardItem, &mut Window, &mut App) -> bool + 'static, ) -> Self
+TextField	context_menu	template	pub fn context_menu( self, build: impl Fn(NativeMenu, &mut Window, &mut App) -> NativeMenu + 'static, ) -> Self
+TextField	on_event	event	pub fn on_event( self, f: impl Fn(&InputEvent, &mut Window, &mut App) + 'static, ) -> Self
+TextField	id	template	pub fn id(self, id: impl Into<ElementId>) -> Self
+TextField	list	template	pub fn list<D: ListDelegate>(self, list: &Entity<ListState<D>>) -> Self
+TextField	cleanable	bool	pub fn cleanable(self, enabled: bool) -> Self
+TextField	h	px	pub fn h(self, height: impl Into<DefiniteLength>) -> Self
+TextField	h_full	template	pub fn h_full(self) -> Self
+TextField	appearance	bool	pub fn appearance(self, visible: bool) -> Self
+TextField	bordered	bool	pub fn bordered(self, enabled: bool) -> Self
+TextField	focus_bordered	bool	pub fn focus_bordered(self, enabled: bool) -> Self
+TextField	new	constructor	pub fn new(state: &Entity<InputState>) -> Self
+TextField	label	text	pub fn label(self, label: impl Into<SharedString>) -> Self
+TextField	placeholder	quick	pub fn placeholder(self, text: impl Into<SharedString>) -> Self
+TextField	readonly	quick	pub fn readonly(self, value: bool) -> Self
+TextField	clearable	bool	pub fn clearable(self, value: bool) -> Self
+TextField	prefix	template	pub fn prefix(self, content: impl IntoElement) -> Self
+TextField	suffix	template	pub fn suffix(self, content: impl IntoElement) -> Self
+TextField	invalid	quick	pub fn invalid(self, invalid: bool) -> Self
+TextField	content_type	template	pub fn content_type(self, kind: InputContentType) -> Self
+TextField	mask_toggle	template	pub fn mask_toggle(self) -> Self
+TextField	on_change	event	pub fn on_change( self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+TextField	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+TextField	disabled	quick	fn disabled(self, disabled: bool) -> Self
+TextView	image_source	template	pub fn image_source( self, resolver: impl Fn(&SharedUri) -> ImageSource + Send + Sync + 'static, ) -> Self
+TextView	style	template	pub fn style(self, style: TextViewStyle) -> Self
+TextView	list_style	template	pub fn list_style(self, style: StyleRefinement) -> Self
+TextView	blockquote_style	template	pub fn blockquote_style(self, style: StyleRefinement) -> Self
+TextView	selection_format	template	pub fn selection_format(self, format: SelectionFormat) -> Self
+TextView	max_lines	count	pub fn max_lines(self, count: usize) -> Self
+TextView	link	template	pub fn link( self, resolve: impl Fn(&Link, &App) -> Option<Link> + Send + Sync + 'static, ) -> Self
+TextView	link_tooltip	template	pub fn link_tooltip( self, build: impl Fn(&SharedString, &mut Window, &mut App) -> AnyView + Send + Sync + 'static, ) -> Self
+TextView	on_link_hover	event	pub fn on_link_hover( self, f: impl Fn(Option<&SharedString>, &mut Window, &mut App) + Send + Sync + 'static, ) -> Self
+TextView	on_reveal	event	pub fn on_reveal( self, f: impl Fn(Bounds<Pixels>, &mut Window, &mut App) + 'static, ) -> Self
+TextView	markdown_extensions	template	pub fn markdown_extensions(self, value: MarkdownExtensions) -> Self
+TextView	markdown_block_parser	template	pub fn markdown_block_parser( self, parser: impl for<'a> Fn(&Node, &MarkdownParseContext<'a>) -> Option<MarkdownNode> + Send + Sync + 'static, ) -> Self
+TextView	motion	template	pub fn motion(self, motion: TextViewMotion) -> Self
+TextView	plugin	template	pub fn plugin(self, plugin: impl TextViewPlugin) -> Self
+TextView	inline_code_style	template	pub fn inline_code_style(self, style: StyleRefinement) -> Self
+TextView	markdown_mdx	template	pub fn markdown_mdx(self) -> Self
+TextView	code_block_actions	template	pub fn code_block_actions<E: IntoElement>( self, draw: impl Fn(&CodeBlock, &mut Window, &mut App) -> E + Send + Sync + 'static, ) -> Self
+TextView	table_actions	template	pub fn table_actions<E: IntoElement>( self, draw: impl Fn(&TableData, &mut Window, &mut App) -> E + Send + Sync + 'static, ) -> Self
+TextView	markdown_block_renderer	template	pub fn markdown_block_renderer<E: IntoElement>( self, name: impl Into<SharedString>, draw: impl Fn(&MarkdownNode, &mut Window, &mut App) -> E + Send + Sync + 'static, ) -> Self
+TextView	new	constructor	pub fn new(state: &Entity<TextViewState>) -> Self
+TextView	markdown	template	pub fn markdown( id: impl Into<ElementId>, source: impl Into<SharedString>, ) -> Self
+TextView	html	template	pub fn html(id: impl Into<ElementId>, source: impl Into<SharedString>) -> Self
+TextView	selectable	bool	pub fn selectable(self, value: bool) -> Self
+TextView	scrollable	bool	pub fn scrollable(self, value: bool) -> Self
+TextView	stream_fade	bool	pub fn stream_fade(self, value: bool) -> Self
+TextView	on_link_click	event	pub fn on_link_click( self, f: impl Fn(&SharedString, &ClickEvent, &mut Window, &mut App) + Send + Sync + 'static, ) -> Self
+TextView	on_task_toggle	event	pub fn on_task_toggle( self, f: impl Fn(&TaskToggleEvent, &mut Window, &mut App) + Send + Sync + 'static, ) -> Self
+TextView	measure	runtime	pub fn measure( &self, width: Pixels, window: &mut Window, cx: &mut App, ) -> Result<Size<Pixels>, SharedString>
+Textarea	token	template	pub fn token<E: IntoElement>( self, draw: impl Fn(&InlineTokenContext, &mut Window, &mut App) -> E + 'static, ) -> Self
+Textarea	on_token_click	event	pub fn on_token_click( self, f: impl Fn(&InlineTokenClickEvent, &mut Window, &mut App) + 'static, ) -> Self
+Textarea	on_token_hover	event	pub fn on_token_hover( self, f: impl Fn(&InlineTokenHoverEvent, &mut Window, &mut App) + 'static, ) -> Self
+Textarea	configure_input	template	pub fn configure_input( self, configure: impl FnOnce(Textarea) -> Textarea, ) -> Self
+Textarea	accessibility_id	text	pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+Textarea	aria_label	text	pub fn aria_label(self, label: impl Into<SharedString>) -> Self
+Textarea	role	template	pub fn role(self, role: impl Into<RoleOverride>) -> Self
+Textarea	tab_index	index	pub fn tab_index(self, index: isize) -> Self
+Textarea	on_paste	event	pub fn on_paste( self, handler: impl Fn(&ClipboardItem, &mut Window, &mut App) -> bool + 'static, ) -> Self
+Textarea	context_menu	template	pub fn context_menu( self, build: impl Fn(NativeMenu, &mut Window, &mut App) -> NativeMenu + 'static, ) -> Self
+Textarea	on_event	event	pub fn on_event( self, f: impl Fn(&InputEvent, &mut Window, &mut App) + 'static, ) -> Self
+Textarea	appearance	bool	pub fn appearance(self, visible: bool) -> Self
+Textarea	bordered	bool	pub fn bordered(self, bordered: bool) -> Self
+Textarea	h	px	pub fn h(self, height: impl Into<DefiniteLength>) -> Self
+Textarea	new	constructor	pub fn new(state: &Entity<TextareaState>) -> Self
+Textarea	label	text	pub fn label(self, name: impl Into<SharedString>) -> Self
+Textarea	placeholder	text	pub fn placeholder(self, value: impl Into<SharedString>) -> Self
+Textarea	readonly	bool	pub fn readonly(self, value: bool) -> Self
+Textarea	on_change	event	pub fn on_change( self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+Textarea	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Textarea	disabled	quick	fn disabled(self, disabled: bool) -> Self
+TimeField	new	constructor	pub fn new(state: &Entity<TimeFieldState>) -> Self
+TimeField	invalid	bool	pub fn invalid(self, value: bool) -> Self
+TimeField	on_change	event	pub fn on_change( self, f: impl Fn(&TimeFieldEvent, &mut Window, &mut App) + 'static, ) -> Self
+TimeField	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+TimeField	disabled	quick	fn disabled(self, disabled: bool) -> Self
+TimePlot	new	constructor	pub fn new(id: impl Into<ElementId>, time: Range<f64>, ceiling: f64) -> Self
+TimePlot	line	template	pub fn line(self, line: Series) -> Self
+TimePlot	gap	template	pub fn gap(self, range: Range<f64>, label: impl Into<SharedString>) -> Self
+TimePlot	animate_scale	bool	pub fn animate_scale(self, enabled: bool) -> Self
+TimePlot	readout	bool	pub fn readout(self, show: bool) -> Self
+TimePlot	grid	bool	pub fn grid(self, show: bool) -> Self
+TimePlot	cursor	bool	pub fn cursor(self, show: bool) -> Self
+Timeline	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Timeline	item	template	pub fn item(self, item: TimelineItem) -> Self
+Timeline	items	template	pub fn items(self, items: impl IntoIterator<Item = TimelineItem>) -> Self
+Timeline	expanded	template	pub fn expanded( self, keys: impl IntoIterator<Item = impl Into<SharedString>>, ) -> Self
+Timeline	on_change	event	pub fn on_change( self, f: impl Fn(&[SharedString], &mut Window, &mut App) + 'static, ) -> Self
+Timeline	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Timeline	disabled	quick	fn disabled(self, disabled: bool) -> Self
+Toast	new	constructor	pub fn new(text: impl Into<String>) -> Self
+Toast	title	text	pub fn title(self, title: impl Into<String>) -> Self
+Toast	variant	toastkind	pub fn variant(self, kind: ToastKind) -> Self
+Toast	duration	delay	pub fn duration(self, duration: Duration) -> Self
+Toast	action	template	pub fn action( self, text: impl Into<String>, click: impl Fn(&mut Window, &mut App) + 'static, ) -> Self
+Toast	show	runtime	pub fn show(self, w: &mut Window, cx: &mut App) -> Option<u64>
+Toggle	on_click	event	pub fn on_click( self, f: impl Fn(&bool, &mut Window, &mut App) + 'static, ) -> Self
+Toggle	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Toggle	label	text	pub fn label(self, text: impl Into<SharedString>) -> Self
+Toggle	icon	icon	pub fn icon(self, name: &str) -> Self
+Toggle	tooltip	text	pub fn tooltip(self, text: impl Into<SharedString>) -> Self
+Toggle	tooltip_show_delay	delay	pub fn tooltip_show_delay(self, delay: Duration) -> Self
+Toggle	checked	template	pub fn checked(self, checked: bool) -> Self
+Toggle	on_change	event	pub fn on_change( self, f: impl Fn(&bool, &mut Window, &mut App) + 'static, ) -> Self
+Toggle	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Toggle	disabled	quick	fn disabled(self, disabled: bool) -> Self
+ToggleGroup	on_click	event	pub fn on_click( self, f: impl Fn(&[bool], &mut Window, &mut App) + 'static, ) -> Self
+ToggleGroup	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+ToggleGroup	child	template	pub fn child(self, item: Toggle) -> Self
+ToggleGroup	children	template	pub fn children(self, items: impl IntoIterator<Item = Toggle>) -> Self
+ToggleGroup	segmented	flag	pub fn segmented(self) -> Self
+ToggleGroup	single	template	pub fn single(self) -> Self
+ToggleGroup	accessibility_label	text	pub fn accessibility_label(self, text: impl Into<SharedString>) -> Self
+ToggleGroup	accessibility_id	text	pub fn accessibility_id(self, id: impl Into<SharedString>) -> Self
+ToggleGroup	on_change	event	pub fn on_change( self, f: impl Fn(&[bool], &mut Window, &mut App) + 'static, ) -> Self
+ToggleGroup	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+ToggleGroup	disabled	quick	fn disabled(self, disabled: bool) -> Self
+Toolbar	new	constructor	pub fn new(id: impl Into<ElementId>) -> Toolbar
+Toolbar	disabled	quick	pub fn disabled(self, disabled: bool) -> Toolbar
+Toolbar	child	template	pub fn child(self, child: impl Sizable + IntoElement + 'static) -> Toolbar
+Toolbar	children	template	pub fn children<T>(self, children: impl IntoIterator<Item = T>) -> Toolbar where T: Sizable + IntoElement + 'static,
+Toolbar	content	template	pub fn content(self, content: impl IntoElement) -> Toolbar
+Toolbar	contents	template	pub fn contents(self, contents: impl IntoIterator<Item = AnyElement>) -> Toolbar
+Toolbar	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Tooltip	new	constructor	pub fn new(text: impl Into<Text>) -> Tooltip
+Tooltip	element	template	pub fn element<E, F>(builder: F) -> Tooltip where E: IntoElement, F: Fn(&mut Window, &mut App) -> E + 'static,
+Tooltip	action	template	pub fn action( self, action: &(dyn Action + 'static), context: Option<&str>, ) -> Tooltip
+Tooltip	key_binding	template	pub fn key_binding(self, key_binding: Option<Kbd>) -> Tooltip
+Tooltip	build	runtime	pub fn build(self, _: &mut Window, cx: &mut App) -> AnyView
+Tour	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+Tour	item	template	pub fn item(self, step: TourStep) -> Self
+Tour	items	template	pub fn items(self, steps: impl IntoIterator<Item = TourStep>) -> Self
+Tour	current	template	pub fn current(self, index: Option<usize>) -> Self
+Tour	on_change	event	pub fn on_change( self, f: impl Fn(&Option<usize>, &mut Window, &mut App) + 'static, ) -> Self
+Tour	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+Tour	disabled	quick	fn disabled(self, disabled: bool) -> Self
+TransferList	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+TransferList	item	template	pub fn item(self, node: ChoiceNode) -> Self
+TransferList	items	template	pub fn items(self, nodes: impl IntoIterator<Item = ChoiceNode>) -> Self
+TransferList	selected	template	pub fn selected( self, keys: impl IntoIterator<Item = impl Into<SharedString>>, ) -> Self
+TransferList	placeholder	text	pub fn placeholder(self, hint: impl Into<SharedString>) -> Self
+TransferList	on_change	event	pub fn on_change( self, f: impl Fn(&[SharedString], &mut Window, &mut App) + 'static, ) -> Self
+TransferList	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+TransferList	disabled	quick	fn disabled(self, disabled: bool) -> Self
+Tree	context_menu	template	pub fn context_menu( self, build: impl Fn(usize, &TreeEntry, PopupMenu, &mut Window, &mut Context<'_, PopupMenu>) -> PopupMenu + 'static, ) -> Self
+Tree	scroll_bounce	bool	pub fn scroll_bounce(self, enabled: bool) -> Self
+Tree	new	constructor	pub fn new(state: &Entity<TreeState>) -> Self
+Tree	on_change	event	pub fn on_change( self, f: impl Fn(&SharedString, &mut Window, &mut App) + 'static, ) -> Self
+Tree	on_toggle	event	pub fn on_toggle( self, f: impl Fn(&TreeEvent, &mut Window, &mut App) + 'static, ) -> Self
+Tree	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+TreeSelect	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+TreeSelect	item	template	pub fn item(self, node: ChoiceNode) -> Self
+TreeSelect	items	template	pub fn items(self, nodes: impl IntoIterator<Item = ChoiceNode>) -> Self
+TreeSelect	selected	template	pub fn selected( self, keys: impl IntoIterator<Item = impl Into<SharedString>>, ) -> Self
+TreeSelect	placeholder	text	pub fn placeholder(self, hint: impl Into<SharedString>) -> Self
+TreeSelect	on_change	event	pub fn on_change( self, f: impl Fn(&[SharedString], &mut Window, &mut App) + 'static, ) -> Self
+TreeSelect	with_size	quick	fn with_size(self, size: ControlSize) -> Self
+TreeSelect	disabled	quick	fn disabled(self, disabled: bool) -> Self
+VirtualList	new	constructor	pub fn new<V: Render, R: IntoElement>( id: impl Into<ElementId>, owner: Entity<V>, sizes: Rc<Vec<Size<Pixels>>>, render: impl Fn(&mut V, usize, &mut Window, &mut Context<'_, V>) -> R + 'static, ) -> Self
+VirtualList	track_scroll	template	pub fn track_scroll(self, handle: &VirtualListScrollHandle) -> Self
+WindowFrame	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self
+WindowFrame	chrome	template	pub fn chrome(self, chrome: impl Into<WindowChrome>) -> Self
+WindowFrame	title_bar	template	pub fn title_bar(self, title: impl IntoElement) -> Self
+WindowFrame	title_bar_actions	template	pub fn title_bar_actions(self, actions: impl IntoElement) -> Self
+WindowFrame	sidebar	template	pub fn sidebar(self, sidebar: impl IntoElement) -> Self
+WindowFrame	content	template	pub fn content(self, content: impl IntoElement) -> Self
+WindowFrame	show_maximize	template	pub fn show_maximize(self, show: bool) -> Self

@@ -22,6 +22,74 @@ pub trait OnChange: Sized {
     fn on_change(self, handler: impl Fn(&Self::Value, &mut Window, &mut App) + 'static) -> Self;
 }
 
+/// Write an event value to an owned field only when it changes. For example
+/// `Slider::new(&self.volume).write_to(cx, |view| &mut view.last_volume)`
+/// leaves range, focus and dragging under the ownership of `SliderState`.
+/// Use `on_change` directly when the host must reject or transform a change.
+pub trait WriteValue: OnChange
+where
+    Self::Value: Clone + PartialEq,
+{
+    fn write_to<V: 'static>(
+        self,
+        cx: &Context<V>,
+        field: impl Fn(&mut V) -> &mut Self::Value + 'static,
+    ) -> Self
+    where
+        Self::Value: 'static,
+    {
+        self.on_change(cx.listener(move |view, value: &Self::Value, _, cx| {
+            let current = field(view);
+            if current != value {
+                current.clone_from(value);
+                cx.notify();
+            }
+        }))
+    }
+}
+
+impl<C: OnChange> WriteValue for C where C::Value: Clone + PartialEq {}
+
+/// Read an owned field for the current render, then install a weak listener
+/// for subsequent changes. No borrow of the view escapes the render call.
+///
+/// ```
+/// use elegant_ui::prelude::*;
+/// struct Settings { enabled: bool }
+/// impl Render for Settings {
+///     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+///         Switch::new("sync").label("Sync").bind(self, cx, |s| &mut s.enabled)
+///     }
+/// }
+/// ```
+pub trait BindValue: WriteValue
+where
+    Self::Value: Clone + PartialEq + 'static,
+{
+    #[doc(hidden)]
+    fn bound_value(self, value: Self::Value) -> Self;
+
+    fn bind<V: 'static>(
+        self,
+        view: &mut V,
+        cx: &Context<V>,
+        field: impl Fn(&mut V) -> &mut Self::Value + 'static,
+    ) -> Self {
+        self.bound_value(field(view).clone()).write_to(cx, field)
+    }
+}
+
+macro_rules! bind_value {
+    ($($widget:ident => $method:ident),+ $(,)?) => {$(
+        impl BindValue for $widget {
+            fn bound_value(self, value: Self::Value) -> Self { self.$method(value) }
+        }
+    )+};
+}
+
+bind_value!(Switch => checked, Checkbox => checked, Radio => checked, Toggle => checked,
+    Select => selected, Segments => selected, Collapsible => open, Rating => value);
+
 macro_rules! change_handlers {
     ($value:ty => $($control:ident),+ $(,)?) => {
         $(

@@ -10,6 +10,23 @@ Pass the input pattern to state once. Kit handles separators, selection and undo
 
 [Gallery · masked_input](../../examples/gallery/suite.rs#L228) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("mask", cx, |w, cx| MaskedInput::state("AA-9999", w, cx));
+    MaskedInput::new(&state)
+        .label("编号")
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+}
+```
+
 Traits · `Sizable` · `Disableable` · `OnChange`
 
 ## 构造与属性 · Construction and properties

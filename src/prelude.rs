@@ -1,10 +1,11 @@
 //! Controls, state types, traits and GPUI primitives for ordinary views.
 //!
+//! Use [`basic`] for small forms and ordinary application windows.
 //! Advanced slots and modules stay under [`crate::component`]. Import
 //! framework-specific types through [`kit`] to avoid wildcard collisions.
 pub use crate::component::{
     Accordion, AccordionItem, Alert, Attachment, AttachmentStatus, AudioFormat, AudioInput,
-    AudioSink, AutoComplete, Avatar, Badge, Breadcrumb, BreadcrumbItem, Brush, Bubble,
+    AudioSink, AutoComplete, Avatar, Badge, BindValue, Breadcrumb, BreadcrumbItem, Brush, Bubble,
     BubbleContent, BubbleVariant, Button, ButtonGroup, Calendar, CalendarEvent, CalendarState,
     Candle, Carousel, CarouselEvent, CarouselState, Cascader, CellEdit, CellValue, Chart,
     ChartKind, Checkbox, ChoiceNode, Clipboard, Collapsible, ColorPicker, ColorPickerEvent,
@@ -43,8 +44,10 @@ pub use crate::component::{
     ToggleVariant, ToggleVariants, Tone, Toolbar, ToolbarGroup, Tooltip, Tour, TourStep,
     TransferList, Tree, TreeEntry, TreeEvent, TreeItem, TreeSelect, TreeState, VirtualList,
     VirtualListScrollHandle, WindowChrome, WindowContent, WindowExt, WindowFrame, WindowSidebar,
-    WindowStyle, dismiss_dialog, dismiss_menu, dismiss_toast, grid_drag_handle, resizable_panel,
+    WindowStyle, WriteValue, dismiss_dialog, dismiss_menu, dismiss_toast, grid_drag_handle,
+    resizable_panel,
 };
+pub use crate::flow::{FieldError, FormModel, LoadState, Resource};
 pub use crate::kit::{
     App, AppContext, ClickEvent, Context, Div, ElementId, Entity, Focusable, InteractiveElement,
     IntoElement, ParentElement, Render, RenderOnce, SharedString, StatefulInteractiveElement,
@@ -53,9 +56,22 @@ pub use crate::kit::{
 };
 pub use crate::theme::{ColorOverrides, Density, FluentTokens, Material, ThemeColor, ThemeStyle};
 pub use crate::{
-    Assets, ButtonExt, Palette, design,
+    Assets, ButtonExt, ElegantApp, Palette, design,
     fonts::FontRole,
     icon, kit, layout,
     motion::{FrameRate, Preferences as MotionPreferences},
     set_locale, set_reduce_motion, theme,
 };
+
+/// Small, opt-in import set for forms and basic desktop applications.
+/// Advanced controls and lower-level types remain available through
+/// `elegant_ui::component` and `kit`.
+pub mod basic {
+    pub use super::{
+        App, AppContext, BindValue, Button, Checkbox, ClickEvent, Context, ControlSize,
+        Disableable, Div, ElegantApp, Entity, Form, FormField, InputState, InteractiveElement,
+        IntoElement, Label, Material, OnChange, Palette, ParentElement, Radio, Render, Select,
+        SharedString, Sizable, Styled, Switch, TextField, ThemeMode, ThemeStyle, Toast, ToastKind,
+        Tone, Window, WriteValue, div, kit, px,
+    };
+}

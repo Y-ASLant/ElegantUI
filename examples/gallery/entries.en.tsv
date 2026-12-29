@@ -1,0 +1,216 @@
+button	Button	Trigger an action with a primary or standard button.
+switch	Switch	Toggle a setting and read the new value.
+segments	Segmented control	Choose one period and move the selection with the arrow keys.
+input	Text input	Type a name, then clear the value.
+search_field	Search field	Filter files as you type and clear the query to show every result.
+pill	Status pill	Compare normal, warning and pending indicators.
+dock	Dock panels	Open the workspace, rearrange tabs and restore the layout.
+editor	Code editor	Edit Rust source in a window with line numbers and search.
+diff	Code changes	Review added and removed lines in a patch.
+command	Command palette	Filter commands. Move the highlight and press Enter to run one.
+grid_layout	Freeform grid	Move and resize tiles, then restore the initial arrangement.
+text_view	Rich text	Switch between Markdown and HTML and inspect text selection.
+chart	Charts	Switch chart types and inspect the values.
+carousel	Carousel	Move through the slides with the controls or keyboard.
+accordion	Accordion	Expand sections and try single and multiple selection.
+avatar	Avatar	See how a name or status appears when a photo is missing.
+pagination	Pagination	Move between pages and inspect the first and last page states.
+dropdown_button	Split button	Choose an export format and activate the primary action.
+time_field	Time field	Select a time segment and adjust it using the keyboard.
+empty_state	Empty state	Show a message and the next available action when there is no data.
+skeleton	Skeleton	Switch from loading placeholders to content.
+side_menu	Sidebar	Navigate between sections and expand a group.
+resizable	Resizable panes	Drag the divider and check the minimum pane size.
+tree_view	Tree	Expand folders and select a document.
+list_view	Searchable list	Search by project or type and select a row.
+virtual_list	Virtual list	Scroll 10,000 rows or jump to either end of the list.
+checkbox	Checkbox	Change a checked or mixed value.
+radio	Radio buttons	Choose a density with the arrow keys. Disabled options are skipped.
+slider	Slider	Drag the thumb or use the keyboard to change volume.
+combobox	Combo box	Search for a city and select or clear an option.
+textarea	Multiline input	Write a note and check the character count.
+form	Form	Submit an empty name to see validation, then correct it and save.
+label	Label	Compare plain, masked and selectable text.
+badge	Badge	Inspect counts, overflow and notification indicators.
+alert	Alert	Compare severity levels and dismiss the message.
+progress	Progress bar	Change the progress value and preview an indeterminate state.
+popover	Popover	Open supporting information and dismiss it with Escape.
+tag	Tag	Compare status colors and remove a tag.
+plot	Time plot	Inspect a time series and compare values under the pointer.
+select	Select	Choose a format using the pointer or arrow keys. Escape cancels.
+icon_buttons	Icon buttons	Inspect tooltips and accessible names on icon-only actions.
+keycaps	Keycaps	Display shortcuts using platform-specific key names.
+toast	Toast	Show a short notification in the current window.
+dialog	Dialog	Confirm or cancel an action and verify focus returns to the trigger.
+tooltip	Tooltip	Hover over the control to reveal a short hint.
+tabs	Tabs	Switch between views without losing the current selection.
+keys_inline	Inline shortcuts	Display key combinations within an instruction.
+loading	Loading indicator	Compare running and paused activity indicators.
+setting	Setting card	Toggle a preference with an icon, title and description.
+compact	Compact select	Choose a value from a compact menu.
+fold	Collapsible content	Show or hide details without leaving the current view.
+gauge	Progress tile	Change the completion percentage and compare the transitions.
+tiles	Treemap	Select rectangles sized by their values.
+table	Metrics table	Select a folder and change the sort order.
+tones	Button styles	Compare standard, primary, destructive and transparent styles.
+small	Compact button	Check a small action alongside normal controls.
+disabled	Disabled control	Verify a disabled action does not submit.
+toggle	Toggle	Change a Boolean value and inspect the visual feedback.
+stepper	Numeric stepper	Increase or decrease a bounded value.
+recorder	Shortcut recorder	Record a key combination and clear it.
+overridden	Overridden setting	Keep a manual choice while a system preference takes precedence.
+relisted	Dynamic options	Change the available options without losing a valid selection.
+secret	Password input	Show or conceal the current value.
+multi_hint	Multiline hint	Inspect a long hint in a narrow area.
+action_toast	Action toast	Use an action inside a temporary notification.
+status	Status indicator	Observe how the label and color change together.
+locate	Locate a setting	Highlight a setting to draw attention to it.
+star	Favorite animation	Toggle the star and inspect the burst animation.
+animated_icon	Icon transition	Switch between two icons on the same button.
+reorder	Reorder list	Drag a row or use the move buttons to change the order.
+wrap_order	Wrapping reorder	Rearrange items across multiple lines.
+elastic	Elastic scroll	Scroll past a boundary and observe the return motion.
+scroll_thumb	Scrollbar	Scroll a long list and drag its thumb.
+divider	Split divider	Adjust the width allocated to each pane.
+flyout	Action menu	Choose an available item and skip disabled actions.
+submenu	Nested menu	Open the export submenu and choose an image format.
+tabbed_menu	Tabbed submenu	Switch between layout and sorting options.
+context_menu	Context menu	Right-click the target to open contextual actions.
+modal	Modal panel	Check focus traversal, confirmation and cancellation.
+sheet	Sheet	Open the side pane and dismiss it.
+scrim	Scrim transition	Press Escape as the overlay opens to reverse the animation.
+resize	Column resizing	Drag a header divider to resize a column.
+tree	Hierarchical table	Expand a row to inspect child records.
+groups	Grouped rows	Expand a group and compare its child records.
+pinned	Pinned column	Scroll horizontally while the first column stays visible.
+column_manager	Column settings	Change column visibility and order.
+filters	Column filters	Enter a query and inspect the filtered rows.
+multiple	Multiple selection	Select several rows with the keyboard or pointer.
+export_rows	Copy table	Copy visible rows in a spreadsheet-friendly format.
+heat_cells	Heatmap cells	Compare background intensity across numeric values.
+legend	Plot legend	Toggle a series from its legend.
+readout	Hover readout	Move over the chart to inspect individual samples.
+hatching	Missing data	Inspect a gap in a series without interpolating across it.
+steps	Stepped line	Display discrete changes as steps.
+rescale	Animated scale	Change the upper limit and inspect the vertical transition.
+timeline	Range brush	Drag the brush to select a time interval.
+zoom	Timeline zoom	Change the visible interval and inspect the transition.
+rate	Rate scale	Change units on a rate axis.
+vitals	Metric summary	Inspect a value with a compact trend chart.
+worker	Background rendering	Prepare chart samples away from the UI thread.
+welcome	Welcome tour	Follow a short introduction to the component gallery.
+cores	Core picker	Choose a subset of processor cores using sample data.
+rules	Rule editor	Create a rule and review the resulting conditions.
+rail	Section navigation	Jump between sections and follow the current scroll position.
+date	Date picker	Pick or clear a calendar date.
+date_range	Date range	Choose a start and end date.
+color	Color picker	Select a color and preview the new swatch.
+page_switch	Page slide	Switch pages and observe the direction of the transition.
+side_nav	Navigation rail	Choose a category and inspect the active indicator.
+details	Detail row	Expand a document row for additional information.
+toolbar	Action toolbar	Try grouped commands and inspect their state.
+stagger	Staggered expansion	Expand or collapse several settings in sequence.
+mica	Window material	Toggle the native backdrop. Choose the material in Settings.
+caption	Window title bar	Open a separate window to try the window presets.
+strip	Taskbar layout	Preview a narrow strip of sample metrics.
+matrix	Metric matrix	Compare several readings in a compact layout.
+device	Device list	Inspect sample devices and their readings.
+threshold	Threshold alert	See how a warning is displayed when a value crosses a limit.
+threshold_editor	Alert settings	Edit the threshold used for a sample alert.
+composition	Composition bar	Compare the share of each category.
+stage	Desktop background	Preview a widget over a simulated desktop.
+editor_panel	Monitor layout	Arrange the fields in a monitoring panel.
+tray	Tray popup	Preview a tray layout inside the app.
+floating	Floating window	Open the compact metrics window and inspect its layout.
+core_grid	Plot grid	Compare multiple time series in a responsive grid.
+captions	Plot labels	Toggle the captions on a set of charts.
+kernel	Layer fade	Change the visibility of a secondary series.
+history_map	Activity heatmap	Explore activity over time using color intensity.
+clock	Continuous sampling	Observe a rolling time series and its frame rate.
+reveal	Follow latest	Move the viewport as new samples arrive.
+recording	History buckets	Group recorded values into time buckets.
+units	Byte units	Switch between units for a byte quantity.
+format	Value formatting	Compare precision and display units.
+average	Rolling average	Smooth short-term changes with a moving average.
+featured	Watchlist	Keep selected records available for quick access.
+order_hold	Stable sorting	Keep the current order while interacting with changing values.
+watch	Watch state	Follow selected records across updates.
+theme_accent	System accent	Preview the system accent and the theme fallback.
+scaled	Text scaling	Inspect the layout at different text sizes.
+change_range	Time presets	Choose a preset interval.
+crossfade	Range crossfade	Compare animated changes between time ranges.
+facts	Property inspector	Review the properties of a selected item.
+report	Diagnostic summary	Inspect a simulated report.
+release	Release notes	Browse a summary of changes.
+outcomes	Action results	Inspect successful, pending and unsuccessful actions.
+fonts	Font chooser	Select and preview an interface font.
+task	Task form	Edit the details of a simulated task.
+locks	File usage	Review a sample list of files in use.
+hide_tray	Tray visibility	Review the consequences of hiding a tray icon.
+exit_prompt	Close behavior	Choose what closing the example window should do.
+cleanup	Cleanup options	Select items and review the simulated cleanup.
+support	Support report	Review a sample support report before copying.
+property_sheet	Property sheet	Switch between groups of settings.
+sizes	Control sizes	Compare the same action at different sizes.
+keyed	Keyed selection	Persist a selection using a stable key.
+input_event	Input events	Inspect how editing changes the value.
+loading_button	Loading button	Prevent duplicate activation while a task is pending.
+menu	Menu	Open a menu and select a view.
+window_dialog	Window dialog	Confirm or cancel an action in the current window.
+window_sheet	Window sheet	Open and dismiss a sheet attached to the window.
+action_notice	Notification action	Show a notification with an action.
+dense	Dense plot	Inspect ten thousand samples without drawing every vertex.
+large_grid	Large grid	Scroll and sort a grid with twenty thousand records.
+breadcrumb	Breadcrumb	Follow a path and return to a parent folder.
+link	Link	Open the in-app explanation.
+separator	Separator	Compare horizontal and vertical dividers.
+group_box	Group box	Group related content under a heading.
+description_list	Description list	Switch between horizontal and vertical field labels.
+clipboard	Clipboard	Copy a value to the system clipboard.
+hover_card	Hover card	Hover over a profile for more information.
+status_bar	Status bar	Inspect the document state and toggle the connection.
+live_region	Live region	Add a reminder to announce a change without moving focus.
+rating	Rating	Preview a rating on hover and confirm with the keyboard or pointer.
+marker	Content marker	Mark the boundary between old and new content.
+shimmer_text	Shimmer text	Play an animated highlight across a line of text.
+attachment	Attachment	Preview an upload, failure and retry using local state.
+bubble	Chat bubble	Change the alignment of a conversation bubble.
+message	Message	Compose an author, avatar and body.
+message_scroller	Message history	Scroll the conversation and return to recent messages.
+questionnaire	Questionnaire	Choose answers and submit a short survey.
+speech_input	Speech input	Try the simulated recognizer without using the microphone.
+native_menu	System menu	Open a platform menu to change the sample sort order.
+calendar	Calendar	Open the calendar and pick a day.
+collapsible	Collapsible section	Show or hide optional information.
+notification	Notification	Send a notification within the app.
+plot_primitives	Plot primitives	Draw a custom series and change its data.
+searchable_list	Grouped search	Filter results across sections and confirm a choice.
+settings	Settings page	Search settings and update a switch or checkbox.
+side_sheet	Sheet placement	Choose which side to open and drag the edge to resize.
+tab_bar	Tab bar	Select, close and rearrange tabs.
+data_table	Data table	Inspect sortable columns and row selection.
+toolbar_group	Toolbar groups	Activate related text formatting actions.
+rich_tooltip	Rich tooltip	Hover over the trigger to see formatted help.
+tree_select	Tree select	Expand the hierarchy and choose a node.
+cascader	Cascader	Choose an item through a series of levels.
+transfer_list	Transfer list	Move selected items between two lists.
+property_grid	Property grid	Edit named properties in a group.
+data_grid	Editable grid	Edit a cell, then confirm or cancel the change.
+date_time_picker	Date and time	Choose a date and a time down to the minute.
+masked_input	Input mask	Enter a code that follows the displayed format.
+file_drop_zone	Drop zone	Drop files into the zone and inspect the selection.
+number_input	Number input	Use arrows or type a bounded decimal value.
+auto_complete	Autocomplete	Type to filter suggestions and confirm a match.
+tour	Guided tour	Follow the highlighted steps or dismiss the tour.
+event_timeline	Event timeline	Expand an event to inspect its details.
+button_group	Button group	Choose a text alignment.
+toggle_button	Toggle button	Pin or unpin an item.
+toggle_group	Toggle group	Choose any combination of text styles.
+input_group	Input group	Edit a field with a prefix and a clear action.
+otp_input	One-time code	Enter digits into grouped fields.
+vertical_slider	Vertical slider	Adjust a reversed vertical scale.
+progress_circle	Circular progress	Switch between progress and loading indicators.
+interval_input	Validated interval	Enter an integer from 1 to 60 and correct invalid input.
+format_select	Searchable formats	Search export formats and skip unavailable options.
+review_popover	Export details	Open the description and press Escape to close it.
+sync_switch	Sync switch	Toggle a setting with a custom color and label placement.

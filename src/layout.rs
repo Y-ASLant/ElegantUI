@@ -4,6 +4,43 @@ use crate::design;
 use crate::i18n::labels;
 use gpui_kit::base::{Tab, Tabs};
 
+/// A shrinkable horizontal group with the standard related-control gap.
+pub fn row() -> Div {
+    div()
+        .flex()
+        .items_center()
+        .min_w_0()
+        .gap(design::space::scaled(design::space::RELATED))
+}
+
+/// A horizontal group that mirrors the order of its children in RTL locales.
+/// Use `row()` for fixed physical order, for example a media timeline.
+pub fn row_for(cx: &App) -> Div {
+    row().when(gpui_kit::base::LayoutDirection::global(cx).is_rtl(), |d| {
+        d.flex_row_reverse()
+    })
+}
+
+/// A vertical group using the same spacing as a row. Override with `gap`.
+pub fn column() -> Div {
+    div()
+        .flex()
+        .flex_col()
+        .min_w_0()
+        .min_h_0()
+        .gap(design::space::scaled(design::space::RELATED))
+}
+
+/// Relative container for an ordinary child and absolutely positioned overlays.
+pub fn stack() -> Div {
+    div().relative().min_w_0().min_h_0()
+}
+
+/// Consume the remaining space in either a row or a column.
+pub fn spacer() -> Div {
+    div().flex_1().min_w_0().min_h_0()
+}
+
 pub fn panel(p: Palette) -> Div {
     div()
         .relative()

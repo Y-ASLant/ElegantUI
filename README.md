@@ -15,7 +15,7 @@ cargo run --locked --release --example gallery
 
 [最小应用](examples/minimal.rs)演示表单和通知。打开画廊后，按 `Ctrl+F` 搜索组件，点击卡片标题即可[配置组件并复制代码](docs/gallery-guide.md)。
 
-新建项目时，运行 `cargo new-ui my-app settings` 创建 `my-app` 目录，再执行 `cargo run --manifest-path my-app/Cargo.toml`。也可选用 [themed](examples/themed.rs) 或 [workbench](examples/workbench.rs) 模板。
+新建项目时，运行 `cargo new-ui my-app settings` 创建 `my-app` 目录，再执行 `cargo run --manifest-path my-app/Cargo.toml`。也可选用 [themed](examples/themed.rs) 或 [workbench](examples/workbench.rs) 模板。需要在仓库外创建项目时，先在仓库内运行 `cargo install --path tools/new-app --locked`，再用 `elegant-new` 传入相同参数。
 
 ## 接入已有项目
 
@@ -30,16 +30,12 @@ elegant-ui = { path = "../ElegantUI" }
 
 ## 使用组件
 
-按[最小应用](examples/minimal.rs)初始化窗口并导入 `use elegant_ui::prelude::*;`。在视图的 `render` 方法中，用开关读写布尔字段 `enabled`。
+[最小应用](examples/minimal.rs)使用 `ElegantApp` 创建窗口。导入 `use elegant_ui::prelude::basic::*;`，在视图的 `render` 中绑定布尔字段 `enabled`。
 
 ```rust
 Switch::new("alerts")
     .label("允许提醒")
-    .checked(self.enabled)
-    .on_change(cx.listener(|view, next: &bool, _, cx| {
-        view.enabled = *next;
-        cx.notify();
-    }))
+    .bind(self, cx, |view| &mut view.enabled)
 ```
 
-[Fluent 设计规范](DESIGN.md) · [GPUI Kit 对照](GPUI_KIT.md) · [性能测量](PERFORMANCE.md) · [MIT 许可](LICENSE) · [第三方声明](NOTICE.md)
+[十二项质量标准](QUALITY.md) · [Fluent 设计规范](DESIGN.md) · [GPUI Kit 对照](GPUI_KIT.md) · [性能测量](PERFORMANCE.md) · [MIT 许可](LICENSE) · [第三方声明](NOTICE.md)

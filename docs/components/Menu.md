@@ -10,6 +10,30 @@ Use stable command keys. Disabled rows cannot commit a selection. on_change repo
 
 [Gallery · menu](../../examples/gallery/api.rs#L168) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    Button::new("view")
+        .label("选择视图")
+        .on_click(|event, w, cx| {
+            Menu::new(vec![
+                MenuItem::new("grid", "网格"),
+                MenuItem::new("list", "列表"),
+            ])
+            .on_change(|key, w, cx| {
+                Toast::new(key.to_string()).show(w, cx);
+            })
+            .show_at(event.position(), w, cx);
+        })
+}
+```
+
 Traits · `OnChange`
 
 ## 构造与属性 · Construction and properties

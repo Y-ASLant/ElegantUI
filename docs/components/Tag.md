@@ -10,6 +10,25 @@ Stable ID and optional removal action. Handle removal in the parent collection.
 
 [Gallery · tag](../../examples/gallery/essentials.rs#L404) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample() -> impl IntoElement {
+    let text = "标签";
+    let child = Tag::new("tag")
+        .label(text)
+        .variant(Status::Success)
+        .with_size(ControlSize::Medium)
+        .disabled(false);
+    child
+}
+```
+
 Traits · `Sizable` · `Disableable`
 
 ## 构造与属性 · Construction and properties

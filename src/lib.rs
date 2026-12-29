@@ -41,6 +41,8 @@ pub mod kit {
     pub use gpui_kit::*;
 }
 pub use renderer::application;
+mod app;
+pub use app::ElegantApp;
 pub mod assets;
 pub mod bounce;
 pub mod gesture;
@@ -73,6 +75,7 @@ mod icon_motion;
 pub mod inline;
 pub use i18n::set_locale;
 
+pub mod flow;
 pub mod layout;
 pub mod menu;
 mod menu_presence;

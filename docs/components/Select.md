@@ -10,6 +10,41 @@ The host commits stable keys. Set search_placeholder to filter by key or label. 
 
 [Gallery · select](../../examples/gallery/samples.rs#L1897) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("format-value", cx, |_, _| Some(SharedString::from("jpeg")));
+    field(state, cx)
+}
+
+/// Reuse this picker with an entity owned by the surrounding form.
+pub fn field(state: Entity<Option<SharedString>>, cx: &App) -> Select {
+    let selected = state.read(cx).clone();
+    Select::new("format")
+        .label("导出格式")
+        .placeholder("请选择格式")
+        .when_some(selected, |c, key| c.selected(key))
+        .item("png", "PNG 图像")
+        .item("jpeg", "JPEG 图像")
+        .item("svg", "SVG 矢量图")
+        .item("pdf", "PDF 文档")
+        .variable_item_height(false)
+        .cleanable(false)
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+        .on_change(move |key, w, cx| {
+            state.update(cx, |value, _| *value = Some(key.clone()));
+            w.refresh();
+        })
+}
+```
+
 Traits · `Sizable` · `Disableable` · `OnChange`
 
 ## 构造与属性 · Construction and properties

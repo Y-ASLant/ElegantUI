@@ -10,6 +10,39 @@ Use SettingsState to hold pages, query and selection.
 
 [Gallery · settings](../../examples/gallery/integrations.rs#L273) · [API](../../API.md) · [Index](README.md)
 
+## 最小示例 · Example
+
+在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
+Call `sample` in a GPUI view. Give sibling instances unique IDs.
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("settings", cx, SettingsState::new);
+    let saved = w.use_keyed_state("save", cx, |_, _| true);
+    let read = saved.clone();
+    let toggle = SettingField::switch(
+        move |cx| *read.read(cx),
+        move |v, cx| {
+            saved.update(cx, |current, cx| {
+                *current = v;
+                cx.notify();
+            })
+        },
+    );
+    let group = SettingGroup::new()
+        .title("常规")
+        .item(SettingItem::new("自动保存", toggle).id("auto"));
+    div().w_full().h(px(230.)).child(
+        Settings::new("page")
+            .state(&state)
+            .page(SettingPage::new("工作区").group(group))
+            .with_size(ControlSize::Medium),
+    )
+}
+```
+
 Traits · `Sizable`
 
 ## 构造与属性 · Construction and properties

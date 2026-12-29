@@ -1,4 +1,5 @@
 //! The settings page is a composition of public ElegantUI controls.
+use super::super::locale::tr;
 use super::super::{
     heading, narrow_toolbar, page_gutter, page_header_height, page_search, scroll, transitions,
 };
@@ -36,8 +37,8 @@ fn choose_font(ui: &mut View, role: FontRole, w: &mut Window, cx: &mut Context<V
     };
     let enter = accept.clone();
     let title = match role {
-        FontRole::Interface => "选择界面字体",
-        FontRole::Mono => "选择等宽字体",
+        FontRole::Interface => tr("选择界面字体"),
+        FontRole::Mono => tr("选择等宽字体"),
     };
     ui.show_panel(
         Panel::<Gallery>::new(title, move |_, _, _| body.clone())
@@ -49,7 +50,7 @@ fn choose_font(ui: &mut View, role: FontRole, w: &mut Window, cx: &mut Context<V
                     .items_center()
                     .gap_2()
                     .child(
-                        ui.btn("reset-font", "使用默认字体", None, Tone::Ghost)
+                        ui.btn("reset-font", tr("使用默认字体"), None, Tone::Ghost)
                             .on_click(
                                 cx.listener(move |ui, _, w, cx| apply_font(ui, role, None, w, cx)),
                             ),
@@ -57,7 +58,7 @@ fn choose_font(ui: &mut View, role: FontRole, w: &mut Window, cx: &mut Context<V
                     .child(div().flex_1())
                     .child(ui::dialogs::actions(
                         ui,
-                        "应用",
+                        tr("应用"),
                         Tone::Accent,
                         accept.clone(),
                         cx,
@@ -75,39 +76,38 @@ fn reset(ui: &mut View, w: &mut Window, cx: &mut Context<View>) {
         .custom_rate
         .update(cx, |s, cx| s.set_value("120", w, cx));
     ui.dismiss_panel(w, cx);
-    ui.notify_toast(ui::ToastKind::Success, "已恢复默认设置");
+    ui.notify_toast(ui::ToastKind::Success, tr("已恢复默认设置"));
 }
 
 fn confirm_reset(ui: &mut View, w: &mut Window, cx: &mut Context<View>) {
     ui.show_panel(
-        Panel::<Gallery>::new(
-            "恢复默认设置",
-            |_, _, _| "将恢复外观、字体、动画、渲染和开发者设置。收藏和示例中的内容会保留。",
-        )
+        Panel::<Gallery>::new(tr("恢复默认设置"), |_, _, _| {
+            tr("将恢复外观、字体、动画、渲染和开发者设置。收藏和示例中的内容会保留。")
+        })
         .on_enter(reset)
-        .footer(|ui, _, cx| ui::dialogs::actions(ui, "恢复默认", Tone::Accent, reset, cx)),
+        .footer(|ui, _, cx| ui::dialogs::actions(ui, tr("恢复默认"), Tone::Accent, reset, cx)),
         w,
         cx,
     );
 }
 
 fn fonts(ui: &View, tokens: &[String], cx: &mut Context<View>) -> Option<Div> {
-    let mut group = Group::new("字体", tokens);
+    let mut group = Group::new(tr("字体"), tokens);
     let size = ui.model().preferences.profile.options.font_size;
     for (role, id, icon, label, sample) in [
         (
             FontRole::Interface,
             "font",
             "FontFamilyIcon",
-            "界面字体",
-            "预览正文、标题和按钮文字。",
+            tr("界面字体"),
+            tr("预览正文、标题和按钮文字。"),
         ),
         (
             FontRole::Mono,
             "mono",
             "MonoFontIcon",
-            "等宽字体",
-            "用于源代码、路径和命令。",
+            tr("等宽字体"),
+            tr("用于源代码、路径和命令。"),
         ),
     ] {
         let (family, hint) = match theme::chosen_font(role) {
@@ -128,7 +128,7 @@ fn fonts(ui: &View, tokens: &[String], cx: &mut Context<View>) -> Option<Div> {
     let sizes = (12..=16)
         .map(|n| {
             if n == 13 {
-                "13 px（默认）".into()
+                tr("13 px（默认）").into()
             } else {
                 format!("{n} px")
             }
@@ -137,11 +137,11 @@ fn fonts(ui: &View, tokens: &[String], cx: &mut Context<View>) -> Option<Div> {
     group.add(
         "size",
         "FontSizeIcon",
-        "文字大小",
-        "调整界面与源代码的基础字号，保留系统显示缩放。",
+        tr("文字大小"),
+        tr("调整界面与源代码的基础字号，保留系统显示缩放。"),
         ui.select(
             "pref-size",
-            "文字大小",
+            tr("文字大小"),
             sizes,
             Some(usize::from(size - 12)),
             false,
@@ -166,7 +166,7 @@ fn fonts(ui: &View, tokens: &[String], cx: &mut Context<View>) -> Option<Div> {
             .child(
                 div()
                     .text_size(ui::design::typography::body())
-                    .child("字体预览　ElegantUI 组件画廊　Aa 0123456789"),
+                    .child(tr("字体预览　ElegantUI 组件画廊　Aa 0123456789")),
             )
             .child(
                 div()
@@ -210,15 +210,15 @@ impl Controls<'_, '_, '_> {
     }
 
     fn developer(&mut self, tokens: &[String]) -> Option<Div> {
-        let mut group = Group::new("开发工具", tokens);
+        let mut group = Group::new(tr("开发工具"), tokens);
         group.add(
             "developer-mode",
             "BugIcon",
-            "开发者模式",
-            "在“配置组件”中记录最近 40 条事件。关闭后清空事件日志。",
+            tr("开发者模式"),
+            tr("在“配置组件”中记录最近 40 条事件。关闭后清空事件日志。"),
             self.toggle(
                 "pref-developer-mode",
-                "开发者模式",
+                tr("开发者模式"),
                 self.ui.model().preferences.profile.options.developer_mode,
                 false,
                 |p, v| p.developer_mode = v,
@@ -229,12 +229,32 @@ impl Controls<'_, '_, '_> {
 
     fn appearance(&mut self, tokens: &[String]) -> Option<Div> {
         let p = &self.ui.model().preferences.profile.options;
-        let mut group = Group::new("外观", tokens);
+        let mut group = Group::new(tr("外观"), tokens);
+        let language = self.ui.select(
+            "language",
+            "Language / 语言",
+            vec!["简体中文".into(), "English".into()],
+            Some(usize::from(p.english)),
+            false,
+            |ui, i, w, cx| change(ui, w, cx, |s| s.english = i == 1),
+            self.cx,
+        );
+        group.add(
+            "language",
+            "SettingsIcon",
+            "Language / 语言",
+            if p.english {
+                "Gallery language. Sample data may use its original language."
+            } else {
+                "切换画廊界面语言，示例数据保留原文。"
+            },
+            language,
+        );
         let schemes = [Scheme::Light, Scheme::Dark, Scheme::System];
         let scheme = self.ui.select(
             "scheme",
-            "颜色模式",
-            vec!["浅色".into(), "深色".into(), "跟随系统".into()],
+            tr("颜色模式"),
+            vec![tr("浅色").into(), tr("深色").into(), tr("跟随系统").into()],
             schemes.iter().position(|s| *s == p.scheme),
             false,
             move |ui, i, w, cx| change(ui, w, cx, |s| s.scheme = schemes[i]),
@@ -243,8 +263,8 @@ impl Controls<'_, '_, '_> {
         group.add(
             "theme",
             "ThemeIcon",
-            "颜色模式",
-            "选择浅色、深色或跟随系统外观。",
+            tr("颜色模式"),
+            tr("选择浅色、深色或跟随系统外观。"),
             scheme,
         );
         if cfg!(windows) {
@@ -266,24 +286,24 @@ impl Controls<'_, '_, '_> {
             group.add(
                 "material",
                 "AppIcon",
-                "窗口材质",
+                tr("窗口材质"),
                 if !supported {
-                    "当前环境不支持云母或亚克力，已使用实色背景。"
+                    tr("当前环境不支持云母或亚克力，已使用实色背景。")
                 } else if !effects {
-                    "系统透明效果不可用或已启用高对比度。恢复后会自动应用原来的材质。"
+                    tr("系统透明效果不可用或已启用高对比度。恢复后会自动应用原来的材质。")
                 } else if locked {
-                    "高对比度或自定义背景色启用时，窗口使用实色背景。"
+                    tr("高对比度或自定义背景色启用时，窗口使用实色背景。")
                 } else {
-                    "云母和云母 Alt 取色于壁纸，亚克力模糊窗口背后的内容。效果受系统透明设置影响。"
+                    tr("云母和云母 Alt 取色于壁纸，亚克力模糊窗口背后的内容。效果受系统透明设置影响。")
                 },
                 self.ui.select(
                     "material-mode",
-                    "窗口材质",
+                    tr("窗口材质"),
                     vec![
-                        "实色".into(),
-                        "云母".into(),
-                        "云母 Alt".into(),
-                        "亚克力".into(),
+                        tr("实色").into(),
+                        tr("云母").into(),
+                        tr("云母 Alt").into(),
+                        tr("亚克力").into(),
                     ],
                     materials.iter().position(|m| *m == selected),
                     !supported || !effects || locked,
@@ -294,11 +314,11 @@ impl Controls<'_, '_, '_> {
             group.add(
                 "accent",
                 "ThemeIcon",
-                "系统强调色",
-                "让选中标记、开关和主按钮跟随 Windows 强调色。",
+                tr("系统强调色"),
+                tr("让选中标记、开关和主按钮跟随 Windows 强调色。"),
                 self.toggle(
                     "pref-accent",
-                    "系统强调色",
+                    tr("系统强调色"),
                     p.accent,
                     p.style.high_contrast,
                     |p, v| p.accent = v,
@@ -308,19 +328,21 @@ impl Controls<'_, '_, '_> {
         group.add(
             "fps",
             "PulseIcon",
-            "显示帧率",
-            "在侧栏底部显示绘制帧率、帧耗时和估算掉帧率。",
-            self.toggle("pref-fps", "显示帧率", p.fps, false, |p, v| p.fps = v),
+            tr("显示帧率"),
+            tr("在侧栏底部显示绘制帧率、帧耗时和估算掉帧率。"),
+            self.toggle("pref-fps", tr("显示帧率"), p.fps, false, |p, v| {
+                p.fps = v
+            }),
         );
         self.window_controls(&mut group, p.chrome);
         group.add(
             "split-details",
             "PanelIcon",
-            "详情分栏",
-            "并排显示组件预览和 Rust 代码，可拖动分隔条。空间不足时自动上下排列。",
+            tr("详情分栏"),
+            tr("并排显示组件预览和 Rust 代码，可拖动分隔条。空间不足时自动上下排列。"),
             self.toggle(
                 "pref-split-details",
-                "详情分栏",
+                tr("详情分栏"),
                 p.split_details,
                 false,
                 |p, v| p.split_details = v,
@@ -334,11 +356,11 @@ impl Controls<'_, '_, '_> {
         group.add(
             "window-style",
             "TreemapIcon",
-            "窗口样式",
-            "默认卡片式直接显示窗口背景。切换预设会保留手动设置。",
+            tr("窗口样式"),
+            tr("默认卡片式直接显示窗口背景。切换预设会保留手动设置。"),
             self.ui.select(
                 "pref-window-style",
-                "窗口样式",
+                tr("窗口样式"),
                 super::style_labels(),
                 styles.iter().position(|&s| s == chrome.style),
                 false,
@@ -349,11 +371,11 @@ impl Controls<'_, '_, '_> {
         group.add(
             "title-bar-height",
             "ExpandAllIcon",
-            "标题栏高度",
-            "仅调整顶栏和窗口按钮。搜索框始终位于下方的页面工具栏。",
+            tr("标题栏高度"),
+            tr("仅调整顶栏和窗口按钮。搜索框始终位于下方的页面工具栏。"),
             self.chrome_dimension(
                 "pref-title-height",
-                "标题栏高度",
+                tr("标题栏高度"),
                 chrome.title_bar_height,
                 &[32, 36, 40, 44, 48, 52, 56],
                 |c, v| c.title_bar_height = v,
@@ -362,15 +384,15 @@ impl Controls<'_, '_, '_> {
         group.add(
             "title-divider",
             "NavTopIcon",
-            "标题栏分隔线",
+            tr("标题栏分隔线"),
             if chrome.divider.is_some() {
-                "已手动设置标题栏下方的横线。点击重置可重新跟随窗口样式。"
+                tr("已手动设置标题栏下方的横线。点击重置可重新跟随窗口样式。")
             } else {
-                "标题栏下方的横线跟随窗口样式，切换开关可单独设置。"
+                tr("标题栏下方的横线跟随窗口样式，切换开关可单独设置。")
             },
             self.chrome_toggle(
                 "title-divider",
-                "标题栏分隔线",
+                tr("标题栏分隔线"),
                 chrome.has_divider(),
                 chrome.divider.is_some(),
                 |chrome, v| chrome.divider = v,
@@ -379,15 +401,15 @@ impl Controls<'_, '_, '_> {
         group.add(
             "sidebar-border",
             "NavSideIcon",
-            "侧栏边框",
+            tr("侧栏边框"),
             if chrome.sidebar_border.is_some() {
-                "已单独设置侧栏边框。点击重置可重新跟随窗口样式。"
+                tr("已单独设置侧栏边框。点击重置可重新跟随窗口样式。")
             } else {
-                "显示侧栏右侧的竖线，悬浮侧栏使用四周边框。"
+                tr("显示侧栏右侧的竖线，悬浮侧栏使用四周边框。")
             },
             self.chrome_toggle(
                 "sidebar-border",
-                "侧栏边框",
+                tr("侧栏边框"),
                 chrome.has_sidebar_border(),
                 chrome.sidebar_border.is_some(),
                 |chrome, v| chrome.sidebar_border = v,
@@ -396,15 +418,15 @@ impl Controls<'_, '_, '_> {
         group.add(
             "title-bar-style",
             "NavTopIcon",
-            "标题栏样式",
-            "让标题栏融入窗口背景，或为标题栏使用独立底色。",
+            tr("标题栏样式"),
+            tr("让标题栏融入窗口背景，或为标题栏使用独立底色。"),
             self.chrome_choice(
                 "pref-title-style",
-                "标题栏样式",
+                tr("标题栏样式"),
                 chrome.title_bar,
                 [
-                    (TitleBarStyle::Integrated, "一体式"),
-                    (TitleBarStyle::Separated, "分隔式"),
+                    (TitleBarStyle::Integrated, tr("一体式")),
+                    (TitleBarStyle::Separated, tr("分隔式")),
                 ],
                 |c, v| c.title_bar = v,
             ),
@@ -412,15 +434,15 @@ impl Controls<'_, '_, '_> {
         group.add(
             "sidebar-style",
             "NavSideIcon",
-            "侧栏布局",
-            "内嵌侧栏贴合窗口边缘，悬浮侧栏与内容区共用边距和圆角。",
+            tr("侧栏布局"),
+            tr("内嵌侧栏贴合窗口边缘，悬浮侧栏与内容区共用边距和圆角。"),
             self.chrome_choice(
                 "pref-sidebar-style",
-                "侧栏布局",
+                tr("侧栏布局"),
                 chrome.sidebar,
                 [
-                    (WindowSidebar::Inline, "内嵌"),
-                    (WindowSidebar::Floating, "悬浮"),
+                    (WindowSidebar::Inline, tr("内嵌")),
+                    (WindowSidebar::Floating, tr("悬浮")),
                 ],
                 |c, v| c.sidebar = v,
             ),
@@ -428,11 +450,11 @@ impl Controls<'_, '_, '_> {
         group.add(
             "sidebar-collapsed",
             "PanelAutoLeftIcon",
-            "收起侧栏",
-            "也可使用标题栏的侧栏按钮展开或收起导航。",
+            tr("收起侧栏"),
+            tr("也可使用标题栏的侧栏按钮展开或收起导航。"),
             self.toggle(
                 "pref-collapse-sidebar",
-                "收起侧栏",
+                tr("收起侧栏"),
                 chrome.sidebar_collapsed,
                 false,
                 |p, v| p.chrome.sidebar_collapsed = v,
@@ -441,16 +463,16 @@ impl Controls<'_, '_, '_> {
         group.add(
             "content-style",
             "PanelIcon",
-            "内容区样式",
-            "直接显示窗口背景，或为内容添加独立底色或卡片。",
+            tr("内容区样式"),
+            tr("直接显示窗口背景，或为内容添加独立底色或卡片。"),
             self.chrome_choice(
                 "pref-content-style",
-                "内容区样式",
+                tr("内容区样式"),
                 chrome.content,
                 [
-                    (WindowContent::Plain, "透明"),
-                    (WindowContent::Layer, "独立底色"),
-                    (WindowContent::Card, "卡片"),
+                    (WindowContent::Plain, tr("透明")),
+                    (WindowContent::Layer, tr("独立底色")),
+                    (WindowContent::Card, tr("卡片")),
                 ],
                 |c, v| c.content = v,
             ),
@@ -458,11 +480,11 @@ impl Controls<'_, '_, '_> {
         group.add(
             "content-margin",
             "ExpandAllIcon",
-            "内容区外边距",
-            "调整内容区与标题栏、侧栏和窗口边缘的间距。",
+            tr("内容区外边距"),
+            tr("调整内容区与标题栏、侧栏和窗口边缘的间距。"),
             self.chrome_dimension(
                 "pref-content-margin",
-                "内容区外边距",
+                tr("内容区外边距"),
                 chrome.content_margin,
                 &[0, 4, 8, 12, 16, 20, 24],
                 |c, v| c.content_margin = v,
@@ -471,11 +493,11 @@ impl Controls<'_, '_, '_> {
         group.add(
             "content-radius",
             "AppIcon",
-            "内容区圆角",
-            "调整内容区底色和边框的圆角，选择 0 px 使用直角。",
+            tr("内容区圆角"),
+            tr("调整内容区底色和边框的圆角，选择 0 px 使用直角。"),
             self.chrome_dimension(
                 "pref-content-radius",
-                "内容区圆角",
+                tr("内容区圆角"),
                 chrome.content_radius,
                 &[0, 4, 8, 12, 16, 20, 24],
                 |c, v| c.content_radius = v,
@@ -484,11 +506,11 @@ impl Controls<'_, '_, '_> {
         group.add(
             "content-border",
             "AppIcon",
-            "内容区边框",
-            "沿内容区边缘绘制细线。重置后跟随内容区样式。",
+            tr("内容区边框"),
+            tr("沿内容区边缘绘制细线。重置后跟随内容区样式。"),
             self.chrome_toggle(
                 "content-border",
-                "内容区边框",
+                tr("内容区边框"),
                 chrome.has_content_border(),
                 chrome.content_border.is_some(),
                 |c, v| c.content_border = v,
@@ -527,7 +549,7 @@ impl Controls<'_, '_, '_> {
         choices: impl IntoIterator<Item = (T, impl Into<String>)>,
         update: fn(&mut WindowChrome, Option<T>),
     ) -> AnyElement {
-        let (values, labels): (Vec<_>, Vec<_>) = std::iter::once((None, "跟随样式".to_owned()))
+        let (values, labels): (Vec<_>, Vec<_>) = std::iter::once((None, tr("跟随样式").to_owned()))
             .chain(
                 choices
                     .into_iter()
@@ -585,7 +607,7 @@ impl Controls<'_, '_, '_> {
     fn design(&mut self, tokens: &[String]) -> Option<Div> {
         use theme::{Density, ThemeColor};
         let p = &self.ui.model().preferences.profile.options;
-        let mut group = Group::new("主题与布局", tokens);
+        let mut group = Group::new(tr("主题与布局"), tokens);
         let colors = [
             (None, None),
             (
@@ -606,12 +628,12 @@ impl Controls<'_, '_, '_> {
             .position(|t| *t == (p.style.light.accent, p.style.dark.accent));
         let pick = self.ui.select(
             "palette",
-            "强调色",
+            tr("强调色"),
             vec![
-                "默认蓝".into(),
-                "松绿".into(),
-                "鸢尾紫".into(),
-                "赤陶橙".into(),
+                tr("默认蓝").into(),
+                tr("松绿").into(),
+                tr("鸢尾紫").into(),
+                tr("赤陶橙").into(),
             ],
             selection,
             p.style.high_contrast,
@@ -626,11 +648,11 @@ impl Controls<'_, '_, '_> {
         group.add(
             "palette",
             "ThemeIcon",
-            "强调色",
+            tr("强调色"),
             if selection.is_none() {
-                "正在使用自定义主题色。选择预设会替换当前颜色。"
+                tr("正在使用自定义主题色。选择预设会替换当前颜色。")
             } else {
-                "为深浅主题选择成对的颜色。选择后关闭系统强调色。"
+                tr("为深浅主题选择成对的颜色。选择后关闭系统强调色。")
             },
             pick,
         );
@@ -638,12 +660,12 @@ impl Controls<'_, '_, '_> {
         group.add(
             "density",
             "ListIcon",
-            "控件密度",
-            "调整标准控件的高度，自定义像素尺寸保持不变。",
+            tr("控件密度"),
+            tr("调整标准控件的高度，自定义像素尺寸保持不变。"),
             self.ui.select(
                 "density",
-                "控件密度",
-                vec!["紧凑".into(), "标准".into(), "宽松".into()],
+                tr("控件密度"),
+                vec![tr("紧凑").into(), tr("标准").into(), tr("宽松").into()],
                 density.iter().position(|v| *v == p.style.density),
                 false,
                 move |ui, i, w, cx| change(ui, w, cx, |p| p.style.density = density[i]),
@@ -653,11 +675,11 @@ impl Controls<'_, '_, '_> {
         group.add(
             "radius",
             "AppIcon",
-            "圆角半径",
-            "统一控件、设置卡片和弹层的圆角。胶囊和圆形控件保留原有轮廓。",
+            tr("圆角半径"),
+            tr("统一控件、设置卡片和弹层的圆角。胶囊和圆形控件保留原有轮廓。"),
             self.ui.select(
                 "radius",
-                "圆角半径",
+                tr("圆角半径"),
                 (0..=14).map(|r| format!("{r} px")).collect(),
                 Some(p.style.radius.into()),
                 false,
@@ -668,11 +690,11 @@ impl Controls<'_, '_, '_> {
         group.add(
             "contrast",
             "DisplayIcon",
-            "高对比度",
-            "增强文字、焦点和边框对比度，临时停用半透明背景。",
+            tr("高对比度"),
+            tr("增强文字、焦点和边框对比度，临时停用半透明背景。"),
             self.toggle(
                 "contrast",
-                "高对比度",
+                tr("高对比度"),
                 p.style.high_contrast,
                 false,
                 |p, v| p.style.high_contrast = v,
@@ -685,7 +707,7 @@ impl Controls<'_, '_, '_> {
         use ui::theme::ThemeColor;
         let p = &self.ui.model().preferences.profile.options;
         let theme = p.style.tokens;
-        let mut group = Group::new("Fluent 设计系统", tokens);
+        let mut group = Group::new(tr("Fluent 设计系统"), tokens);
         let dark = self.ui.palette().dark;
         let current = self.ui.palette().accent;
         // Keep the same picker and active channel while a slider changes the accent.
@@ -697,7 +719,7 @@ impl Controls<'_, '_, '_> {
             picker.update(self.cx, |state, cx| state.set_value(current, self.w, cx));
         }
         let color = ui::component::ColorPicker::new(&picker)
-            .label("自定义强调色")
+            .label(tr("自定义强调色"))
             .on_change(self.cx.listener(
                 move |ui, event: &ui::component::ColorPickerEvent, w, cx| {
                     let ui::component::ColorPickerEvent::Change(value) = event;
@@ -719,12 +741,12 @@ impl Controls<'_, '_, '_> {
         group.add(
             "custom-color",
             "ThemeIcon",
-            "自定义强调色",
-            "使用色板或十六进制值调整当前模式的主题色。",
+            tr("自定义强调色"),
+            tr("使用色板或十六进制值调整当前模式的主题色。"),
             div().w(px(164.)).child(color),
         );
         macro_rules! choice {
-            ($id:literal,$name:literal,$desc:literal,$field:ident,$values:expr,$unit:literal) => {{
+            ($id:literal,$name:expr,$desc:expr,$field:ident,$values:expr,$unit:literal) => {{
                 let values = $values;
                 let selected = values.iter().position(|n| *n == theme.$field);
                 let control = self.ui.select(
@@ -741,48 +763,48 @@ impl Controls<'_, '_, '_> {
         }
         choice!(
             "spacing",
-            "间距比例",
-            "调整控件内边距和相邻元素间隔。",
+            tr("间距比例"),
+            tr("调整控件内边距和相邻元素间隔。"),
             spacing,
             [75, 90, 100, 110, 125, 150],
             "%"
         );
         choice!(
             "border",
-            "描边宽度",
-            "调整输入框、按钮和设置卡片的边框。",
+            tr("描边宽度"),
+            tr("调整输入框、按钮和设置卡片的边框。"),
             border,
             [0, 1, 2, 3],
             " px"
         );
         choice!(
             "opacity",
-            "表面不透明度",
-            "调整控件与卡片的背景浓度。",
+            tr("表面不透明度"),
+            tr("调整控件与卡片的背景浓度。"),
             surface_opacity,
             [50, 75, 100, 125, 150, 180],
             "%"
         );
         choice!(
             "shadow",
-            "阴影强度",
-            "改变悬浮卡片和弹窗阴影。",
+            tr("阴影强度"),
+            tr("改变悬浮卡片和弹窗阴影。"),
             elevation,
             [0, 50, 100, 150, 200],
             "%"
         );
         choice!(
             "line-height",
-            "行高",
-            "设置正文与多行说明的行距。",
+            tr("行高"),
+            tr("设置正文与多行说明的行距。"),
             line_height,
             [120, 130, 140, 150, 160, 180],
             "%"
         );
         choice!(
             "weight",
-            "字重",
-            "设置基础正文字重，保留标题层次。",
+            tr("字重"),
+            tr("设置基础正文字重，保留标题层次。"),
             weight,
             [300, 400, 500, 600, 700],
             ""
@@ -794,16 +816,16 @@ impl Controls<'_, '_, '_> {
         let p = &self.ui.model().preferences.profile.options;
         let disabled = !p.animations;
         use ui::motion::Speed;
-        let mut group = Group::new("动画", tokens);
+        let mut group = Group::new(tr("动画"), tokens);
         if cfg!(windows) {
             group.add(
                 "window",
                 "AppIcon",
-                "窗口过渡动画",
-                "允许 Windows 在主窗口最小化和还原时使用系统动画。",
+                tr("窗口过渡动画"),
+                tr("允许 Windows 在主窗口最小化和还原时使用系统动画。"),
                 self.toggle(
                     "pref-window",
-                    "窗口过渡动画",
+                    tr("窗口过渡动画"),
                     p.window_transitions,
                     false,
                     |p, v| p.window_transitions = v,
@@ -813,11 +835,11 @@ impl Controls<'_, '_, '_> {
         group.add(
             "motion",
             "SparkleIcon",
-            "界面动画",
-            "控制页面、弹窗、选中标记和图标的动效。关闭后减少动态效果，保留以下偏好。",
+            tr("界面动画"),
+            tr("控制页面、弹窗、选中标记和图标的动效。关闭后减少动态效果，保留以下偏好。"),
             self.toggle(
                 "pref-motion",
-                "界面动画",
+                tr("界面动画"),
                 p.animations,
                 false,
                 |p, v| p.animations = v,
@@ -826,11 +848,11 @@ impl Controls<'_, '_, '_> {
         group.add(
             "pages",
             "PanelIcon",
-            "页面切换动画",
-            "切换分类、布局或示例时，工具栏保持原位，下方内容淡入。",
+            tr("页面切换动画"),
+            tr("切换分类、布局或示例时，工具栏保持原位，下方内容淡入。"),
             self.toggle(
                 "pref-pages",
-                "页面切换动画",
+                tr("页面切换动画"),
                 p.page_transitions,
                 disabled,
                 |p, v| p.page_transitions = v,
@@ -839,11 +861,11 @@ impl Controls<'_, '_, '_> {
         group.add(
             "icons",
             "PointerIcon",
-            "图标动画",
-            "悬停、按下或切换图标时播放反馈动画。",
+            tr("图标动画"),
+            tr("悬停、按下或切换图标时播放反馈动画。"),
             self.toggle(
                 "pref-icons",
-                "图标动画",
+                tr("图标动画"),
                 p.motion.icons,
                 disabled,
                 |p, v| p.motion.icons = v,
@@ -852,11 +874,11 @@ impl Controls<'_, '_, '_> {
         group.add(
             "scroll",
             "NotesIcon",
-            "平滑滚动",
-            "鼠标滚轮逐渐减速停止，触控板保留系统惯性。",
+            tr("平滑滚动"),
+            tr("鼠标滚轮逐渐减速停止，触控板保留系统惯性。"),
             self.toggle(
                 "pref-scroll",
-                "平滑滚动",
+                tr("平滑滚动"),
                 p.motion.smooth_scroll,
                 disabled,
                 |p, v| p.motion.smooth_scroll = v,
@@ -866,12 +888,12 @@ impl Controls<'_, '_, '_> {
         group.add(
             "speed",
             "MotionIcon",
-            "动画速度",
-            "调整过渡、悬停和弹层的播放速度，保持按键重复及子菜单等待时间。",
+            tr("动画速度"),
+            tr("调整过渡、悬停和弹层的播放速度，保持按键重复及子菜单等待时间。"),
             self.ui.select(
                 "speed",
-                "动画速度",
-                vec!["慢速".into(), "标准".into(), "快速".into()],
+                tr("动画速度"),
+                vec![tr("慢速").into(), tr("标准").into(), tr("快速").into()],
                 speeds.iter().position(|v| *v == p.style.speed),
                 disabled,
                 move |ui, i, w, cx| change(ui, w, cx, |p| p.style.speed = speeds[i]),
@@ -895,7 +917,7 @@ impl Controls<'_, '_, '_> {
         };
         let refresh = self.w.refresh_interval(self.cx);
         let info = refresh.map_or_else(
-            || "自动跟随系统刷新。限帧不影响输入响应和动画时长。".to_owned(),
+            || tr("自动跟随系统刷新。限帧不影响输入响应和动画时长。").to_owned(),
             |period| {
                 format!(
                     "当前屏幕 {:.0} Hz，动画目标 {:.0} FPS。切换显示器时自动调整。",
@@ -907,17 +929,17 @@ impl Controls<'_, '_, '_> {
         group.add(
             "frame-rate",
             "DisplayIcon",
-            "动画帧率",
+            tr("动画帧率"),
             &info,
             self.ui.select(
                 "frame-rate-mode",
-                "动画帧率",
+                tr("动画帧率"),
                 [
-                    "自动（跟随屏幕）",
-                    "节能（30 FPS）",
-                    "均衡（60 FPS）",
-                    "流畅（120 FPS）",
-                    "自定义",
+                    tr("自动（跟随屏幕）"),
+                    tr("节能（30 FPS）"),
+                    tr("均衡（60 FPS）"),
+                    tr("流畅（120 FPS）"),
+                    tr("自定义"),
                 ]
                 .into_iter()
                 .map(String::from)
@@ -932,12 +954,12 @@ impl Controls<'_, '_, '_> {
             group.add(
                 "custom-fps",
                 "GaugeIcon",
-                "自定义帧率",
-                "可输入 10 至 1000 FPS，实际频率受屏幕刷新率和绘制负载限制。",
+                tr("自定义帧率"),
+                tr("可输入 10 至 1000 FPS，实际频率受屏幕刷新率和绘制负载限制。"),
                 div().w(px(148.)).child(
                     ui::component::NumberInput::new(input)
                         .unit("FPS")
-                        .label("自定义帧率")
+                        .label(tr("自定义帧率"))
                         .disabled(disabled),
                 ),
             );
@@ -945,11 +967,11 @@ impl Controls<'_, '_, '_> {
         let modes = [Mode::Fluid, Mode::Balanced, Mode::Off];
         let chart = self.ui.select(
             "chart-mode",
-            "曲线动画",
+            tr("曲线动画"),
             vec![
-                "跟随全局".into(),
-                "均衡（上限 60 FPS）".into(),
-                "关闭".into(),
+                tr("跟随全局").into(),
+                tr("均衡（上限 60 FPS）").into(),
+                tr("关闭").into(),
             ],
             modes.iter().position(|m| *m == p.motion.charts).or(Some(0)),
             disabled,
@@ -959,8 +981,8 @@ impl Controls<'_, '_, '_> {
         group.add(
             "charts",
             "PulseIcon",
-            "曲线动画",
-            "图表可单独限制为 60 FPS，同时遵守上方的全局帧率上限。",
+            tr("曲线动画"),
+            tr("图表可单独限制为 60 FPS，同时遵守上方的全局帧率上限。"),
             chart,
         );
         group.build()
@@ -970,21 +992,21 @@ impl Controls<'_, '_, '_> {
     fn graphics(&mut self, tokens: &[String]) -> Option<Div> {
         let state = &self.ui.model().preferences;
         let p = &state.profile.options;
-        let mut group = Group::new("渲染", tokens);
+        let mut group = Group::new(tr("渲染"), tokens);
         group.add(
             "hardware",
             "GpuIcon",
-            "硬件加速",
-            "关闭后使用 CPU 进行软件渲染，可能增加 CPU 占用。",
+            tr("硬件加速"),
+            tr("关闭后使用 CPU 进行软件渲染，可能增加 CPU 占用。"),
             self.toggle(
                 "pref-hardware",
-                "硬件加速",
+                tr("硬件加速"),
                 p.hardware,
                 ui::renderer::active_adapter(self.w).is_none(),
                 |p, v| p.hardware = v,
             ),
         );
-        let mut labels = vec!["自动".to_owned()];
+        let mut labels = vec![tr("自动").to_owned()];
         let mut targets = vec![None];
         for (index, (target, label)) in state.adapters.iter().enumerate() {
             labels.push(format!("GPU {index} · {label}"));
@@ -994,7 +1016,7 @@ impl Controls<'_, '_, '_> {
         let selected = targets.iter().position(|target| *target == p.adapter);
         let gpu = self.ui.select(
             "pref-gpu",
-            "渲染 GPU",
+            tr("渲染 GPU"),
             labels,
             selected.or(Some(0)),
             !p.hardware || actual.is_none(),
@@ -1004,13 +1026,13 @@ impl Controls<'_, '_, '_> {
         group.add(
             "gpu",
             "GpuIcon",
-            "渲染 GPU",
+            tr("渲染 GPU"),
             if actual.is_none() {
-                "当前窗口使用系统渲染设备，无法切换显卡。"
+                tr("当前窗口使用系统渲染设备，无法切换显卡。")
             } else if p.hardware && p.adapter.is_some() && actual != p.adapter {
-                "指定设备不可用，已自动回退到可用设备。"
+                tr("指定设备不可用，已自动回退到可用设备。")
             } else {
-                "指定硬件加速使用的 GPU。所选显卡不可用时由系统自动选择。"
+                tr("指定硬件加速使用的 GPU。所选显卡不可用时由系统自动选择。")
             },
             gpu,
         );
@@ -1044,18 +1066,18 @@ pub(in super::super) fn render(
         .mx(gutter)
         .h(page_header_height(settings.profile.options.chrome, w))
         .flex_shrink_0()
-        .child(heading("设置"))
+        .child(heading(tr("设置")))
         .child(page_search(ui))
         .child(
-            action("import-theme", "导入主题", "UploadIcon")
+            action("import-theme", tr("导入主题"), "UploadIcon")
                 .on_click(cx.listener(|ui, _, w, cx| super::theme_file::import(ui, w, cx))),
         )
         .child(
-            action("export-theme", "导出主题", "DownloadIcon")
+            action("export-theme", tr("导出主题"), "DownloadIcon")
                 .on_click(cx.listener(|ui, _, w, cx| super::theme_file::export(ui, w, cx))),
         )
         .child(
-            action("restore-preferences", "恢复默认", "ResetIcon")
+            action("restore-preferences", tr("恢复默认"), "ResetIcon")
                 .on_click(cx.listener(|ui, _, w, cx| confirm_reset(ui, w, cx))),
         );
     let typography = fonts(ui, &tokens, cx);
@@ -1086,10 +1108,10 @@ pub(in super::super) fn render(
                 super::super::surface(p).py_6().child(
                     ui::component::Empty::new("settings-no-results")
                         .icon("SearchIcon")
-                        .title("没有匹配的设置")
+                        .title(tr("没有匹配的设置"))
                         .action(
                             ui::component::Button::new("clear-settings-search")
-                                .label("清除搜索")
+                                .label(tr("清除搜索"))
                                 .on_click(cx.listener(|ui, _, w, cx| {
                                     ui.model().preferences.query.update(cx, |input, cx| {
                                         input.set_value("", w, cx);
