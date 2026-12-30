@@ -1,27 +1,37 @@
 """Check that ElegantUI builds from one manifest and registry dependencies."""
-from pathlib import Path
 import re
 import subprocess
 import tomllib
+from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def check_release_files(root, package):
+def check_package_metadata(root, package):
     version = package["version"]
     url = urlsplit(package.get("repository", ""))
     if url.scheme != "https" or not url.hostname or url.username or url.password:
         raise ValueError("Set a credential-free HTTPS repository URL")
     if not package.get("documentation") or not package.get("description"):
         raise ValueError("Missing documentation URL or package description")
+    check_readme(root / package["readme"], version)
+
+
+def check_readme(path, version):
+    text = path.read_text(encoding="utf-8")
+    if f'cargo add elegant-ui@{version}' not in text or f'elegant-ui = "{version}"' not in text:
+        raise ValueError(f"Update {path.name} registry examples to {version}")
+
+
+def check_release_files(root, package):
+    check_package_metadata(root, package)
+    version = package["version"]
     changes = (root / "CHANGELOG.md").read_text(encoding="utf-8")
-    if not re.search(rf"^## {re.escape(version)}(?:$|[ （])", changes, re.M):
+    if not re.search(rf"^## {re.escape(version)}(?:$|[ （])", changes, re.MULTILINE):
         raise ValueError(f"Missing CHANGELOG.md entry for {version}")
     for name in ("README.md", "README.en.md"):
-        text = (root / name).read_text(encoding="utf-8")
-        if f'cargo add elegant-ui@{version}' not in text or f'elegant-ui = "{version}"' not in text:
-            raise ValueError(f"Update {name} registry examples to {version}")
+        check_readme(root / name, version)
 
 
 def check():

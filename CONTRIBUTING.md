@@ -112,7 +112,9 @@ cargo build --locked --example accessibility --no-default-features
 
 ## 版本与发布
 
-1. 按[兼容与迁移](API.md#兼容与迁移)记录弃用和替代方案。同步 `Cargo.toml`、`Cargo.lock`、中英文 README 和[变更记录](CHANGELOG.md)的版本号。首次发布前确认仓库公开可读、包名可用且有发布权限。
+`Cargo.toml` 用 `include` 指定发布内容。包中保留库源码、构建资源、Gallery、其他示例、测试源码和必要的文本清单。crates.io 展示[精简的双语说明](CRATE.md)。组件参考、设计规范、截图基准和维护脚本留在源码仓库。新增运行时资源时同步更新发布清单与[包内容检查](tools/check_package.py)。
+
+1. 按[兼容与迁移](API.md#兼容与迁移)记录弃用和替代方案。同步 `Cargo.toml`、`Cargo.lock`、中英文 README、`CRATE.md` 和[变更记录](CHANGELOG.md)的版本号。首次发布前确认仓库公开可读、包名可用且有发布权限。
 2. 运行 `python -B -X utf8 tools/release.py` 核对版本、依赖来源和文档。完成[构建矩阵](#构建矩阵)后，在干净工作区执行 `cargo package --locked`。
-3. 运行 `python -B -X utf8 tools/check_package.py`，在独立宿主中编译包内的三个模板和全部生成程序。用 `mise publish -- --dry-run` 预演。
+3. 运行 `python -B -X utf8 tools/check_package.py`，在独立宿主中编译包说明中的示例、三个模板和全部生成程序，并在解压后的 SDK 中验证 Gallery 索引。用 `mise publish -- --dry-run` 预演。
 4. 经维护者确认后执行 `mise publish`。发布成功后记录日期、提交和版本标签，移除 README 中的待发布提示。

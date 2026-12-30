@@ -2118,25 +2118,19 @@ mod tests {
 
     #[test]
     fn gallery_index_matches_the_live_registry() {
-        let current = super::index_markdown();
-        let index = include_str!("../GALLERY.md").replace("\r\n", "\n");
-        let english = super::locale::scoped(true, super::index_markdown);
-        let translation = include_str!("../GALLERY.en.md").replace("\r\n", "\n");
-        assert!(
-            english.trim() == translation.trim(),
-            "Run gallery --index-en to update GALLERY.en.md"
-        );
-        assert!(
-            current.trim() == index.trim(),
-            "Run gallery --index to update GALLERY.md"
-        );
-        assert_eq!(
-            current
-                .lines()
-                .filter(|line| line.starts_with("| ["))
-                .count(),
-            ENTRIES.len()
-        );
+        for (english, name) in [(false, "GALLERY.md"), (true, "GALLERY.en.md")] {
+            let index = super::locale::scoped(english, super::index_markdown);
+            let rows = index.lines().filter(|line| line.starts_with("| ["));
+            assert_eq!(rows.count(), ENTRIES.len());
+
+            // The SDK can regenerate both indexes without the repository docs.
+            // tools/reference.py requires these files in a source checkout.
+            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(name);
+            if path.try_exists().unwrap() {
+                let saved = std::fs::read_to_string(path).unwrap().replace("\r\n", "\n");
+                assert_eq!(index.trim(), saved.trim(), "Regenerate {name} from Gallery");
+            }
+        }
     }
 
     #[test]

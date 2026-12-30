@@ -340,7 +340,8 @@ def build():
                         method,
                         kind,
                         sig,
-                        ",".join(fields),
+                        # The panel lists argument names separately only for constructors.
+                        ",".join(fields) if kind == "constructor" else "",
                         inherited.get(method, ""),
                         code.replace("\n", r"\n") or "-",
                     ]

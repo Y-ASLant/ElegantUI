@@ -43,10 +43,19 @@ def check():
         translations[zh] = en
 
     aliases = 0
+    used = set()
     for path in [ROOT / "examples/gallery.rs", *sorted(GALLERY.rglob("*.rs"))]:
         src = path.read_text("utf8")
-        for literal in CALL.findall(src):
+        # Include references to named strings such as the sample editor source.
+        constants = dict(re.findall(r"\bconst\s+(\w+)\s*:\s*&str\s*=\s*" + LITERAL, src))
+        values = CALL.findall(src)
+        for name in re.findall(r"\btr\(\s*([A-Z_]\w*)\s*\)", src):
+            if name not in constants:
+                raise ValueError(f"{path.name}: unknown translation constant {name}")
+            values.append(constants[name])
+        for literal in values:
             key = json.loads(literal)
+            used.add(key)
             if key not in translations:
                 raise ValueError(f"{path.name}: translate {key!r} in locale.rs")
         calls = LOCAL.findall(src)
@@ -59,6 +68,9 @@ def check():
                 json.loads(original), json.loads(localized), f"{path.name}/{method}"
             )
         aliases += len(calls)
+
+    if unused := translations.keys() - used:
+        raise ValueError(f"Unused Gallery translations: {sorted(unused)}")
 
     expected = (ROOT / "tests/visual/entries.txt").read_text("utf8").splitlines()
     records = [

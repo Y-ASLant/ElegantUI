@@ -83,17 +83,14 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "上方" => "Top",
         "上海" => "Shanghai",
         "上移" => "Up",
-        "上限" => "Maximum",
         "下一处改动" => "Next change",
         "下一条提示" => "Next tip",
         "下一种图表" => "Next chart",
         "下划线" => "Underline",
         "下午三点见？" => "Meet at 3 pm?",
-        "下拉箭头" => "Dropdown caret",
         "下方" => "Bottom",
         "下载" => "Downloads",
         "不支持的主题文件版本" => "Unsupported theme version",
-        "不确定状态" => "Indeterminate",
         "不覆盖，沿用示例构造值" => "No override. Keep the example default.",
         "不选中" => "None",
         "业务回调由宿主注册" => "The host registers business callbacks.",
@@ -157,7 +154,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "传统" => "Traditional",
         "传输中断" => "Transfer interrupted",
         "传输进度" => "Transfer progress",
-        "位置" => "Placement",
         "作者" => "Author",
         "使用中" => "In use",
         "使用加号在工作区新建项目。" => "Use the plus button to create a project.",
@@ -177,8 +173,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "保持位置" => "Keep position",
         "保留偏好设置" => "Keep preferences",
         "保留界面语言、配色与布局" => "Keep language, colors and layout",
-        "值" => "Value",
-        "值变化" => "Change",
         "值变更时通知宿主。受控值由宿主回写，实体保留自身交互状态。" => {
             "The host writes back controlled values. Entities retain their own interaction state."
         }
@@ -192,7 +186,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         }
         "允许清除" => "Clearable",
         "允许点击" => "Enable clicks",
-        "允许选择" => "Selectable",
         "入门指南" => "Getting started",
         "全局主题" => "Theme",
         "全选" => "Select all",
@@ -205,7 +198,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "关闭后使用 CPU 进行软件渲染，可能增加 CPU 占用。" => {
             "Turning this off uses software rendering and may increase CPU usage."
         }
-        "关闭按钮" => "Close button",
         "关闭时退出" => "Quit on close",
         "关闭时通知宿主清理状态并恢复焦点。" => {
             "Clean up state and restore focus on close."
@@ -255,10 +247,8 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         }
         "切换网格与列表" => "Switch grid and list",
         "切换量程" => "Change scale",
-        "列数" => "Columns",
         "列表" => "List",
         "删除" => "Delete",
-        "刷新" => "Refresh",
         "刷新间隔" => "Refresh interval",
         "剪辑" => "Clip",
         "加一" => "Increase by one",
@@ -267,7 +257,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "加载中时显示。请使用图标库中登记的名称。" => {
             "Choose a registered icon to display while loading."
         }
-        "加载图标" => "Loading icon",
         "动态" => "Activity",
         "动态行高" => "Variable height",
         "动效与手势" => "Motion & gestures",
@@ -275,14 +264,12 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "动画" => "Motion",
         "动画帧率" => "Animation frame rate",
         "动画速度" => "Speed",
-        "勾选" => "Check",
         "包含示例数据" => "Include sample data",
         "北京" => "Beijing",
         "单位" => "Unit",
         "单位制" => "Units",
         "单击遮罩可关闭此窗口。" => "Click the overlay to close this window.",
         "南京" => "Nanjing",
-        "占位提示" => "Placeholder",
         "占比" => "Share",
         "占用" => "Usage",
         "卡片" => "Card",
@@ -294,7 +281,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "原始源码" => "Source",
         "原生菜单" => "Native menu",
         "原生菜单预览" => "Native menu preview",
-        "参与 Tab 导航" => "Tab stop",
         "参数值" => "Value",
         "参数值无效，已保留上一次有效的预览和代码" => {
             "Invalid value. The preview and source still use the last valid input."
@@ -326,7 +312,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "可拖选时间范围，缺失数据的区间以断线显示。" => {
             "Drag to select a time range. Gaps show missing data."
         }
-        "可搜索" => "Searchable",
         "可用" => "Available",
         "可用 Esc 关闭侧栏。" => "Press Esc to close the sidebar.",
         "可输入 10 至 1000 FPS，实际频率受屏幕刷新率和绘制负载限制。" => {
@@ -362,7 +347,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "图像" => "Images",
         "图标" => "Icon",
         "图标动画" => "Icon motion",
-        "图标尺寸" => "Icon size",
         "图标库" => "Icons",
         "图标清单" => "Icon list",
         "图标资源" => "Icon assets",
@@ -430,8 +414,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         }
         "外层布局" => "Layout",
         "外观" => "Appearance",
-        "外部焦点" => "Focus handle",
-        "多选" => "Multiple",
         "夜间" => "Night",
         "大" => "Large",
         "大号" => "Large",
@@ -462,7 +444,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         }
         "实色" => "Solid",
         "容量提醒" => "Capacity alert",
-        "宽度" => "Width",
         "宽松" => "Comfortable",
         "对比度" => "Contrast",
         "对照" => "Comparison",
@@ -491,7 +472,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "尺寸" => "Size",
         "居中" => "Center",
         "展开侧栏" => "Expand sidebar",
-        "展开变化" => "Open change",
         "展开字段" => "Expand fields",
         "展开或折叠侧栏" => "Toggle sidebar",
         "属性" => "Properties",
@@ -541,7 +521,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "已选中" => "Selected",
         "布局" => "Layout",
         "布局属性" => "Layout properties",
-        "布局方向" => "Layout",
         "布局示例" => "Layout examples",
         "布局规范" => "Layout guide",
         "常用" => "Common",
@@ -577,7 +556,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "当前类型在此分组没有独立参数。" => {
             "This type has no properties in this group."
         }
-        "当前页" => "Page",
         "径向条形图" => "Radial bar chart",
         "待处理" => "Pending",
         "待审核" => "In review",
@@ -586,7 +564,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "快捷键" => "Shortcuts",
         "快速" => "Fast",
         "快速查看" => "Quick view",
-        "总页数" => "Total pages",
         "恢复排序" => "Reset sort",
         "恢复选项" => "Reset options",
         "恢复默认" => "Reset",
@@ -595,7 +572,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "悬停、按下或切换图标时播放反馈动画。" => {
             "Animate icons on hover, press and change."
         }
-        "悬停提示" => "Tooltip",
         "悬停目标变化时触发，不提交选择。" => {
             "Reports hover changes without committing a selection."
         }
@@ -637,7 +613,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "按下 Enter 时触发，由宿主决定是否继续提交。" => {
             "Fires on Enter. The host decides whether to submit."
         }
-        "按下样式" => "Pressed style",
         "按名称" => "By name",
         "按名称排序" => "Sort by name",
         "按大小排序" => "Sort by size",
@@ -659,14 +634,10 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         }
         "推进" => "Advance",
         "推送通知" => "Send notification",
-        "描边" => "Outline",
         "描边宽度" => "Stroke width",
-        "提交" => "Submit",
         "提交表单时调用。校验成功后再保存，避免重复提交。" => {
             "Validate before saving and prevent duplicate submissions."
         }
-        "提示位置" => "Tooltip side",
-        "提示延迟" => "Tooltip delay",
         "提醒" => "Reminders",
         "提醒偏好" => "Reminders",
         "插图" => "Illustration",
@@ -678,7 +649,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         }
         "搜索命令" => "Find a command",
         "搜索城市或拼音" => "Search by city or pinyin",
-        "搜索提示" => "Search hint",
         "搜索文件名称" => "Search files",
         "搜索格式" => "Search formats",
         "搜索图标名称" => "Search icon names",
@@ -725,7 +695,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "文字" => "Text",
         "文字大小" => "Text size",
         "文字样式" => "Text style",
-        "文本" => "Text",
         "文档" => "Documents",
         "文档分类" => "Document categories",
         "文档就绪" => "Document ready",
@@ -742,7 +711,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "新建示例窗口" => "New window",
         "新建项目" => "New project",
         "新文档" => "New document",
-        "方向" => "Axis",
         "无" => "None",
         "无匹配格式" => "No matching formats",
         "无构造参数" => "No arguments",
@@ -752,7 +720,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         }
         "无法读取系统强调色" => "Could not read the system accent",
         "无记录" => "No records",
-        "无障碍标识" => "Accessibility ID",
         "无需额外功能" => "No additional features",
         "日历" => "Calendar",
         "日期" => "Date",
@@ -764,12 +731,10 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
             "Outline a floating sidebar or draw a divider next to an inline sidebar."
         }
         "显示名称" => "Display name",
-        "显示外观" => "Appearance",
         "显示帧率" => "Show frame rate",
         "显示归档" => "Show archive",
         "显示或隐藏文本" => "Show or hide text",
         "显示提醒" => "Show reminders",
-        "显示标签" => "Show label",
         "显示标识" => "Show ID",
         "显示标题" => "Show title",
         "显示状态" => "Show state",
@@ -806,7 +771,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "杭州" => "Hangzhou",
         "松绿" => "Pine",
         "构建" => "Build",
-        "构造" => "Constructor",
         "构造参数" => "Constructor arguments",
         "林晓" => "Xiao Lin",
         "枚" => "icons",
@@ -823,10 +787,8 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "标准" => "Standard",
         "标准对比度" => "Standard",
         "标志.svg" => "Logo.svg",
-        "标签方向" => "Label side",
         "标识" => "Logo",
         "标题" => "Title",
-        "标题前缀" => "Title prefix",
         "标题栏下方的横线跟随窗口样式，切换开关可单独设置。" => {
             "Change the divider below the title bar or follow the window style."
         }
@@ -835,14 +797,12 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "标题栏示例" => "Title bar example",
         "标题栏高度" => "Title bar height",
         "校验失败" => "Invalid",
-        "校验错误" => "Validation error",
         "样式" => "Style",
         "样本" => "Sample",
         "桑基图" => "Sankey diagram",
         "检查更新" => "Check for updates",
         "概述" => "Overview",
         "模拟检查完成" => "Simulated check complete",
-        "模拟状态" => "Simulated state",
         "模拟结果" => "Simulated result",
         "模拟识别中" => "Listening…",
         "横幅" => "Banner",
@@ -884,7 +844,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "浏览组件" => "Browse components",
         "海报" => "Poster",
         "海报草稿" => "Poster draft",
-        "海蓝" => "Blue",
         "消息与协作" => "Messaging",
         "深圳" => "Shenzhen",
         "深色" => "Dark",
@@ -894,7 +853,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "清理选项" => "Cleanup",
         "清空" => "Clear",
         "清空搜索" => "Clear search",
-        "清除" => "Clear",
         "清除搜索" => "Clear search",
         "清除时由宿主取消选择，不发送空键" => {
             "Clear the host value without emitting an empty key."
@@ -909,7 +867,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
             "Reports changes while dragging. Persist the final value in on_release."
         }
         "滚动右侧内容或点击章节名称" => "Scroll on the right or click a section name",
-        "滚动回弹" => "Scroll bounce",
         "演示撤销" => "Try undo",
         "演示文本" => "Demo text",
         "演示程序" => "Demo",
@@ -921,7 +878,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "点亮星标后可在收藏页找到项目。" => {
             "Star an item to find it under Favorites."
         }
-        "点击" => "Click",
         "点击切换" => "Click to switch",
         "点击切换批次" => "Click to switch batch",
         "点击对应内容时将目标交给宿主处理。" => {
@@ -939,9 +895,7 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "点击组件名称，查看对应的 Rust 渲染函数。" => {
             "Click a component name to see its Rust render function."
         }
-        "点击遮罩关闭" => "Dismiss on outside click",
         "焦点" => "Focus",
-        "焦点顺序" => "Tab index",
         "父级展开键" => "Parent expansion keys",
         "父级显式设置展开键时，优先使用父级状态。" => {
             "Explicit expansion keys on the parent take precedence."
@@ -953,7 +907,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "状态与反馈" => "Status & feedback",
         "独立底色" => "Layer",
         "环形图" => "Donut chart",
-        "琥珀" => "Amber",
         "生成曲线" => "Generate curve",
         "用于源代码、路径和命令。" => "Used for code, paths and commands.",
         "用分号分隔 #RRGGBB，最多 32 色" => {
@@ -1008,7 +961,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "示例选项" => "Example option",
         "示例错误" => "Sample error",
         "禁用" => "Disabled",
-        "禁用选项" => "Disabled option",
         "离线" => "Offline",
         "移除" => "Remove",
         "稳定键用于保存选择。编辑名称、重排或禁用选项后，预览和代码同步更新。" => {
@@ -1021,7 +973,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "窗口过渡动画" => "Window transitions",
         "竖排" => "Vertical",
         "章节" => "Sections",
-        "竹绿" => "Green",
         "第一项" => "First item",
         "第二项" => "Second item",
         "等宽字体" => "Monospace font",
@@ -1054,8 +1005,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "素材" => "Assets",
         "索引" => "Index",
         "紧凑" => "Compact",
-        "紧凑模式" => "Compact",
-        "紫罗兰" => "Violet",
         "线程" => "Threads",
         "组件代码" => "Component",
         "组件分类" => "Categories",
@@ -1077,9 +1026,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "编辑布局" => "Edit layout",
         "编辑常用属性" => "Edit in Common",
         "编辑时自动开启搜索。" => "Editing this enables search.",
-        "编辑时自动开启搜索。初始提示为「搜索格式」。" => {
-            "Editing enables search. The initial hint is Search formats."
-        }
         "编辑网格" => "Edit grid",
         "编辑规则" => "Edit rule",
         "编辑选项" => "Edit options",
@@ -1103,8 +1049,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "节能（30 FPS）" => "Power saver (30 FPS)",
         "草稿" => "Draft",
         "菜单与弹层" => "Menus & overlays",
-        "菜单宽度" => "Menu width",
-        "菜单最大高度" => "Menu max height",
         "虚拟表格 · 20,000 行" => "Virtual table · 20,000 rows",
         "蜡烛图" => "Candlestick chart",
         "行为" => "Behavior",
@@ -1175,7 +1119,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "请选择格式" => "Choose a format",
         "读取" => "Read",
         "读取中" => "Reading",
-        "读屏名称" => "Accessible name",
         "读数" => "Reading",
         "调整内容区与标题栏、侧栏和窗口边缘的间距。" => {
             "Set the distance to the title bar, sidebar and window edges."
@@ -1203,7 +1146,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "贝塞尔" => "Bezier",
         "贴纸" => "Sticker",
         "资源" => "Resources",
-        "赤陶" => "Clay",
         "赤陶橙" => "Terracotta",
         "跟随全局" => "Global",
         "跟随强调色" => "Use accent color",
@@ -1253,7 +1195,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "选中候选项时通知宿主，保留稳定键。" => {
             "Notifies the host when a candidate is selected. Preserve the key."
         }
-        "选中索引" => "Selected index",
         "选中项" => "Selection",
         "选择一个参数值" => "Select a value.",
         "选择区段" => "Select segment",
@@ -1274,7 +1215,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "选择视图" => "Choose a view",
         "选择颜色" => "Choose color",
         "选项" => "Options",
-        "选项列表" => "Options",
         "选项变更" => "Options changed",
         "选项键" => "Key",
         "选项键不能重复" => "Each key must be unique",
@@ -1303,7 +1243,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "采样" => "Sample",
         "采样 0.5 s" => "Sample 0.5 s",
         "采样中" => "Sampling",
-        "释放" => "Release",
         "重新加载" => "Reload",
         "重新填写" => "Start over",
         "重新排序时报告原位置与目标位置。" => {
@@ -1318,10 +1257,7 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "量程 160" => "Scale 160",
         "量程 60" => "Scale 60",
         "错误" => "Error",
-        "错误提示" => "Error message",
-        "键盘交互" => "Keyboard",
         "长文档" => "Long file",
-        "间距" => "Gap",
         "间距比例" => "Spacing",
         "阅读偏好" => "Reading preferences",
         "阅读列表" => "Reading list",
@@ -1362,7 +1298,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "颜色" => "Color",
         "颜色模式" => "Color mode",
         "首页" => "Home",
-        "高亮匹配项" => "Highlight matches",
         "高亮移动时回调，执行命令请用 on_confirm。" => {
             "Only updates the highlight. Use on_confirm to execute."
         }
@@ -1370,7 +1305,6 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "高对比度或自定义背景色启用时，窗口使用实色背景。" => {
             "High contrast and custom backgrounds use solid fills."
         }
-        "高度" => "Height",
         "高级" => "Advanced",
         "高级组件" => "Advanced",
         "鸢尾紫" => "Iris",
@@ -1378,9 +1312,7 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "默认卡片式直接显示窗口背景。切换预设会保留手动设置。" => {
             "Card shows the window background between cards. Overrides survive preset changes."
         }
-        "默认展开" => "Initially open",
         "默认蓝" => "Blue",
-        "默认选中键" => "Initial key",
         "鼠标滚轮逐渐减速停止，触控板保留系统惯性。" => {
             "Ease wheel scrolling to a stop. Trackpads retain system inertia."
         }

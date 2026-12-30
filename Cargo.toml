@@ -4,12 +4,17 @@ version = "0.1.0"
 edition = "2024"
 license = "MIT"
 description = "Fluent-style desktop components, application themes and interactive examples for GPUI Kit"
-readme = "README.md"
+readme = "CRATE.md"
 documentation = "https://docs.rs/elegant-ui"
 repository = "https://github.com/Y-ASLant/ElegantUI"
-exclude = [
-    ".cargo/", ".codegraph/", ".github/", ".gitignore", "tools/", "mise.toml",
-    "/TODO.md", "/CONTRIBUTING.md", "/tests/visual/*.png", "/docs/components.tsv",
+# The showcase feature compiles the Gallery. Keep its sources, generated
+# runtime tables and test fixtures, but leave repository documentation out.
+include = [
+    "/build.rs", "/src/**/*.rs", "/src/models/heat.json", "/src/renderer/d3d11/shaders.hlsl",
+    "/resources/**/*.json", "/resources/*.svg",
+    "/examples/**/*.rs", "/examples/gallery/entries.en.tsv", "/examples/gallery/inspector/methods.tsv",
+    "/tests/**/*.rs", "/tests/visual/*.txt",
+    "/CRATE.md", "/LICENSE", "/LICENSE-APACHE", "/LICENSE-LUCIDE", "/NOTICE.md",
 ]
 keywords = ["gpui", "gui", "desktop", "widgets", "fluent"]
 categories = ["gui"]

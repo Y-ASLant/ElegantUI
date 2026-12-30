@@ -1,13 +1,29 @@
 """Regression cases for the registry archive (also run by the release CI job)."""
+import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import unittest
 
-from check_package import check_document_links
-from release import check_release_files
+from check_package import check_archive_files, check_document_links, required_files
+from release import check_package_metadata, check_release_files
 
 
 class ReleaseTests(unittest.TestCase):
+    def test_lean_archive_keeps_all_rust_sources_but_no_private_build_material(self):
+        sources = {"src/lib.rs", "tests/extra/case.rs", "examples/gallery/panel.rs",
+                   "resources/locales/fr.json", "resources/arrow.svg"}
+        excluded = {"GALLERY.md", "docs/components/Select.md", "tests/visual/sheet.png",
+                    "tools/script.py", "target/report.log"}
+        files = required_files(sources | excluded)
+        self.assertTrue(sources <= files)
+        self.assertTrue(files.isdisjoint(excluded))
+        check_archive_files(files, sources)
+        for path in excluded:
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "Unexpected"):
+                check_archive_files(files | {path}, sources)
+        for path in sources | {"LICENSE", "NOTICE.md", "CRATE.md", "tests/visual/entries.txt"}:
+            with self.subTest(path=path), self.assertRaisesRegex(ValueError, "Missing"):
+                check_archive_files(files - {path}, sources)
+
     def test_links_use_archive_spelling_and_resolve_from_their_document(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -41,17 +57,22 @@ class ReleaseTests(unittest.TestCase):
     def test_release_version_is_consistent_in_both_languages(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            package = dict(version="0.1.0", description="Demo", documentation="https://docs.rs/elegant-ui",
-                           repository="https://example.org/project")
+            package = {
+                "version": "0.1.0", "readme": "CRATE.md", "description": "Demo",
+                "documentation": "https://docs.rs/elegant-ui", "repository": "https://example.org/project",
+            }
             (root / "CHANGELOG.md").write_text("## 0.1.0（未发布）\n", encoding="utf-8")
-            for name in ["README.md", "README.en.md"]:
+            for name in ["README.md", "README.en.md", "CRATE.md"]:
                 (root / name).write_text('cargo add elegant-ui@0.1.0\nelegant-ui = "0.1.0"', encoding="utf-8")
             check_release_files(root, package)
             (root / "README.en.md").write_text("old", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "README.en.md"):
                 check_release_files(root, package)
+            with self.assertRaisesRegex(ValueError, "CRATE.md"):
+                check_package_metadata(root, dict(package, version="0.2.0"))
+            (root / "CHANGELOG.md").write_text("## 0.0.1", encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "CHANGELOG"):
-                check_release_files(root, dict(package, version="0.2.0"))
+                check_release_files(root, package)
             with self.assertRaisesRegex(ValueError, "repository"):
                 check_release_files(root, dict(package, repository=""))
 

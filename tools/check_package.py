@@ -1,25 +1,36 @@
-"""Compile the three templates and the Gallery generator output against a real .crate."""
+"""Verify source documentation, then compile the README and examples from a real .crate."""
 import argparse
 import os
 import posixpath
 import re
-from pathlib import Path
 import subprocess
 import tarfile
 import tempfile
 import tomllib
+from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-from release import check_release_files
+from release import check_package_metadata, check_release_files
 
 ROOT = Path(__file__).resolve().parents[1]
-VERSION = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["package"]["version"]
-NAME = f"elegant-ui-{VERSION}"
+PACKAGE = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["package"]
+NAME = f"{PACKAGE['name']}-{PACKAGE['version']}"
 
 
-def check_document_links(sdk):
+def source_files(root):
+    # Also works from source archives without a Git checkout.
+    for folder, dirs, names in os.walk(root):
+        dirs[:] = [
+            d for d in dirs if d not in {".git", ".codegraph", "target", "__pycache__", ".ruff_cache"}
+        ]
+        for name in names:
+            yield (Path(folder) / name).relative_to(root).as_posix()
+
+
+def check_document_links(sdk, files=None):
     # Use archive names even on case-insensitive development machines.
-    files = {p.relative_to(sdk).as_posix() for p in sdk.rglob("*") if p.is_file()}
+    if files is None:
+        files = set(source_files(sdk))
     targets = {}
     # The hand-written Kit guide links to Gallery entry points. A line can
     # still exist after an edit while pointing inside a different function.
@@ -51,7 +62,7 @@ def check_document_links(sdk):
                 if path not in targets:
                     source = (sdk / path).read_text(encoding="utf-8")
                     headings = {re.sub(r"[^\w -]", "", h.lower()).strip().replace(" ", "-")
-                                for h in re.findall(r"^#{1,6} (.+)$", source, re.M)}
+                                for h in re.findall(r"^#{1,6} (.+)$", source, re.MULTILINE)}
                     targets[path] = (len(source.splitlines()), headings)
                 length, headings = targets[path]
                 anchor = unquote(link.fragment)
@@ -65,7 +76,31 @@ def check_document_links(sdk):
                 if not valid:
                     problems.append(f"{name}:{line_number} -> {raw}")
     if problems:
-        raise ValueError("Broken links in crate:\n" + "\n".join(problems))
+        raise ValueError(f"Broken links in {sdk}:\n" + "\n".join(problems))
+
+
+def required_files(sources):
+    """Retain sources even for features not compiled by a default library build."""
+    required = {
+        "build.rs", "Cargo.toml", "Cargo.lock", "CRATE.md", "LICENSE", "LICENSE-APACHE",
+        "LICENSE-LUCIDE", "NOTICE.md", "src/renderer/d3d11/shaders.hlsl", "src/models/heat.json",
+        "examples/gallery/inspector/methods.tsv", "examples/gallery/entries.en.tsv",
+        "tests/visual/entries.txt", "tests/visual/control-states.txt", "tests/visual/expanded.txt",
+    }
+    required.update(
+        name for name in sources
+        if (name.startswith(("src/", "tests/", "examples/")) and name.endswith(".rs"))
+        or (name.startswith("resources/") and name.endswith((".json", ".svg")))
+    )
+    return required
+
+
+def check_archive_files(files, sources):
+    required = required_files(sources)
+    if missing := required - files:
+        raise ValueError(f"Missing crate files: {sorted(missing)}")
+    if extra := files - required - {"Cargo.toml.orig", ".cargo_vcs_info.json"}:
+        raise ValueError(f"Unexpected crate files: {sorted(extra)}")
 
 
 def verify(offline, contents_only=False):
@@ -86,26 +121,15 @@ def verify(offline, contents_only=False):
                     raise ValueError(entry.name)
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 dest.write_bytes(crate.extractfile(entry).read())
-        for name in [".cargo", ".codegraph", ".github", ".gitignore", "mise.toml",
-                     "tools", "renderers", "docs/components.tsv", "TODO.md", "CONTRIBUTING.md"]:
-            if (sdk / name).exists():
-                raise ValueError(f"Unexpected project file in package: {name}")
-        if any((sdk / "tests/visual").glob("*.png")):
-            raise ValueError("Visual test screenshots included in package")
-        for source in (ROOT / "tests").rglob("*.rs"):
-            if not (sdk / source.relative_to(ROOT)).is_file():
-                raise ValueError(f"Missing integration test in package: {source.relative_to(ROOT)}")
+        # Keep the full source documentation checked even when not redistributed.
+        sources = set(source_files(ROOT))
+        check_release_files(ROOT, PACKAGE)
+        check_document_links(ROOT, sources)
+        files = {p.relative_to(sdk).as_posix() for p in sdk.rglob("*") if p.is_file()}
+        check_archive_files(files, sources)
         package = tomllib.loads((sdk / "Cargo.toml").read_text(encoding="utf-8"))["package"]
-        check_release_files(sdk, package)
-        check_document_links(sdk)
-        for name in ["build.rs", "tests/visual/entries.txt", "tests/visual/control-states.txt",
-                     "tests/visual/expanded.txt", "src/renderer/d3d11/shaders.hlsl", "LICENSE",
-                     "LICENSE-APACHE", "LICENSE-LUCIDE", "NOTICE.md", "QUALITY.md",
-                     "docs/inspector-coverage.md", "examples/gallery/inspector/methods.tsv",
-                     "GALLERY.en.md", "docs/gallery-guide.en.md", "docs/kit-guide.en.md",
-                     "examples/accessibility.rs", "examples/gallery/entries.en.tsv", "docs/accessibility.md"]:
-            if not (sdk / name).is_file():
-                raise ValueError(f"Missing required file in package: {name}")
+        check_package_metadata(sdk, package)
+        check_document_links(sdk, files)
         lock = tomllib.loads((sdk / "Cargo.lock").read_text(encoding="utf-8"))
         if any(p.get("source", "").startswith("git+") for p in lock["package"]):
             raise ValueError("Git dependency in archive")
@@ -127,11 +151,20 @@ debug = 0
 """, encoding="utf-8")
         bins = work / "src/bin"
         bins.mkdir(parents=True)
+        readme = (sdk / package["readme"]).read_text(encoding="utf-8")
+        samples = re.findall(r"^```rust\n(.*?)^```", readme, re.MULTILINE | re.DOTALL)
+        if not samples:
+            raise ValueError("Missing runnable package README example")
+        for i, example in enumerate(samples):
+            (bins / f"readme_{i}.rs").write_text(example, encoding="utf-8")
         for template in ["minimal", "themed", "workbench"]:
             file = template + ".rs"
             (bins / file).write_bytes((sdk / "examples" / file).read_bytes())
         subprocess.run(["cargo", "check", *flags, "--bins", "--message-format", "short"],
                        cwd=work, check=True)
+        subprocess.run(["cargo", "test", "--locked", *flags, "--example", "gallery",
+                        "--features", "ui-tests", "gallery_index_matches_the_live_registry"],
+                       cwd=sdk, check=True)
         fixture = subprocess.check_output(["cargo", "run", "--locked", *flags, "--quiet",
                                            "--example", "gallery", "--features", "ui-tests",
                                            "--", "--emit-inspector-fixture"], cwd=sdk)
@@ -141,7 +174,7 @@ debug = 0
         (bins / "generated.rs").write_bytes(fixture)
         subprocess.run(["cargo", "check", *flags, "--bin", "generated", "--features",
                         "demos", "--message-format", "short"], cwd=work, check=True)
-        print(f"Verified {NAME} in an isolated host, 3 templates and {len(entries)} programs.")
+        print(f"Verified {NAME} in an isolated host, README, 3 templates and {len(entries)} programs.")
 
 
 if __name__ == "__main__":

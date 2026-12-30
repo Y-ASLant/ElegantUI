@@ -1,8 +1,8 @@
 # ElegantUI source notices
 
-Modified 2026-12-26 for ElegantUI. Changes include removing application and sampler dependencies, extracting reusable view state and callbacks, adapting animations and chart rendering to public GPUI Kit APIs, adding standalone examples, and adapting tests. [PORTING.md](PORTING.md) describes the components and interactions in this distribution.
+Modified 2026-12-26 for ElegantUI. Changes include removing application and sampler dependencies, extracting reusable view state and callbacks, adapting animations and chart rendering to public GPUI Kit APIs, adding standalone examples, and adapting tests. The source repository's `PORTING.md` describes the components and interactions in this distribution.
 
-Modified 2026-12-27 for window materials, motion, input and visual regression testing. ElegantUI now uses GPUI Kit from crates.io. See [VISUAL.md](VISUAL.md).
+Modified 2026-12-27 for window materials, motion, input and visual regression testing. ElegantUI now uses GPUI Kit from crates.io. See `VISUAL.md` in the source repository.
 
 The theme, motion configuration, hotkey catalog, test cases and spin arrows in resources are included in this distribution.
 
