@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+由日期实体决定单日或范围，未选时显示占位。打开日历，切换月份并选取日期。
+
 Keep DatePickerState outside render. Use range state to collect two dates.
 
-打开日历，切换月份并选取日期。
+Pick or clear a calendar date.
 
-[Gallery · date](../../examples/gallery/patterns.rs#L167) · [API](../../API.md) · [Index](README.md)
+[Gallery · date](../../examples/gallery/patterns.rs#L180) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -26,6 +28,23 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
         .disabled(false)
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("date", cx, DatePickerState::new);
+    DatePicker::new(&state)
+        .placeholder("Choose date")
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+}
+```
+
+</details>
 
 Traits · `Sizable` · `Disableable` · `OnChange`
 

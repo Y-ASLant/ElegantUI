@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+由状态保存当前页，宿主提供页面。点击箭头或圆点切换，聚焦后可用左右键、Home 和 End 导航。
+
 The selected index determines which page is visible. Preserve the state across renders.
 
-点击箭头或圆点切换，聚焦后可用左右键、Home 和 End 导航。
+Move through the slides with the controls or keyboard.
 
-[Gallery · carousel](../../examples/gallery/advanced.rs#L594) · [API](../../API.md) · [Index](README.md)
+[Gallery · carousel](../../examples/gallery/advanced.rs#L613) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -29,7 +31,26 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
 }
 ```
 
-Traits · `OnChange`
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("slides", cx, |_, _| {
+        CarouselState::new(3).with_looping(true)
+    });
+    div().w_full().h(px(112.)).child(
+        Carousel::new("gallery", &state)
+            .children(["Draft", "Review", "Release"].map(|s| div().p_3().child(s))),
+    )
+}
+```
+
+</details>
+
+Traits · `OnChange` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 

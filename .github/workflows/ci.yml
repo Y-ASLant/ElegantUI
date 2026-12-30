@@ -125,6 +125,7 @@ jobs:
           python -B -X utf8 tools/test_release.py
           python -X utf8 tools/release.py
           python -X utf8 tools/reference.py --check
+          python -B -X utf8 tools/check_gallery_locale.py
           python -B -X utf8 tools/inspector.py --check
           python -B -X utf8 tools/test_exports.py
           cargo +stable test --manifest-path tools/new-app/Cargo.toml --locked
@@ -161,3 +162,5 @@ jobs:
         run: cargo check --locked --lib --examples
       - name: Run unit tests
         run: cargo test --locked --lib --test experience --no-default-features
+      - name: Replay IME, keyboard, accessibility and touch events
+        run: cargo test --locked --example accessibility --test experience --test kit_parity --no-default-features --features ui-tests -- --test-threads=1

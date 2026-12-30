@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+推入当前窗口后显示，独立于系统通知。推送一条应用内通知，点击关闭或等待自动隐藏。不会发送系统通知。
+
 Kit queues app-local notices. This does not send an operating system notification.
 
-推送一条应用内通知，点击关闭或等待自动隐藏。不会发送系统通知。
+Send a notification within the app.
 
-[Gallery · notification](../../examples/gallery/integrations.rs#L89) · [API](../../API.md) · [Index](README.md)
+[Gallery · notification](../../examples/gallery/integrations.rs#L91) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -30,6 +32,27 @@ pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElem
         })
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    let configure = |item: Notification| item;
+    Button::new("notify")
+        .label("Send notification")
+        .on_click(move |_, w, cx| {
+            w.push_notification(
+                configure(Notification::success("Sync complete").title("Workspace")),
+                cx,
+            );
+        })
+}
+```
+
+</details>
 
 ## 构造与属性 · Construction and properties
 

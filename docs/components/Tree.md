@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+节点、展开键与选择来自树状态。点击文件夹或使用左右键展开和收起，用上下键选择节点。
+
 Keep tree state outside render. Selection and expansion have distinct callbacks.
 
-点击文件夹或使用左右键展开和收起，用上下键选择节点。
+Expand folders and select a document.
 
-[Gallery · tree_view](../../examples/gallery/controls.rs#L420) · [API](../../API.md) · [Index](README.md)
+[Gallery · tree_view](../../examples/gallery/controls.rs#L438) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -33,7 +35,30 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
 }
 ```
 
-Traits · `Sizable` · `OnChange`
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let tree = w.use_keyed_state("folders", cx, |_, cx| {
+        TreeState::new(cx).items(vec![
+            TreeItem::new("docs", "Documents")
+                .expanded(true)
+                .child(TreeItem::new("notes", "Notes")),
+        ])
+    });
+    div()
+        .w_full()
+        .h(px(110.))
+        .child(Tree::new(&tree).with_size(ControlSize::Medium))
+}
+```
+
+</details>
+
+Traits · `Sizable` · `OnChange` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 

@@ -10,7 +10,9 @@ pub(in super::super) fn message_scroller(
     });
     div().w_full().h(px(126.)).child(
         MessageScroller::new("history", state, |i, _, _| {
-            div().h(px(32.)).child(format!("第 {} 条消息", i + 1))
+            div()
+                .h(px(32.))
+                .child(local_fmt!("第 {} 条消息", "Message {}", i + 1))
         })
         .configured(props),
     )
@@ -32,11 +34,16 @@ pub(in super::super) fn native_menu(
     _cx: &mut Context<View>,
     _props: &Props,
 ) -> impl IntoElement {
-    Button::new("sort").label("排序").on_click(|event, w, cx| {
-        NativeMenu::new()
-            .menu("全选", Box::new(kit::component::input::SelectAll))
-            .show(event.position(), w, cx);
-    })
+    Button::new("sort")
+        .label(sample_text!("排序", "Sort"))
+        .on_click(|event, w, cx| {
+            NativeMenu::new()
+                .menu(
+                    sample_text!("全选", "Select all"),
+                    Box::new(kit::component::input::SelectAll),
+                )
+                .show(event.position(), w, cx);
+        })
 }
 pub(in super::super) fn questionnaire(
     w: &mut Window,
@@ -46,10 +53,19 @@ pub(in super::super) fn questionnaire(
     let state = w.use_keyed_state("survey", cx, |_, cx| {
         QuestionnaireState::new(
             vec![
-                QuestionnaireItemDefinition::new("density", "布局密度")
-                    .with_required(true)
-                    .with_choice(QuestionnaireChoiceDefinition::new("compact", "紧凑"))
-                    .with_choice(QuestionnaireChoiceDefinition::new("normal", "标准")),
+                QuestionnaireItemDefinition::new(
+                    "density",
+                    sample_text!("布局密度", "Layout density"),
+                )
+                .with_required(true)
+                .with_choice(QuestionnaireChoiceDefinition::new(
+                    "compact",
+                    sample_text!("紧凑", "Compact"),
+                ))
+                .with_choice(QuestionnaireChoiceDefinition::new(
+                    "normal",
+                    sample_text!("标准", "Standard"),
+                )),
             ],
             cx,
         )
@@ -59,7 +75,7 @@ pub(in super::super) fn questionnaire(
         Questionnaire::new(&state)
             .configured(props)
             .on_submit(|_, w, cx| {
-                Toast::new("已提交").show(w, cx);
+                Toast::new(sample_text!("已提交", "Submitted")).show(w, cx);
             }),
     )
 }
@@ -81,12 +97,12 @@ pub(in super::super) fn settings(
         },
     );
     let group = SettingGroup::new()
-        .title("常规")
-        .item(SettingItem::new("自动保存", toggle).id("auto"));
+        .title(sample_text!("常规", "General"))
+        .item(SettingItem::new(sample_text!("自动保存", "Auto save"), toggle).id("auto"));
     div().w_full().h(px(230.)).child(
         Settings::new("page")
             .state(&state)
-            .page(SettingPage::new("工作区").group(group))
+            .page(SettingPage::new(sample_text!("工作区", "Workspace")).group(group))
             .configured(props),
     )
 }
@@ -147,20 +163,33 @@ pub(in super::super) fn searchable_list(
             _: &mut Window,
             cx: &mut Context<SearchableListState<Self>>,
         ) -> kit::Task<()> {
-            self.0 = ["草稿", "项目", "已完成"]
-                .into_iter()
-                .filter(|s| s.contains(query))
-                .collect();
+            self.0 = [
+                sample_text!("草稿", "Draft"),
+                sample_text!("项目", "Project"),
+                sample_text!("已完成", "Complete"),
+            ]
+            .into_iter()
+            .filter(|s| s.contains(query))
+            .collect();
             cx.notify();
             kit::Task::ready(())
         }
     }
     let state = w.use_keyed_state("results", cx, |w, cx| {
-        SearchableListState::new(Results(vec!["草稿", "项目", "已完成"]), w, cx).searchable(true)
+        SearchableListState::new(
+            Results(vec![
+                sample_text!("草稿", "Draft"),
+                sample_text!("项目", "Project"),
+                sample_text!("已完成", "Complete"),
+            ]),
+            w,
+            cx,
+        )
+        .searchable(true)
     });
     div().h(px(148.)).w_full().child(
         SearchableList::new(&state)
-            .search_placeholder("输入关键词")
+            .search_placeholder(sample_text!("输入关键词", "Enter keywords"))
             .configured(props),
     )
 }
@@ -178,7 +207,14 @@ pub(in super::super) fn data_table(
             100
         }
         fn column(&self, i: usize, _: &App) -> TableColumn {
-            TableColumn::new(format!("col-{i}"), ["编号", "文件名"][i]).width(px(140.))
+            TableColumn::new(
+                format!("col-{i}"),
+                [
+                    sample_text!("编号", "ID"),
+                    sample_text!("文件名", "File name"),
+                ][i],
+            )
+            .width(px(140.))
         }
         fn render_td(
             &mut self,
@@ -190,14 +226,14 @@ pub(in super::super) fn data_table(
             div().child(if col == 0 {
                 row.to_string()
             } else {
-                format!("文档 {row}")
+                local_fmt!("文档 {row}", "Document {row}")
             })
         }
     }
     let state = w.use_keyed_state("table", cx, |w, cx| TableState::new(Rows, w, cx));
     div().w_full().h(px(200.)).child(
         DataTable::new(&state)
-            .accessibility_label("全部文档")
+            .accessibility_label(sample_text!("全部文档", "All documents"))
             .configured(props),
     )
 }

@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+输入实体提供原文，默认空占位，可编辑。单行文本输入，支持清空、右键编辑和焦点强调线。
+
 Own an InputState per field. Prefix, suffix and tokens are separate from typed text. Use appearance, bordered and focus_bordered to control the frame.
 
-单行文本输入，支持清空、右键编辑和焦点强调线。
+Type a name, then clear the value.
 
-[Gallery · input](../../examples/gallery/samples.rs#L1821) · [API](../../API.md) · [Index](README.md)
+[Gallery · input](../../examples/gallery/samples.rs#L1826) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -29,7 +31,26 @@ pub fn sample(input: &Entity<InputState>) -> impl IntoElement {
 }
 ```
 
-Traits · `Sizable` · `Disableable` · `OnChange`
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample(input: &Entity<InputState>) -> impl IntoElement {
+    let text = "Enter a project name";
+    let child = TextField::new(input)
+        .placeholder(text)
+        .with_size(ControlSize::Medium)
+        .disabled(false);
+    let child = div().w_full().min_w_0().child(child);
+    child
+}
+```
+
+</details>
+
+Traits · `Sizable` · `Disableable` · `OnChange` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 

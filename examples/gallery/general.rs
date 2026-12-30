@@ -1,5 +1,7 @@
 //! Small, independent examples for everyday controls.
 use super::View;
+use super::locale::english as gallery_english;
+use super::locale::tr;
 use elegant_ui::{self as ui, prelude::*};
 use gpui_kit::{AnyElement, FontWeight};
 use std::time::Duration;
@@ -28,8 +30,8 @@ pub(super) fn breadcrumb(ui: &View, _: &mut Window, cx: &mut Context<View>) -> A
         .gap_1()
         .child(
             Breadcrumb::new("path")
-                .item(BreadcrumbItem::new("home", "工作区"))
-                .when(!root, |b| b.item(BreadcrumbItem::new("drafts", "草稿")))
+                .item(BreadcrumbItem::new("home", tr("工作区")))
+                .when(!root, |b| b.item(BreadcrumbItem::new("drafts", tr("草稿"))))
                 .on_change(cx.listener(|ui, _, _, cx| {
                     ui.model_mut().general.root = true;
                     cx.notify();
@@ -39,7 +41,7 @@ pub(super) fn breadcrumb(ui: &View, _: &mut Window, cx: &mut Context<View>) -> A
             d.child(
                 Button::new("restore-path")
                     .small()
-                    .label("进入草稿")
+                    .label(tr("进入草稿"))
                     .on_click(cx.listener(|ui, _, _, cx| {
                         ui.model_mut().general.root = false;
                         cx.notify();
@@ -57,17 +59,17 @@ pub(super) fn link(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElem
         .gap_3()
         .child(
             Link::new("open-local")
-                .label("查看说明")
+                .label(tr("查看说明"))
                 .on_click(cx.listener(|ui, _, _, cx| {
                     ui.model_mut().general.link_visits += 1;
-                    ui.notify_toast(ToastKind::Info, "这是一个应用内链接");
+                    ui.notify_toast(ToastKind::Info, tr("这是一个应用内链接"));
                     cx.notify();
                 })),
         )
         .child(
             div()
                 .text_color(ui.palette().muted)
-                .child(format!("已访问 {count} 次")),
+                .child(local_fmt!("已访问 {count} 次", "Visits · {count}")),
         )
         .into_any_element()
 }
@@ -101,16 +103,16 @@ pub(super) fn separator(ui: &View, _: &mut Window, cx: &mut Context<View>) -> An
                     div()
                         .text_size(ui::design::typography::caption())
                         .text_color(p.muted)
-                        .child("今天"),
+                        .child(tr("今天")),
                 )
                 .child(rule()),
         )
         .child(
             Button::new("dash")
                 .label(if dashed {
-                    "使用实线"
+                    tr("使用实线")
                 } else {
-                    "使用虚线"
+                    tr("使用虚线")
                 })
                 .small()
                 .on_click(cx.listener(move |ui, _, _, cx| {
@@ -126,7 +128,7 @@ pub(super) fn group_box(ui: &View, _: &mut Window, cx: &mut Context<View>) -> An
     GroupBox::new()
         .id("group-sync")
         .outline()
-        .title("同步方式")
+        .title(tr("同步方式"))
         .w_full()
         .max_w(px(270.))
         .child(
@@ -134,10 +136,10 @@ pub(super) fn group_box(ui: &View, _: &mut Window, cx: &mut Context<View>) -> An
                 .flex()
                 .items_center()
                 .justify_between()
-                .child("自动同步")
+                .child(tr("自动同步"))
                 .child(
                     Switch::new("auto-sync")
-                        .label("自动同步")
+                        .label(tr("自动同步"))
                         .small()
                         .checked(sync)
                         .on_change(cx.listener(|ui, value: &bool, _, cx| {
@@ -169,14 +171,14 @@ pub(super) fn description_list(ui: &View, _: &mut Window, cx: &mut Context<View>
                     })
                     .label_width(px(48.))
                     .bordered(true)
-                    .item("名称", "简报", 1)
-                    .item("版本", "v2", 1),
+                    .item(tr("名称"), tr("简报"), 1)
+                    .item(tr("版本"), "v2", 1),
             ),
         )
         .child(
             Button::new("orientation")
                 .small()
-                .label(if vertical { "横排" } else { "竖排" })
+                .label(if vertical { tr("横排") } else { tr("竖排") })
                 .on_click(cx.listener(move |ui, _, _, cx| {
                     ui.model_mut().general.vertical = !vertical;
                     cx.notify();
@@ -188,10 +190,13 @@ pub(super) fn description_list(ui: &View, _: &mut Window, cx: &mut Context<View>
 pub(super) fn clipboard(_: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     Clipboard::new("copy-name")
         .value("elegant-ui")
-        .label("复制 elegant-ui")
+        .label(tr("复制 elegant-ui"))
         .on_copied(cx.listener(|ui, value: &SharedString, _, cx| {
             ui.model_mut().general.copied = true;
-            ui.notify_toast(ToastKind::Success, format!("已复制 {value}"));
+            ui.notify_toast(
+                ToastKind::Success,
+                local_fmt!("已复制 {value}", "Copied {value}"),
+            );
             cx.notify();
         }))
         .into_any_element()
@@ -210,7 +215,7 @@ pub(super) fn hover_card(ui: &View, _: &mut Window, cx: &mut Context<View>) -> A
             Button::new("profile")
                 .variant(Tone::Ghost)
                 .icon("UserIcon")
-                .label("林晓"),
+                .label(tr("林晓")),
         )
         .content(move |_, _, _| {
             div()
@@ -218,12 +223,16 @@ pub(super) fn hover_card(ui: &View, _: &mut Window, cx: &mut Context<View>) -> A
                 .flex()
                 .flex_col()
                 .gap_2()
-                .child(div().font_weight(FontWeight::SEMIBOLD).child("林晓"))
-                .child("设计团队")
+                .child(div().font_weight(FontWeight::SEMIBOLD).child(tr("林晓")))
+                .child(tr("设计团队"))
                 .child(
                     Button::new("follow")
                         .small()
-                        .label(if followed { "取消关注" } else { "关注" })
+                        .label(if followed {
+                            tr("取消关注")
+                        } else {
+                            tr("关注")
+                        })
                         .on_click({
                             let change = change.clone();
                             move |e, w, cx| change(e, w, cx)
@@ -247,13 +256,17 @@ pub(super) fn status_bar(ui: &View, w: &mut Window, cx: &mut Context<View>) -> A
                 .items_center()
                 .gap_1()
                 .child(ui::icon("DocumentIcon", ui.palette().muted))
-                .child("草稿"),
+                .child(tr("草稿")),
         )
         .right(
             Button::new("online")
                 .small()
                 .variant(Tone::Ghost)
-                .label(if online { "已连接" } else { "离线" })
+                .label(if online {
+                    tr("已连接")
+                } else {
+                    tr("离线")
+                })
                 .on_click(cx.listener(move |ui, _, _, cx| {
                     ui.model_mut().general.online = !online;
                     cx.notify();
@@ -264,7 +277,7 @@ pub(super) fn status_bar(ui: &View, w: &mut Window, cx: &mut Context<View>) -> A
 
 pub(super) fn live_region(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     let count = ui.model().general.notices;
-    let text = format!("共 {count} 条提醒");
+    let text = local_fmt!("共 {count} 条提醒", "Reminders · {count}");
     div()
         .flex()
         .items_center()
@@ -272,7 +285,7 @@ pub(super) fn live_region(ui: &View, _: &mut Window, cx: &mut Context<View>) -> 
         .child(
             Button::new("announce")
                 .small()
-                .label("新增提醒")
+                .label(tr("新增提醒"))
                 .on_click(cx.listener(|ui, _, _, cx| {
                     ui.model_mut().general.notices += 1;
                     cx.notify();
@@ -316,15 +329,19 @@ pub(super) fn marker(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEl
                 .with_variant(MarkerVariant::Separator)
                 .loading(busy)
                 .content(MarkerContent::new().text(if busy {
-                    "读取中"
+                    tr("读取中")
                 } else {
-                    "已读到这里"
+                    tr("已读到这里")
                 })),
         )
         .child(
             Button::new("marker-toggle")
                 .small()
-                .label(if busy { "完成" } else { "开始读取" })
+                .label(if busy {
+                    tr("完成")
+                } else {
+                    tr("开始读取")
+                })
                 .on_click(cx.listener(move |ui, _, _, cx| {
                     ui.model_mut().general.loading = !busy;
                     cx.notify();
@@ -343,17 +360,17 @@ pub(super) fn shimmer_text(ui: &View, _: &mut Window, cx: &mut Context<View>) ->
             busy,
             |d| {
                 d.child(
-                    ShimmerText::new("正在整理文档")
+                    ShimmerText::new(tr("正在整理文档"))
                         .id("shimmer")
                         .duration(Duration::from_millis(1450)),
                 )
             },
-            |d| d.child("文档就绪"),
+            |d| d.child(tr("文档就绪")),
         )
         .child(
             Button::new("shimmer-toggle")
                 .small()
-                .label(if busy { "完成" } else { "开始" })
+                .label(if busy { tr("完成") } else { tr("开始") })
                 .on_click(cx.listener(move |ui, _, _, cx| {
                     ui.model_mut().general.shimmer = !busy;
                     cx.notify();

@@ -39,23 +39,28 @@ impl Render for CorePicker {
                     .items_center()
                     .gap_2()
                     .child(format!(
-                        "已选 {} / {}",
+                        "{} {} / {}",
+                        super::caption("已选", "Selected"),
                         grid.numbers().len(),
                         grid.layout.len()
                     ))
                     .child(div().flex_1())
-                    .child(action("reset", "全选", p, false).on_click(cx.listener(
-                        |view, _, _, cx| {
-                            view.picker.reset();
-                            view.changed(cx);
-                        },
-                    )))
-                    .child(action("invert", "反选", p, false).on_click(cx.listener(
-                        |view, _, _, cx| {
-                            view.picker.invert();
-                            view.changed(cx);
-                        },
-                    ))),
+                    .child(
+                        action("reset", super::caption("全选", "Select all"), p, false).on_click(
+                            cx.listener(|view, _, _, cx| {
+                                view.picker.reset();
+                                view.changed(cx);
+                            }),
+                        ),
+                    )
+                    .child(
+                        action("invert", super::caption("反选", "Invert"), p, false).on_click(
+                            cx.listener(|view, _, _, cx| {
+                                view.picker.invert();
+                                view.changed(cx);
+                            }),
+                        ),
+                    ),
             )
             .children(grid.layout.blocks.iter().enumerate().map(|(i, block)| {
                 let tone = match block.part {
@@ -64,10 +69,10 @@ impl Render for CorePicker {
                     _ => p.cpu,
                 };
                 let label = match block.part {
-                    cores::Part::Efficient => "能效核",
-                    cores::Part::LowPower => "低功耗核",
-                    cores::Part::Performance => "性能核",
-                    _ => "处理器组",
+                    cores::Part::Efficient => super::caption("能效核", "Efficient"),
+                    cores::Part::LowPower => super::caption("低功耗核", "Low power"),
+                    cores::Part::Performance => super::caption("性能核", "Performance"),
+                    _ => super::caption("处理器组", "CPU group"),
                 };
                 let extent = grid.block_extent(i);
                 div()
@@ -132,7 +137,7 @@ impl Render for CorePicker {
                 div()
                     .text_color(p.muted)
                     .child(if grid.numbers().is_empty() {
-                        "尚未选择".to_owned()
+                        super::caption("尚未选择", "No selection").to_owned()
                     } else {
                         cores::ranges(&grid.numbers())
                     }),
@@ -237,10 +242,17 @@ impl Render for RuleEditor {
                         p,
                         "RulesIcon",
                         self.draft.name.clone(),
-                        "达到阈值时触发提示",
+                        super::caption(
+                            "达到阈值时触发提示",
+                            "Notify when the threshold is reached",
+                        ),
                         action(
                             "toggle",
-                            if enabled { "已启用" } else { "已停用" },
+                            if enabled {
+                                super::caption("已启用", "Enabled")
+                            } else {
+                                super::caption("已停用", "Disabled")
+                            },
                             p,
                             enabled,
                         )
@@ -252,15 +264,15 @@ impl Render for RuleEditor {
                     .child(layout::setting(
                         p,
                         "GaugeIcon",
-                        "监测指标",
-                        "选择一项",
+                        super::caption("监测指标", "Metric"),
+                        super::caption("选择一项", "Choose an item"),
                         choices,
                     ))
                     .child(layout::setting(
                         p,
                         "BellIcon",
-                        "触发阈值",
-                        "范围 1% 至 100%",
+                        super::caption("触发阈值", "Threshold"),
+                        super::caption("范围 1% 至 100%", "Range 1% to 100%"),
                         row,
                     )),
             )
@@ -270,13 +282,13 @@ impl Render for RuleEditor {
                     .items_center()
                     .gap_2()
                     .child(if dirty {
-                        "更改未保存"
+                        super::caption("更改未保存", "Unsaved changes")
                     } else {
-                        "已保存"
+                        super::caption("已保存", "Saved")
                     })
                     .child(div().flex_1())
                     .child(
-                        action("reset", "还原", p, false)
+                        action("reset", super::caption("还原", "Restore"), p, false)
                             .inert_dimmed(!dirty)
                             .on_click(cx.listener(|r, _, _, cx| {
                                 r.draft.clone_from(&r.saved);
@@ -284,7 +296,7 @@ impl Render for RuleEditor {
                             })),
                     )
                     .child(
-                        action("save", "保存", p, true)
+                        action("save", super::caption("保存", "Save"), p, true)
                             .inert_dimmed(!dirty || self.fields.is_empty())
                             .on_click(cx.listener(|r, _, _, cx| {
                                 r.saved.clone_from(&r.draft);
@@ -365,9 +377,9 @@ impl Render for TaskForm {
             .gap_3()
             .children(
                 [
-                    ("名称或路径", &self.target),
-                    ("参数", &self.arguments),
-                    ("起始位置", &self.folder),
+                    (super::caption("名称或路径", "Name or path"), &self.target),
+                    (super::caption("参数", "Arguments"), &self.arguments),
+                    (super::caption("起始位置", "Start in"), &self.folder),
                 ]
                 .map(|(label, state)| {
                     div()
@@ -379,11 +391,15 @@ impl Render for TaskForm {
                 }),
             )
             .when(self.error, |d| {
-                d.child(div().text_color(p.danger).child("请输入名称或路径"))
+                d.child(
+                    div()
+                        .text_color(p.danger)
+                        .child(super::caption("请输入名称或路径", "Enter a name or path")),
+                )
             })
             .child(
                 div().flex().justify_end().child(
-                    action("review", "检查输入", p, true)
+                    action("review", super::caption("检查输入", "Check input"), p, true)
                         .on_click(cx.listener(|state, _, _, cx| state.submit(cx))),
                 ),
             )

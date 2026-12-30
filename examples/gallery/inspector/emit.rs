@@ -16,11 +16,8 @@ impl Props {
                     TONES[self.tone], self.busy
                 );
                 b.push_str(&format!(".corner_radius(px({}.0))", RADII[self.radius]));
-                if self.paint != 0 {
-                    b.push_str(&format!(
-                        ".accent(kit::rgb(0x{:06x}).into())",
-                        PAINTS[self.paint]
-                    ));
+                if let Some(paint) = self.paint {
+                    b.push_str(&format!(".accent(kit::rgb(0x{:06x}).into())", paint));
                 }
                 if self.icon != 0 {
                     b.push_str(&format!(".icon({:?})", ICONS[self.icon]));
@@ -41,7 +38,8 @@ impl Props {
                 self.busy
             ),
             Ring => format!(
-                "ProgressCircle::new(\"export\").accessibility_label(\"导出进度\").value({}.0).loading({})",
+                "ProgressCircle::new(\"export\").accessibility_label({:?}).value({}.0).loading({})",
+                tr("导出进度"),
                 self.value * 20,
                 self.busy
             ),
@@ -112,7 +110,7 @@ impl Props {
         }
         let comma = if args.is_empty() { "" } else { ",\n    " };
         let row = if self.kind == Radio {
-            "    let child = RadioGroup::new(\"choices\").child(child);\n"
+            "    let child = RadioGroup::new(\"choices\").nested(props, 0).child(child);\n"
         } else if self.kind == Input {
             "    let child = div().w_full().min_w_0().child(child);\n"
         } else if self.kind == Progress {
@@ -122,6 +120,7 @@ impl Props {
         } else {
             ""
         };
+        let row = row.replace(".nested(props, 0)", &self.child_edits(0));
         let code = code.replace(").", ")\n        .") + &self.edits();
         let target = if layout {
             format!("{frame}\n        .child(child)")
@@ -182,7 +181,7 @@ impl Props {
             return Some(self.select_source());
         }
         let name = sample_name(self.id)?;
-        let source = samples::SOURCE;
+        let source = samples::source()?;
         let start = source.find(&format!("pub(in super::super) fn {name}("))?;
         let body = &source[start..];
         let end = body.find("\n}")? + 2;
@@ -196,21 +195,35 @@ impl Props {
         };
         // Substitute the trusted sample before inserting any user-authored literals.
         // A replacement must never parse a value as another code placeholder.
-        let body = if body.contains("props.configurator::") {
-            let ty = self.primary();
-            body.replace(
-                &format!("props.configurator::<{ty}>()"),
-                &format!("|item: {ty}| item{}", self.config_chain()),
-            )
-        } else {
-            body.replace(".configured(props)", &self.config_chain())
-        };
         let helper = if body.contains("grid_demo(") {
             let grid = &source[source.find("fn grid_demo(")?..];
             &grid[..grid.find("\n}")? + 2]
         } else {
             ""
         };
+        let ty = self.primary();
+        let mut replacements = vec![
+            (".configured(props)".to_owned(), self.config_chain()),
+            (
+                format!("props.configurator::<{ty}>()"),
+                format!("|item: {ty}| item{}", self.config_chain()),
+            ),
+        ];
+        for slot in 0..self.items.len() {
+            replacements.push((format!(".nested(props, {slot})"), self.child_edits(slot)));
+        }
+        let mut rest = body;
+        let mut body = String::new();
+        while let Some((offset, token, value)) = replacements
+            .iter()
+            .filter_map(|(token, value)| rest.find(token).map(|i| (i, token, value)))
+            .min_by_key(|(i, _, _)| *i)
+        {
+            body.push_str(&rest[..offset]);
+            body.push_str(value);
+            rest = &rest[offset + token.len()..];
+        }
+        body.push_str(rest);
         Some(format!(
             "pub fn sample<V: Render>({window}: &mut Window, {context}: &mut Context<V>) -> {body}\n{helper}\n"
         ))
@@ -226,9 +239,16 @@ impl Props {
         } else {
             ", features = [\"showcase\"]"
         };
+        let version = env!("CARGO_PKG_VERSION");
+        let note = if super::super::locale::english() {
+            format!(
+                "Adjust the local path. Once published, replace path with version = {version:?}."
+            )
+        } else {
+            format!("按实际位置修改本地路径。发布后可将 path 换为 version = {version:?}。")
+        };
         format!(
-            "[dependencies]\n# 按实际位置修改本地路径。版本 {} 发布后可将 path 换为 version。\nelegant-ui = {{ path = \"../ElegantUI\", default-features = false{features} }}\n",
-            env!("CARGO_PKG_VERSION")
+            "[dependencies]\n# {note}\nelegant-ui = {{ path = \"../ElegantUI\", default-features = false{features} }}\n"
         )
     }
 
@@ -248,6 +268,7 @@ impl Props {
     pub(super) fn export(&self, id: &str) -> String {
         debug_assert_eq!(self.id, id);
         if self.picker() || sample_name(id).is_some() {
+            let locale = super::super::locale::name();
             let snippet = self.component_source();
             let frame = self.frame_source();
             return format!(
@@ -263,7 +284,7 @@ impl Render for Demo {{
     }}
 }}
 fn main() {{
-    ElegantApp::new().locale("zh-CN").run(|_, _| Demo);
+    ElegantApp::new().locale({locale:?}).run(|_, _| Demo);
 }}
 "#
             );
@@ -273,9 +294,10 @@ fn main() {{
 
     fn program(&self) -> String {
         let id = self.id;
+        let locale = super::super::locale::name();
         let mut text = self.builder(true);
         if self.kind == Scenario {
-            text.push_str(&format!("\n// Enable the optional elegant-ui feature \"showcase\" for the sample data.\nfn main() {{\n    elegant_ui::showcase::run_demo({id:?}, |child, p| sample(child, p).into_any_element());\n}}\n"));
+            text.push_str(&format!("\n// Enable the optional elegant-ui feature \"showcase\" for the sample data.\nfn main() {{\n    elegant_ui::showcase::run_demo_localized({id:?}, {locale:?}, |child, p| sample(child, p).into_any_element());\n}}\n"));
             return text;
         }
         let (fields, initial, args) = match self.kind {
@@ -323,7 +345,7 @@ impl Render for Demo {{
         let widget = sample({args}p);
 "#
         ));
-        text.push_str(&format!("        div().size_full().flex().flex_col().gap_3().items_center().justify_center().p_6().bg(p.background).text_color(p.ink).child(widget){feedback}\n    }}\n}}\nfn main() {{\n    ElegantApp::new().locale(\"zh-CN\").run(Demo::new);\n}}\n"));
+        text.push_str(&format!("        div().size_full().flex().flex_col().gap_3().items_center().justify_center().p_6().bg(p.background).text_color(p.ink).child(widget){feedback}\n    }}\n}}\nfn main() {{\n    ElegantApp::new().locale({locale:?}).run(Demo::new);\n}}\n"));
         text
     }
 }

@@ -43,19 +43,92 @@ impl Drag {
         .fraction()
     }
 }
+#[derive(Clone, Copy, PartialEq)]
+enum Pointer {
+    Mouse,
+    Touch,
+}
+
+#[derive(Clone, Copy)]
+struct Grab {
+    source: Pointer,
+    origin: Point<Pixels>,
+    bounds: Bounds<Pixels>,
+}
+
+type DragHandler = Rc<dyn Fn(Drag, &mut Window, &mut App)>;
+
 #[derive(Default)]
 struct Capture {
-    origin: Cell<Option<(Point<Pixels>, Bounds<Pixels>)>>,
+    grab: Cell<Option<Grab>>,
     escape: RefCell<Option<Subscription>>,
 }
 impl Capture {
-    fn take(&self) -> Option<(Point<Pixels>, Bounds<Pixels>)> {
-        let captured = self.origin.take()?;
+    fn take(&self) -> Option<Grab> {
+        let captured = self.grab.take()?;
         self.escape.borrow_mut().take();
         Some(captured)
     }
+
+    fn begin(self: &Rc<Self>, grab: Grab, notify: &DragHandler, w: &mut Window, cx: &mut App) {
+        if self.grab.get().is_some() {
+            return;
+        }
+        self.grab.set(Some(grab));
+        let owner = w.window_handle().window_id();
+        let capture = Rc::downgrade(self);
+        let cancel = notify.clone();
+        *self.escape.borrow_mut() = Some(cx.intercept_keystrokes(move |key, w, cx| {
+            if key.keystroke.key == "escape"
+                && w.window_handle().window_id() == owner
+                && let Some(grab) = capture.upgrade().and_then(|s| s.take())
+            {
+                cancel(grab.event(Phase::Cancel, w.mouse_position()), w, cx);
+                cx.stop_propagation();
+            }
+        }));
+        if grab.source == Pointer::Touch {
+            // Claim only gestures starting inside this handle. A pan elsewhere
+            // must remain available to the nearest scrollable ancestor.
+            w.prevent_default();
+        }
+        notify(grab.event(Phase::Start, grab.origin), w, cx);
+        cx.stop_propagation();
+    }
+
+    fn update(
+        &self,
+        source: Pointer,
+        phase: Phase,
+        position: Point<Pixels>,
+        notify: &DragHandler,
+        w: &mut Window,
+        cx: &mut App,
+    ) {
+        let Some(grab) = self.grab.get().filter(|grab| grab.source == source) else {
+            return;
+        };
+        if matches!(phase, Phase::End | Phase::Cancel) {
+            self.take();
+        }
+        notify(grab.event(phase, position), w, cx);
+        cx.stop_propagation();
+    }
 }
-/// A full-size handle. Once grabbed, it follows the pointer outside its initial bounds.
+
+impl Grab {
+    fn event(self, phase: Phase, position: Point<Pixels>) -> Drag {
+        Drag {
+            phase,
+            position,
+            origin: self.origin,
+            bounds: self.bounds,
+        }
+    }
+}
+
+/// A drag handle shared by mouse and touch. Moving outside keeps the grab.
+/// A lost press, platform cancellation or Escape rolls back without committing.
 pub fn grip(
     id: impl Into<ElementId>,
     w: &mut Window,
@@ -63,101 +136,98 @@ pub fn grip(
     callback: impl Fn(Drag, &mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
     let id = id.into();
-    let start = w
+    let capture = w
         .use_keyed_state((id.clone(), "grab"), cx, |_, _| Rc::new(Capture::default()))
         .read(cx)
         .clone();
     let bounds = Rc::new(Cell::new(Bounds::<Pixels>::default()));
     let measured = bounds.clone();
-    let callback = Rc::new(callback);
+    let callback: DragHandler = Rc::new(callback);
     let begin = callback.clone();
-    let pressed = start.clone();
+    let pressed = capture.clone();
     div()
         .id(id)
         .size_full()
         .relative()
         .on_mouse_down(MouseButton::Left, move |ev, w, cx| {
-            let bounds = bounds.get();
-            pressed.origin.set(Some((ev.position, bounds)));
-            let owner = w.window_handle().window_id();
-            let capture = Rc::downgrade(&pressed);
-            let cancel = begin.clone();
-            *pressed.escape.borrow_mut() = Some(cx.intercept_keystrokes(move |key, w, cx| {
-                if key.keystroke.key == "escape"
-                    && w.window_handle().window_id() == owner
-                    && let Some((origin, bounds)) = capture.upgrade().and_then(|s| s.take())
-                {
-                    cancel(
-                        Drag {
-                            phase: Phase::Cancel,
-                            origin,
-                            position: w.mouse_position(),
-                            bounds,
-                        },
-                        w,
-                        cx,
-                    );
-                    cx.stop_propagation();
-                }
-            }));
-            begin(
-                Drag {
-                    phase: Phase::Start,
+            pressed.begin(
+                Grab {
+                    source: Pointer::Mouse,
                     origin: ev.position,
-                    position: ev.position,
-                    bounds,
+                    bounds: bounds.get(),
                 },
+                &begin,
                 w,
                 cx,
             );
-            cx.stop_propagation();
         })
         .child(
             canvas(
-                move |b, _, _| measured.set(b),
-                move |_, _, w, _| {
-                    let motion = start.clone();
-                    let notify = callback.clone();
-                    w.on_mouse_event(move |ev: &MouseMoveEvent, phase, window, cx| {
-                        if phase != DispatchPhase::Capture {
+                move |b, w, _| {
+                    measured.set(b);
+                    w.insert_hitbox(b, HitboxBehavior::Normal)
+                },
+                move |bounds, hitbox, w, _| {
+                    let touch = capture.clone();
+                    let change = callback.clone();
+                    let hitbox = hitbox.clone();
+                    w.on_mouse_event(move |ev: &TouchDragEvent, phase, w, cx| {
+                        if phase != DispatchPhase::Bubble {
                             return;
                         }
-                        if let Some((origin, bounds)) = motion.origin.get() {
-                            let phase = if ev.pressed_button == Some(MouseButton::Left) {
-                                Phase::Move
-                            } else {
-                                motion.take();
-                                Phase::Cancel
-                            };
-                            notify(
-                                Drag {
-                                    phase,
-                                    origin,
-                                    position: ev.position,
-                                    bounds,
-                                },
-                                window,
-                                cx,
-                            );
-                            cx.stop_propagation();
+                        let next = match ev.phase {
+                            TouchPhase::Started => {
+                                if !w.default_prevented()
+                                    && bounds.contains(&ev.start_position)
+                                    && hitbox.is_hovered(w)
+                                {
+                                    touch.begin(
+                                        Grab {
+                                            source: Pointer::Touch,
+                                            origin: ev.start_position,
+                                            bounds,
+                                        },
+                                        &change,
+                                        w,
+                                        cx,
+                                    );
+                                }
+                                return;
+                            }
+                            TouchPhase::Moved => Phase::Move,
+                            TouchPhase::Ended => Phase::End,
+                            TouchPhase::Cancelled => Phase::Cancel,
+                        };
+                        if touch
+                            .grab
+                            .get()
+                            .is_some_and(|g| g.origin == ev.start_position)
+                        {
+                            touch.update(Pointer::Touch, next, ev.position, &change, w, cx);
                         }
                     });
-                    w.on_mouse_event(move |ev: &MouseUpEvent, phase, window, cx| {
-                        if phase == DispatchPhase::Capture
-                            && ev.button == MouseButton::Left
-                            && let Some((origin, bounds)) = start.take()
-                        {
-                            callback(
-                                Drag {
-                                    phase: Phase::End,
-                                    origin,
-                                    position: ev.position,
-                                    bounds,
-                                },
-                                window,
+                    let motion = capture.clone();
+                    let notify = callback.clone();
+                    w.on_mouse_event(move |ev: &MouseMoveEvent, phase, w, cx| {
+                        if phase == DispatchPhase::Capture {
+                            let next = if ev.pressed_button == Some(MouseButton::Left) {
+                                Phase::Move
+                            } else {
+                                Phase::Cancel
+                            };
+                            motion.update(Pointer::Mouse, next, ev.position, &notify, w, cx);
+                        }
+                    });
+                    w.on_mouse_event(move |ev: &MouseUpEvent, phase, w, cx| {
+                        if phase == DispatchPhase::Capture && ev.button == MouseButton::Left {
+                            capture.update(
+                                Pointer::Mouse,
+                                Phase::End,
+                                ev.position,
+                                &callback,
+                                w,
                                 cx,
                             );
-                            cx.stop_propagation();
                         }
                     });
                 },
@@ -201,6 +271,7 @@ impl Divider {
 }
 
 /// Divider with a wide hit target and a one-pixel resting line.
+/// Tab to it and press Left or Right to resize. Shift adjusts by one pixel.
 pub fn split(
     id: &'static str,
     p: Palette,
@@ -208,8 +279,45 @@ pub fn split(
     cx: &mut App,
     resize: impl Fn(Drag, &mut Window, &mut App) + 'static,
 ) -> Stateful<Div> {
-    grip(id, w, cx, resize)
+    let move_divider = Rc::new(resize);
+    let pointer = move_divider.clone();
+    let labels = crate::i18n::labels();
+    grip(id, w, cx, move |event, w, cx| pointer(event, w, cx))
         .debug_selector(move || format!("divider-{id}"))
+        .role(Role::Splitter)
+        .aria_label(labels.splitter)
+        .aria_description(labels.splitter_keys)
+        .tab_index(0)
+        .focus_visible(move |style| style.shadow(crate::widgets::keyboard_outline(p)))
+        .on_key_down(move |event, w, cx| {
+            let modifiers = event.keystroke.modifiers;
+            if modifiers.control || modifiers.alt || modifiers.platform {
+                return;
+            }
+            let step = if modifiers.shift { px(1.) } else { px(8.) };
+            let offset = match event.keystroke.key.as_str() {
+                "left" => -step,
+                "right" => step,
+                _ => return,
+            };
+            let start = Drag {
+                phase: Phase::Start,
+                origin: Point::default(),
+                position: Point::default(),
+                bounds: Bounds::default(),
+            };
+            move_divider(start, w, cx);
+            move_divider(
+                Drag {
+                    phase: Phase::End,
+                    position: point(offset, px(0.)),
+                    ..start
+                },
+                w,
+                cx,
+            );
+            cx.stop_propagation();
+        })
         .w(px(10.))
         .flex_shrink_0()
         .flex()

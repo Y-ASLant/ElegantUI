@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+各面板初始尺寸和约束来自宿主。拖动中间分隔线调整两侧宽度。点击还原重置左侧宽度。
+
 Keep panel state and size constraints in the host. Persist sizes only when needed.
 
-拖动中间分隔线调整两侧宽度。点击还原重置左侧宽度。
+Drag the divider and check the minimum pane size.
 
-[Gallery · resizable](../../examples/gallery/controls.rs#L372) · [API](../../API.md) · [Index](README.md)
+[Gallery · resizable](../../examples/gallery/controls.rs#L389) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -28,6 +30,25 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
     )
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let panels = w.use_keyed_state("split", cx, |_, _| ResizableState::default());
+    div().w_full().h(px(112.)).child(
+        Resizable::new("workspace")
+            .with_state(&panels)
+            .child(resizable_panel().size(px(100.)).child("Outline"))
+            .child(resizable_panel().child("Body")),
+    )
+}
+```
+
+</details>
 
 Traits · `OnChange`
 

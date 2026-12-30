@@ -1,5 +1,6 @@
 //! Editing is constrained to the typed catalog. The selected method and
 //! transient input errors never become part of the exported component.
+use super::super::locale::english as gallery_english;
 use super::super::locale::tr;
 use super::schema::Method;
 use super::*;
@@ -24,6 +25,7 @@ fn rows(text: &str) -> Vec<picker::OptionRow> {
 fn method_group(method: Method) -> usize {
     match method.kind {
         "event" => 4,
+        "alias" => 2,
         "constructor" | "runtime" | "template" => 5,
         _ if matches!(
             method.name,
@@ -40,6 +42,8 @@ fn method_group(method: Method) -> usize {
                 | "name"
                 | "secondary"
                 | "max"
+                | "keywords"
+                | "message"
                 | "count"
                 | "items"
                 | "item"
@@ -66,6 +70,8 @@ fn method_group(method: Method) -> usize {
         ) || matches!(
             method.name,
             "appearance"
+                | "menu_width"
+                | "menu_max_h"
                 | "bordered"
                 | "compact"
                 | "outline"
@@ -96,13 +102,7 @@ impl Inspector {
             .copied()
             .filter(|m| method_group(*m) == self.group)
             .collect();
-        if self.component_index > 0 {
-            for m in &mut fields {
-                if m.kind != "event" {
-                    m.kind = "template";
-                }
-            }
-        } else if p.picker() {
+        if p.picker() {
             for m in &mut fields {
                 m.kind = match m.name {
                     "items" => "options",
@@ -116,6 +116,15 @@ impl Inspector {
     }
 
     pub(super) fn entry_text(&self, key: &str) -> String {
+        if self.component_index != 0 {
+            return self
+                .props
+                .items
+                .get(self.item_index)
+                .and_then(|values| values.get(key))
+                .cloned()
+                .unwrap_or_default();
+        }
         let s = &self.props.choice;
         if self.props.picker() {
             match key {
@@ -137,6 +146,18 @@ impl Inspector {
             }
         }
         self.props.extra.get(key).cloned().unwrap_or_default()
+    }
+
+    // The first row removes an override. An unset bool is distinct from
+    // false, and an enum's own Default variant is a real Rust value.
+    fn choice_options(&self, field: Method) -> (Vec<String>, usize) {
+        let options = field.choices();
+        let raw = self.entry_text(field.name);
+        let selected = options.iter().position(|v| **v == raw).map_or(0, |i| i + 1);
+        let labels = std::iter::once(tr("沿用示例").to_owned())
+            .chain(options.iter().map(|v| v.to_string()))
+            .collect();
+        (labels, selected)
     }
 
     pub(super) fn apply_entry(&mut self, key: &'static str, raw: &str) {
@@ -166,22 +187,45 @@ impl Inspector {
             s.choice.search_hint = raw.into();
             s.choice.search = true;
         } else if m.editable() && m.validate(raw) {
+            let values = if self.component_index == 0 {
+                &mut s.extra
+            } else if let Some(values) = s.items.get_mut(self.item_index) {
+                values
+            } else {
+                return;
+            };
             // Opposite builder methods must not be enabled simultaneously.
             for family in [
                 &["vertical", "horizontal"][..],
+                &["items_start", "items_end", "items_center"][..],
+                &["label", "label_fn"][..],
+                &["description", "description_fn"][..],
                 &["pill", "outline", "segmented", "underline", "folder"][..],
             ] {
                 if family.contains(&key) {
-                    s.extra.retain(|name, _| !family.contains(name));
+                    values.retain(|name, _| !family.contains(name));
                 }
             }
-            s.extra.insert(key, raw.to_string());
+            values.insert(key, raw.to_string());
+            self.refresh_initial_state();
         } else {
             self.issue = Some(tr("参数值无效，已保留上一次有效的预览和代码"));
             return;
         }
         self.code.take();
-        self.record(format!("{key} · 参数变更"));
+        self.record(local_fmt!("{key} · 参数变更", "{key} · Parameter changed"));
+    }
+
+    // These builders are evaluated when a keyed entity is first constructed.
+    // Ordinary property changes leave the user's editing state intact.
+    fn refresh_initial_state(&mut self) {
+        if matches!(
+            self.props.primary(),
+            "Stepper" | "ShortcutRecorder" | "Grid"
+        ) || (self.props.primary() == "List" && self.component_index > 0)
+        {
+            self.revision = self.revision.wrapping_add(1);
+        }
     }
 
     fn choose(&mut self, key: &'static str, w: &mut Window, cx: &mut App) {
@@ -193,7 +237,16 @@ impl Inspector {
         self.method = Some(key);
     }
 
-    fn reset_property(&mut self, key: &'static str, w: &mut Window, cx: &mut App) {
+    pub(super) fn reset_property(&mut self, key: &'static str, w: &mut Window, cx: &mut App) {
+        if self.component_index != 0 {
+            if let Some(values) = self.props.items.get_mut(self.item_index) {
+                values.remove(key);
+            }
+            self.refresh_initial_state();
+            self.code.take();
+            self.choose(key, w, cx);
+            return;
+        }
         let defaults = Props::initial(self.entry);
         let s = &mut self.props;
         if let Some(value) = defaults.extra.get(key) {
@@ -226,11 +279,11 @@ impl Inspector {
         }
         if schema::methods(s.primary())
             .iter()
-            .any(|m| m.name == key && m.kind == "quick")
+            .any(|m| m.name == key && matches!(m.kind, "quick" | "alias"))
         {
             match key {
                 "loading" | "indeterminate" | "running" => s.busy = defaults.busy,
-                "with_size" => s.size = defaults.size,
+                "with_size" | "xsmall" | "small" | "large" => s.size = defaults.size,
                 "disabled" => s.disabled = defaults.disabled,
                 "label" | "placeholder" | "name" | "title" if !s.picker() || key == "label" => {
                     s.text = defaults.text;
@@ -244,8 +297,8 @@ impl Inspector {
                 "variant" if s.kind == Button => s.tone = defaults.tone,
                 "variant" => s.set_status(defaults.color),
                 "icon" => s.icon = defaults.icon,
-                "preview_state" => s.button_state = 0,
-                "accent" => s.paint = 0,
+                "preview_state" => s.simulation = Simulation::Natural,
+                "accent" => s.paint = None,
                 "corner_radius" => s.radius = defaults.radius,
                 "show_label" => s.show_label = false,
                 "masked" => s.masked = false,
@@ -255,6 +308,7 @@ impl Inspector {
                 _ => {}
             }
         }
+        self.refresh_initial_state();
         self.code.take();
         self.choose(key, w, cx);
     }
@@ -340,6 +394,27 @@ impl Inspector {
                 })
             })),
         )
+    }
+
+    #[cfg(feature = "ui-tests")]
+    pub(in super::super) fn show_method(
+        &mut self,
+        ty: &str,
+        key: &'static str,
+        w: &mut Window,
+        cx: &mut App,
+    ) -> bool {
+        let Some(index) = types_for(self.entry.id).iter().position(|name| *name == ty) else {
+            return false;
+        };
+        let Some(&field) = schema::methods(ty).iter().find(|method| method.name == key) else {
+            return false;
+        };
+        self.component_index = index;
+        self.item_index = 0;
+        self.group = method_group(field);
+        self.choose(key, w, cx);
+        true
     }
 
     pub(super) fn panel_body(&self, ui: &View, w: &mut Window, cx: &mut Context<View>) -> Div {
@@ -432,7 +507,9 @@ impl Inspector {
                 |ui, index, w, cx| {
                     if let Some(lab) = ui.model_mut().inspector.as_mut() {
                         lab.component_index = index;
+                        lab.item_index = 0;
                         lab.method = None;
+                        lab.issue = None;
                         if let Some(m) = lab.fields().first() {
                             lab.choose(m.name, w, cx);
                         }
@@ -441,7 +518,42 @@ impl Inspector {
                 },
                 cx,
             );
-            panel = panel.child(div().px_4().pt_2().child(target));
+            let mut bar = div()
+                .px_4()
+                .pt_2()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap_2()
+                .child(target);
+            let keys = child_slots(self.entry.id);
+            if self.component_index > 0 && keys.len() > 1 {
+                bar = bar.child(
+                    ui.select(
+                        "config-child",
+                        tr("子项"),
+                        keys.iter()
+                            .enumerate()
+                            .map(|(i, key)| format!("{} · {key}", i + 1))
+                            .collect(),
+                        Some(self.item_index),
+                        false,
+                        move |ui, index, w, cx| {
+                            if let Some(lab) = ui.model_mut().inspector.as_mut()
+                                && index < keys.len()
+                            {
+                                lab.item_index = index;
+                                if let Some(method) = lab.method {
+                                    lab.choose(method, w, cx);
+                                }
+                                cx.notify();
+                            }
+                        },
+                        cx,
+                    ),
+                );
+            }
+            panel = panel.child(bar);
         }
         let methods = self.fields();
         let Some(current) = methods
@@ -479,7 +591,12 @@ impl Inspector {
         let key = current.name;
         if current.editable() {
             let options = current.choices();
-            if options.is_empty() {
+            if current.kind == "icon" {
+                row = row.child(self.icon_editor(Some(key), cx));
+            } else if options.is_empty() {
+                if current.kind == "color" {
+                    row = row.child(self.color_editor(Some(key), w, cx));
+                }
                 row = row.child(
                     div()
                         .min_w(px(138.))
@@ -493,19 +610,20 @@ impl Inspector {
                         ),
                 );
             } else {
-                let raw = self.entry_text(key);
-                let index = options.iter().position(|v| **v == raw);
+                let (labels, index) = self.choice_options(current);
                 row = row.child(ui.select(
                     "config-choice",
                     tr("参数值"),
-                    options.iter().map(|v| v.to_string()).collect(),
-                    index,
+                    labels,
+                    Some(index),
                     false,
-                    move |ui, i, _, cx| {
-                        if let Some(lab) = ui.model_mut().inspector.as_mut()
-                            && let Some(value) = options.get(i)
-                        {
-                            lab.apply_entry(key, value);
+                    move |ui, i, w, cx| {
+                        if let Some(lab) = ui.model_mut().inspector.as_mut() {
+                            if i == 0 {
+                                lab.reset_property(key, w, cx);
+                            } else if let Some(value) = options.get(i - 1) {
+                                lab.apply_entry(key, value);
+                            }
                             cx.notify();
                         }
                     },
@@ -513,7 +631,34 @@ impl Inspector {
                 ));
             }
         }
-        if current.editable() || current.kind == "quick" {
+        if matches!(current.kind, "quick" | "alias") {
+            row = row.child(
+                ui.btn_small(
+                    "jump-editor",
+                    if self.props.picker() && matches!(key, "item" | "item_disabled") {
+                        tr("编辑选项")
+                    } else {
+                        tr("编辑常用属性")
+                    },
+                    None,
+                    Tone::Plain,
+                )
+                .on_click(cx.listener(move |ui: &mut View, _, _, cx| {
+                    if let Some(lab) = ui.model_mut().inspector.as_mut() {
+                        lab.group = if lab.props.picker() && matches!(key, "item" | "item_disabled")
+                        {
+                            7
+                        } else {
+                            0
+                        };
+                        lab.issue = None;
+                        lab.method = None;
+                        cx.notify();
+                    }
+                })),
+            );
+        }
+        if current.editable() || matches!(current.kind, "quick" | "alias") {
             row = row.child(
                 ui.btn_small("reset-one", tr("重置此项"), Some("ResetIcon"), Tone::Ghost)
                     .on_click(cx.listener(move |ui: &mut View, _, w, cx| {
@@ -529,10 +674,8 @@ impl Inspector {
                 tr("用分号分隔键=名称，键前加 ! 禁用。例：png=PNG 图像; !svg=SVG 矢量图").to_owned()
             }
             (true, "menu_width" | "menu_max_h") => tr("0 跟随默认值，预览范围 1–1024 px").into(),
-            (true, "search_placeholder") => {
-                tr("编辑时自动开启搜索。初始提示为「搜索格式」。").into()
-            }
-            _ => current.hint(),
+            (true, "search_placeholder") => tr("编辑时自动开启搜索。").into(),
+            _ => current.usage(self.inspected_type()),
         };
         let mut body = div()
             .flex()
@@ -541,39 +684,93 @@ impl Inspector {
             .p_4()
             .min_w_0()
             .child(row)
+            .child(self.method_details(current, self.inspected_type(), ui, cx))
             .child(
                 div()
                     .text_size(ui::design::typography::caption())
                     .text_color(p.muted)
-                    .child(format!("{} · {}", self.inspected_type(), current.signature)),
-            )
-            .child(
-                div()
-                    .text_size(ui::design::typography::caption())
-                    .text_color(p.muted)
-                    .child(if super::super::locale::english() {
-                        self.entry.display_description()
-                    } else {
-                        guidance(self.inspected_type())
-                    }),
+                    .child(guidance(
+                        self.inspected_type(),
+                        super::super::locale::english(),
+                    )),
             )
             .child(
                 div()
                     .text_size(ui::design::typography::caption())
                     .child(hint),
             );
-        let example = current.example(self.inspected_type());
-        if !example.is_empty() {
-            body = body.child(
-                div()
-                    .text_size(ui::design::typography::caption())
-                    .text_color(p.accent)
-                    .child(example),
-            );
-        }
         if let Some(issue) = self.issue {
             body = body.child(div().text_color(p.danger).child(issue));
         }
         panel.child(body)
+    }
+}
+
+#[cfg(all(test, feature = "ui-tests"))]
+mod tests {
+    use super::super::super::{gallery, open};
+    use super::{ENTRIES, kit, ui};
+
+    #[test]
+    fn inspector_child_resets_and_validation_do_not_change_siblings_or_parent() {
+        let mut app = kit::TestAppContext::single();
+        app.update(ui::init);
+        let (view, cx) = app.add_window_view(gallery);
+        cx.update(|w, cx| {
+            view.update(cx, |ui, cx| {
+                let entry = ENTRIES.iter().find(|e| e.id == "command").unwrap();
+                open(ui, entry, w, cx);
+                super::super::toggle(ui, entry, w, cx);
+                let lab = ui.model_mut().inspector.as_mut().unwrap();
+                let initial = lab.code();
+                lab.group = 1;
+                lab.apply_entry("placeholder", "Find a project");
+                let parent = lab.code();
+                assert_ne!(parent, initial);
+                lab.component_index = 1;
+                lab.item_index = 1;
+                lab.apply_entry("label", "Only item 2");
+                let second = lab.code();
+                assert_eq!(second.matches("Only item 2").count(), 1);
+                assert!(second.contains("Find a project"));
+                lab.item_index = 0;
+                assert_eq!(lab.entry_text("label"), "");
+                lab.apply_entry("label", "Only item 1");
+                assert!(lab.code().contains("Only item 1") && lab.code().contains("Only item 2"));
+                lab.reset_property("label", w, cx);
+                assert_eq!(lab.code(), second);
+                lab.item_index = 1;
+                lab.group = 3;
+                let field = lab
+                    .fields()
+                    .into_iter()
+                    .find(|m| m.name == "disabled")
+                    .unwrap();
+                let (labels, selected) = lab.choice_options(field);
+                assert_eq!(selected, 0);
+                assert!(!labels[selected].is_empty());
+                lab.apply_entry("disabled", "false");
+                assert_eq!(lab.choice_options(field).1, 1);
+                assert!(lab.code().contains(".disabled(false)"));
+                lab.apply_entry("disabled", "true");
+                assert_eq!(lab.choice_options(field).1, 2);
+                let disabled = lab.code();
+                assert_eq!(disabled.matches(".disabled(true)").count(), 1);
+                assert!(!lab.props.disabled);
+                lab.apply_entry("disabled", "yes");
+                assert!(lab.issue.is_some());
+                assert_eq!(lab.code(), disabled);
+                lab.reset_property("disabled", w, cx);
+                assert!(lab.issue.is_none());
+                assert_eq!(lab.choice_options(field).1, 0);
+                assert_eq!(lab.code(), second);
+                lab.group = 1;
+                lab.reset_property("label", w, cx);
+                assert_eq!(lab.code(), parent);
+                lab.component_index = 0;
+                lab.reset_property("placeholder", w, cx);
+                assert_eq!(lab.code(), initial);
+            })
+        });
     }
 }

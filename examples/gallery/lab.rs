@@ -1,4 +1,5 @@
 //! On-demand animation and process diagnostics. No work while paused.
+use super::locale::english as gallery_english;
 use super::locale::tr;
 use super::{View, ui};
 use gpui_kit::*;
@@ -146,7 +147,13 @@ impl Render for Lab {
         let playing = self.play.is_some();
         let stats = self
             .cpu
-            .map(|(cpu, mem)| format!("CPU {cpu:.1}%　内存 {:.1} MiB", mem as f64 / 1048576.))
+            .map(|(cpu, mem)| {
+                local_fmt!(
+                    "CPU {cpu:.1}%　内存 {:.1} MiB",
+                    "CPU {cpu:.1}%   Memory {:.1} MiB",
+                    mem as f64 / 1048576.
+                )
+            })
             .unwrap_or_else(|| tr("仅采样当前进程").to_owned());
         div()
             .flex()
@@ -262,8 +269,9 @@ impl Render for Lab {
                     .flex_wrap()
                     .text_size(ui::design::typography::caption())
                     .text_color(p.muted)
-                    .child(format!(
+                    .child(local_fmt!(
                         "{} / {END} ms　绘制间隔 {:.1} ms　目标 {:.1} ms　慢帧 {}",
+                        "{} / {END} ms   Interval {:.1} ms   Target {:.1} ms   Slow frames {}",
                         self.time,
                         self.frame_ms,
                         budget.as_secs_f32() * 1000.,

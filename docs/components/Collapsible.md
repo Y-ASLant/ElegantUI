@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+初始收起。点击标题或按 Enter 展开与收起，快速反向操作时平滑过渡。
+
 Initially closed. A single boolean controls expansion.
 
-点击标题或按 Enter 展开与收起，快速反向操作时平滑过渡。
+Show or hide optional information.
 
-[Gallery · collapsible](../../examples/gallery/integrations.rs#L72) · [API](../../API.md) · [Index](README.md)
+[Gallery · collapsible](../../examples/gallery/integrations.rs#L74) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -34,7 +36,31 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
 }
 ```
 
-Traits · `Sizable` · `Disableable` · `OnChange`
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("visibility", cx, |_, _| false);
+    let open = *state.read(cx);
+    Collapsible::new("details")
+        .label("More information")
+        .content("File size 12 KB")
+        .open(open)
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+        .on_change(move |v, w, cx| {
+            state.update(cx, |s, _| *s = *v);
+            w.refresh();
+        })
+}
+```
+
+</details>
+
+Traits · `Sizable` · `Disableable` · `OnChange` · `BindValue` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 

@@ -5,7 +5,9 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from reference import component_api, defaults_index
+from inspector_contracts import format_integrations, parameters, wiring
+from inspector_fields import CHILD_TYPES, CHILDREN, enum_definitions, specialized_editor
+from reference import component_api, defaults_index, signatures
 
 ROOT = Path(__file__).resolve().parents[1]
 DIR = ROOT / "examples/gallery/inspector"
@@ -115,7 +117,6 @@ TEXT = [
     "error",
     "href",
     "label",
-    "loading_icon",
     "menu_accessibility_label",
     "name",
     "placeholder",
@@ -141,13 +142,17 @@ EXCLUDE = {
 def classify(name, method, sig, active):
     if method in QUICK.get(name, "").split():
         return "quick"
+    if active and (special := specialized_editor(name, method, sig)):
+        return special
     if method in ("with_size", "disabled") and active:
         return "quick"
     if not active or method in EXCLUDE.get(name, set()):
         return "template"
-    returned = {"SearchableList": "List<D>", "DataTable": "DataTable<D>"}.get(
-        name, name
-    )
+    returned = {
+        "SearchableList": "List<D>",
+        "DataTable": "DataTable<D>",
+        "FormField": "Field",
+    }.get(name, name)
     if not re.search(r"-> (Self|" + re.escape(returned) + r")$", sig):
         return "template"
     if re.search(r"\(self\) ->", sig) and method in {
@@ -252,7 +257,14 @@ def build():
             mapping[k] = base
     if "resize" in functions:
         mapping["heat_cells"] = "resize"
-    configurable = set(BASIC)
+    configurable = set(BASIC) | CHILD_TYPES
+    for key, (child, slots) in CHILDREN.items():
+        if names[key][1:] != [child]:
+            raise ValueError(f"{key}: no unique child target for {child}")
+        if key != "radio" and any(
+            f".nested(props, {i})" not in functions[key] for i in range(len(slots))
+        ):
+            raise ValueError(f"{key}: missing child builder")
     for fn, body in functions.items():
         if ".configured(props)" in body or "props.configurator::" in body:
             if not names[fn]:
@@ -262,16 +274,34 @@ def build():
     editors = []
     summary = []
     totals = Counter()
+    omitted = []
+    shortcuts = []
+    argument_counts = Counter()
+    typed_count = 0
+    extension = {
+        name: signatures(name)[0]
+        for name in (
+            "Sizable",
+            "Disableable",
+            "Focusable",
+            "Selectable",
+            "BindValue",
+            "WriteValue",
+            "OnChange",
+        )
+    }
     for name in sorted({n for ns in names.values() for n in ns}):
         sigs, traits = component_api(name)
-        if "Sizable" in traits:
-            sigs += ["fn with_size(self, size: ControlSize) -> Self"]
-        if "Disableable" in traits:
-            sigs += ["fn disabled(self, disabled: bool) -> Self"]
-        if "OnChange" in traits and not any("fn on_change(" in s for s in sigs):
-            sigs += [
-                "fn on_change(self, handler: impl Fn(&Self::Value, &mut Window, &mut App)) -> Self"
-            ]
+        inherited = {}
+        for trait in traits:
+            for method_sig in extension[trait]:
+                key = re.search(r"fn (\w+)", method_sig)[1]
+                # Rustdoc displays the upstream Size in trait signatures. The
+                # public prelude aliases it as ControlSize to avoid GPUI Size.
+                method_sig = method_sig.replace("Into<Size>", "Into<ControlSize>")
+                if not any(re.search(rf"\bfn {key}\b", s) for s in sigs):
+                    sigs.append(method_sig)
+                    inherited[key] = trait
         handlers = {}
         counts = Counter()
         seen = set()
@@ -281,10 +311,16 @@ def build():
                 continue
             seen.add(method)
             kind = classify(name, method, sig, name in configurable)
-            if method.startswith(("on_", "subscribe")):
+            if inherited.get(method) == "Sizable" and method != "with_size":
+                kind = "alias"
+            elif inherited.get(method) == "Selectable":
+                kind = "runtime" if "&self" in sig else "template"
+            elif method.startswith(("on_", "subscribe")):
                 kind = "event"
             elif kind == "template":
-                if method in {"new", "state"}:
+                if not re.search(r"\(\s*(?:&\s*)?(?:mut )?self\b", sig) and (
+                    "-> Self" in sig or method in {"new", "state"}
+                ):
                     kind = "constructor"
                 elif re.search(r"\(\s*&(?:mut )?self\b", sig) or method in {
                     "show",
@@ -293,8 +329,34 @@ def build():
                     "build",
                 }:
                     kind = "runtime"
-            catalog.append(f"{name}\t{method}\t{kind}\t{sig}")
-            if kind not in {"quick", "event", "template", "constructor", "runtime"}:
+            fields = parameters(sig)
+            code = wiring(name, method, kind, sig)
+            if code:
+                typed_count += 1
+            catalog.append(
+                "\t".join(
+                    [
+                        name,
+                        method,
+                        kind,
+                        sig,
+                        ",".join(fields),
+                        inherited.get(method, ""),
+                        code.replace("\n", r"\n") or "-",
+                    ]
+                )
+            )
+            argument_counts[kind] += len(fields)
+            if kind == "alias":
+                shortcuts.append(method)
+            if kind not in {
+                "quick",
+                "alias",
+                "event",
+                "template",
+                "constructor",
+                "runtime",
+            }:
                 handlers[method] = kind
             counts[kind] += 1
         if name in configurable:
@@ -309,17 +371,47 @@ def build():
                 "DataTable": "<TableDelegate>",
                 "SearchableList": "<ListDelegate>",
             }.get(name, "")
-            editors.append(f"configure!({name}{generic}, {size}, {disabled}, [{ops}]);")
+            if name in CHILD_TYPES:
+                editors.append(f"configure_item!({name}, [{ops}]);")
+            else:
+                editors.append(
+                    f"configure!({name}{generic}, {size}, {disabled}, [{ops}]);"
+                )
         count = sum(counts.values())
         template = counts["template"] + counts["event"] + counts["constructor"]
-        panel = count - template - counts["runtime"]
+        panel = count - template - counts["runtime"] - counts["alias"]
+        by_kind = defaultdict(list)
+        for line in catalog[-count:]:
+            row = line.split("\t")
+            if row[0] == name and row[2] in (
+                "event",
+                "constructor",
+                "template",
+                "runtime",
+            ):
+                by_kind[row[2]].append(f"`{row[1]}`")
+        if by_kind:
+            omitted.append(
+                "| ["
+                + name
+                + "](components/"
+                + name
+                + ".md) | "
+                + " | ".join(
+                    "、".join(by_kind.get(k, [])) or "—"
+                    for k in ("constructor", "template", "event", "runtime")
+                )
+                + " |"
+            )
         totals.update(counts)
         rate = f"{panel / count:.0%}" if count else "—"
         summary.append(
-            f"| [{name}](components/{name}.md) | {count} | {panel} | {rate} | {template} | {counts['runtime']} |"
+            f"| [{name}](components/{name}.md) | {count} | {panel} | {rate} | {counts['alias']} | {template} | {counts['runtime']} |"
         )
+    format_integrations(catalog)
     generated = [
         "// Generated by tools/inspector.py. Do not hand edit.",
+        *enum_definitions(totals),
         *editors,
         "",
         "fn types_for(id: &str) -> &'static [&'static str] { match id {",
@@ -349,39 +441,88 @@ def build():
     generated += ["        _ => return None,", "    })", "}"]
     import json
 
-    generated += ["fn guidance(name: &str) -> &'static str { match name {"]
+    captions = {}
+    for row in (
+        (ROOT / "tools/inspector-names.tsv").read_text(encoding="utf8").splitlines()
+    ):
+        key, zh, en = row.split("\t")
+        if (
+            not zh.strip()
+            or not en.strip()
+            or key in captions
+            or re.search("[一-鿿]", en)
+        ):
+            raise ValueError(f"Invalid or duplicate API caption: {key}")
+        captions[key] = (zh, en)
+    if mismatch := set(captions) ^ {line.split("\t")[1] for line in catalog}:
+        raise ValueError(f"Update bilingual API captions for {sorted(mismatch)}")
+    generated += [
+        "fn property_title(key: &'static str, english: bool) -> &'static str {",
+        "let (zh,en)=match key {",
+    ]
+    for key, (zh, en) in captions.items():
+        generated.append(
+            f'    "{key}" => ({json.dumps(zh, ensure_ascii=False)}, {json.dumps(en, ensure_ascii=False)}),'
+        )
+    generated += ["    _ => return key,", "}; if english { en } else { zh }", "}", ""]
+    help_by_name = {
+        name: note
+        for name, _, note in (
+            line.split("|")
+            for line in (ROOT / "docs/components.tsv")
+            .read_text(encoding="utf8")
+            .splitlines()
+            if line and not line.startswith("#")
+        )
+    }
+    generated += [
+        "fn guidance(name: &str, english: bool) -> &'static str { match name {"
+    ]
     for name, (size, enabled, editable, note) in sorted(defaults_index().items()):
         hint = (
             f"默认尺寸 {size} · {note}" if size not in ("—", "内容", "随子项") else note
         )
-        generated.append(f'    "{name}" => {json.dumps(hint, ensure_ascii=False)},')
+        en = json.dumps(help_by_name[name], ensure_ascii=False)
+        generated.append(
+            f'    "{name}" => if english {{ {en} }} else {{ {json.dumps(hint, ensure_ascii=False)} }},'
+        )
     generated += ['    _ => "可参阅原始示例与 Rustdoc",', "}}"]
     count = sum(totals.values())
     code = totals["constructor"] + totals["event"] + totals["template"]
-    panel = count - code - totals["runtime"]
+    panel = count - code - totals["runtime"] - totals["alias"]
     report = [
         "# Gallery 参数覆盖清单",
         "",
         (
             f"按 Rustdoc 核对 {len(summary)} 个公开类型，登记 {count:,} 个方法。面板可配置 {panel} 个，"
-            f"其余 {code} 个由代码接入，{totals['runtime']} 个为运行时调用。"
+            f"{len(shortcuts)} 个是同一尺寸编辑器的快捷写法，{code} 个由代码接入，{totals['runtime']} 个为运行时调用。"
         ),
         "",
         (
             "面板占比以该类型全部登记方法为分母，包含常用属性、选项编辑和专用状态预览。"
-            "预览状态不会写入组件代码。构造参数、闭包、实体、插槽、组合子项和未提供编辑器的属性通过 Rust 接入。"
+            "预览状态不会写入组件代码。可视化配置包含组合子项和文本插槽。复杂渲染、状态实体、泛型和回调通过 Rust 接入。"
             "查询、绘制、提交等运行时操作由宿主调用。"
         ),
         "",
-        "| 组件 | 已登记 | 面板 | 面板占比 | 代码接入 | 运行时 |",
-        "| --- | ---: | ---: | ---: | ---: | ---: |",
+        f"按签名共登记 {sum(argument_counts.values()):,} 个具名参数（不含接收者），构造与回调单独归类。{typed_count} 个代码接口提供可复制的 Rust 函数，均在独立项目编译。",
+        "",
+        "| 组件 | 已登记 | 面板 | 面板占比 | 尺寸简写 | 代码接入 | 运行时 |",
+        "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
         *summary,
     ]
     report += [
         "",
+        "## 通过宿主接入的参数",
+        "",
+        "构造参数由应用决定 ID、实体和数据来源。自定义插槽、泛型和外部状态需要 Rust 类型。事件通过回调连接业务，面板不会执行输入的 Rust。运行时方法用于查询、绘制或提交。下表列出没有直接参数编辑器的入口，方法签名、参数名和所属特征见文末清单。",
+        "",
+        "| 组件 | 构造 | 组合与宿主状态 | 回调 | 运行时 |",
+        "| --- | --- | --- | --- | --- |",
+        *omitted,
+        "",
         "## 核对方式",
         "",
-        "接口签名和组件参考页均取自 Rustdoc，扩展入口包含 Sizable、Disableable 和 OnChange。以方法名为单位统计，支持同一方法的全部参数组合需另做行为验证。逐项状态见 [methods.tsv](../examples/gallery/inspector/methods.tsv)。",
+        "接口签名和组件参考页均取自 Rustdoc，扩展入口包含 Sizable、Disableable、Selectable、Focusable、OnChange、BindValue 和 WriteValue。以方法名为单位统计，支持同一方法的全部参数组合需另做行为验证。逐项状态见 [methods.tsv](../examples/gallery/inspector/methods.tsv)。",
         "",
         "修改公开构建方法后，先运行 `mise docs`，再执行 `python -B -X utf8 tools/inspector.py`。CI 同时校验 Rustdoc、目录、预览构建调用与独立示例。",
     ]

@@ -60,13 +60,22 @@ def verify(data, workspace):
         raise ValueError(
             "Compile standalone examples with their own declared dependency profile"
         )
-    for field in ("component", "program", "custom", "custom_component"):
+    for field in (
+        "component",
+        "program",
+        "custom",
+        "custom_component",
+        "english_component",
+        "english_program",
+    ):
         body = ["#![allow(dead_code)]\n#![deny(unused_imports,unused_variables)]"]
         for row in clean:
             code = row[field]
             if not code.strip() or "props.configurator::" in code:
                 raise ValueError(f"{row['id']}: incomplete {field}")
-            if field in ("component", "custom_component") and (
+            if field.startswith("english_") and re.search("[一-鿿]", code):
+                raise ValueError(f"{row['id']}: untranslated English code")
+            if field.endswith("component") and (
                 ".preview_state(" in code or re.search(r"(?m)^fn main\s*\(", code)
             ):
                 raise ValueError(f"{row['id']}: leaked preview or app lifecycle")
@@ -74,12 +83,53 @@ def verify(data, workspace):
                 "elegant_ui::showcase" in code
                 or "ui.model(" in code
                 or ".configured(props)" in code
+                or ".nested(props" in code
+                or "local_fmt!(" in code
+                or "sample_text!(" in code
             ):
                 raise ValueError(f"{row['id']} still requires the gallery")
             body.append(f"mod example_{row['id']} {{\n{code}\n}}")
         (out / (field + ".rs")).write_text(
             "\n".join(body) + "\nfn main() {}\n", encoding="utf8"
         )
+    contracts = {}
+    for row in clean:
+        for name, source in row["interfaces"].items():
+            if contracts.setdefault(name, source) != source:
+                raise ValueError(f"{name} changed across independent examples")
+    expected = set()
+    for line in (
+        (ROOT / "examples/gallery/inspector/methods.tsv")
+        .read_text(encoding="utf8")
+        .splitlines()
+    ):
+        ty, name, kind, *_ = line.split("\t")
+        if kind in ("template", "event", "constructor"):
+            expected.add(f"{ty}.{name}")
+    if set(contracts) != expected:
+        raise ValueError(
+            f"Missing or extra API integration examples: {sorted(set(contracts) ^ expected)}"
+        )
+    wiring = ["#![allow(dead_code)]", "#![deny(unused_imports,unused_variables)]"]
+    for index, (name, source) in enumerate(sorted(contracts.items())):
+        wiring.append(f"mod example_{index} {{ // {name}\n{source}\n}}")
+    (out / "interfaces.rs").write_text(
+        "\n".join(wiring) + "\nfn main() {}\n", encoding="utf8"
+    )
+    print(f"Checking {len(contracts)} copied Rust integrations.", flush=True)
+    # Keep the optional showcase host out of ordinary consumer builds.
+    showcase = [row for row in data.values() if not row["independent"]]
+    demo_code = ["#![allow(dead_code)]", "#![deny(unused_imports,unused_variables)]"]
+    for row in showcase:
+        for variant, locale in (("program", "zh-CN"), ("english_program", "en")):
+            code = row[variant]
+            launch = rf'showcase::run_demo_localized\(\s*"{re.escape(row["id"])}",\s*"{locale}",'
+            if not re.search(launch, code):
+                raise ValueError(f"{row['id']}: missing {locale} showcase launch")
+            demo_code.append(f"mod {variant}_{row['id']} {{\n{code}\n}}")
+    (out / "showcase.rs").write_text(
+        "\n".join(demo_code) + "\nfn main() {}\n", encoding="utf8"
+    )
     # This project does not depend on a gallery model or a direct GPUI dependency.
     sources = (ROOT / "tools/consumer.rs").read_text(encoding="utf8")
     for name in ["input", "button", "select"]:
@@ -110,6 +160,11 @@ debug = 0
 [features]
 full = ["elegant-ui/default"]
 ui-tests = ["elegant-ui/ui-tests"]
+demos = ["elegant-ui/showcase"]
+[[bin]]
+name = "showcase"
+path = "src/bin/showcase.rs"
+required-features = ["demos"]
 """
         + manifest,
         encoding="utf8",
@@ -120,6 +175,20 @@ ui-tests = ["elegant-ui/ui-tests"]
             cwd=workspace,
             check=True,
         )
+    subprocess.run(
+        [
+            "cargo",
+            "check",
+            "--bin",
+            "showcase",
+            "--features",
+            "demos",
+            "--message-format",
+            "short",
+        ],
+        cwd=workspace,
+        check=True,
+    )
     for profile in ("ui-tests", "full,ui-tests"):
         subprocess.run(
             [
@@ -136,7 +205,8 @@ ui-tests = ["elegant-ui/ui-tests"]
             check=True,
         )
     print(
-        f"Compiled {len(clean)} independent programs and fragments in both feature profiles."
+        f"Compiled {len(clean)} independent programs and fragments in both feature profiles "
+        f"and {len(showcase)} showcase programs in both languages."
     )
 
 

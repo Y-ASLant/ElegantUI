@@ -1,4 +1,6 @@
 //! Small, host-owned examples of composed GPUI Kit controls.
+use super::locale::english as gallery_english;
+use super::locale::tr;
 use super::{View, inspector::suite_options};
 use elegant_ui::prelude::*;
 use kit::AnyElement;
@@ -116,21 +118,25 @@ pub(super) fn button_group(ui: &View, _: &mut Window, cx: &mut Context<View>) ->
         .with_size(size)
         .disabled(disabled)
         .children(
-            [("left", "左对齐"), ("center", "居中"), ("right", "右对齐")]
-                .into_iter()
-                .enumerate()
-                .map(|(index, (key, label))| {
-                    GroupButton::new(key)
-                        .label(label)
-                        .selected(index == selected)
-                        .aria_selected(index == selected)
-                        .when(index == selected, |b| {
-                            b.font_weight(elegant_ui::theme::LABEL_WEIGHT)
-                                .when(ThemeStyle::current().high_contrast, |b| {
-                                    b.bg(palette.accent).text_color(palette.on_accent)
-                                })
-                        })
-                }),
+            [
+                ("left", tr("左对齐")),
+                ("center", tr("居中")),
+                ("right", tr("右对齐")),
+            ]
+            .into_iter()
+            .enumerate()
+            .map(|(index, (key, label))| {
+                GroupButton::new(key)
+                    .label(label)
+                    .selected(index == selected)
+                    .aria_selected(index == selected)
+                    .when(index == selected, |b| {
+                        b.font_weight(elegant_ui::theme::LABEL_WEIGHT)
+                            .when(ThemeStyle::current().high_contrast, |b| {
+                                b.bg(palette.accent).text_color(palette.on_accent)
+                            })
+                    })
+            }),
         )
         .on_change(cx.listener(|ui, indices: &[usize], _, cx| {
             if let Some(&index) = indices.first() {
@@ -144,7 +150,7 @@ pub(super) fn button_group(ui: &View, _: &mut Window, cx: &mut Context<View>) ->
 pub(super) fn toggle_button(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     let (size, disabled) = suite_options(ui, ControlSize::Medium);
     Toggle::new("pin")
-        .label("置顶")
+        .label(tr("置顶"))
         .outline()
         .checked(ui.model().families.pinned)
         .with_size(size)
@@ -160,16 +166,16 @@ pub(super) fn toggle_group(ui: &View, _: &mut Window, cx: &mut Context<View>) ->
     let (size, disabled) = suite_options(ui, ControlSize::Medium);
     let styles = ui.model().families.styles;
     ToggleGroup::new("format")
-        .accessibility_label("文字样式")
+        .accessibility_label(tr("文字样式"))
         .segmented()
         .outline()
         .with_size(size)
         .disabled(disabled)
         .children(
             [
-                ("bold", "粗体"),
-                ("italic", "斜体"),
-                ("underline", "下划线"),
+                ("bold", tr("粗体")),
+                ("italic", tr("斜体")),
+                ("underline", tr("下划线")),
             ]
             .into_iter()
             .enumerate()
@@ -192,7 +198,7 @@ pub(super) fn input_group(ui: &View, _: &mut Window, cx: &mut Context<View>) -> 
             InputGroup::new("website")
                 .with_size(size)
                 .disabled(disabled)
-                .aria_label("域名")
+                .aria_label(tr("域名"))
                 .input(InputGroupInput::new(&domain).text_left())
                 .addon(
                     InputGroupAddon::new("scheme")
@@ -204,7 +210,7 @@ pub(super) fn input_group(ui: &View, _: &mut Window, cx: &mut Context<View>) -> 
                 .addon(
                     InputGroupAddon::new("actions")
                         .align(InputGroupAddonAlignment::InlineEnd)
-                        .child(InputGroupButton::new("clear").label("清空").on_click(
+                        .child(InputGroupButton::new("clear").label(tr("清空")).on_click(
                             move |_, w, cx| {
                                 domain.update(cx, |s, cx| {
                                     s.set_value("", w, cx);
@@ -238,7 +244,7 @@ pub(super) fn otp_input(ui: &View, _: &mut Window, cx: &mut Context<View>) -> An
                 .disabled(disabled)
                 .on_change(cx.listener(|_, _, _, cx| cx.notify()))
                 .on_complete(cx.listener(|ui, _, _, cx| {
-                    ui.notify_toast(ToastKind::Success, "已填满六位数字");
+                    ui.notify_toast(ToastKind::Success, tr("已填满六位数字"));
                     cx.notify();
                 })),
         )
@@ -246,7 +252,10 @@ pub(super) fn otp_input(ui: &View, _: &mut Window, cx: &mut Context<View>) -> An
             div()
                 .text_color(ui.palette().muted)
                 .text_size(design::typography::caption())
-                .child(format!("已输入 {count} / 6 位")),
+                .child(local_fmt!(
+                    "已输入 {count} / 6 位",
+                    "{count} of 6 digits entered"
+                )),
         )
         .into_any_element()
 }
@@ -266,7 +275,7 @@ pub(super) fn vertical_slider(ui: &View, _: &mut Window, cx: &mut Context<View>)
                 .h_full()
                 .child(
                     Slider::new(usage)
-                        .label("用量")
+                        .label(tr("用量"))
                         .vertical()
                         .reverse()
                         .with_size(size)
@@ -274,7 +283,11 @@ pub(super) fn vertical_slider(ui: &View, _: &mut Window, cx: &mut Context<View>)
                         .on_change(cx.listener(|_, _, _, cx| cx.notify())),
                 ),
         )
-        .child(div().w(px(100.)).child(format!("剩余 {left:.0}%")))
+        .child(
+            div()
+                .w(px(100.))
+                .child(local_fmt!("剩余 {left:.0}%", "{left:.0}% left")),
+        )
         .into_any_element()
 }
 
@@ -286,7 +299,7 @@ pub(super) fn progress_circle(ui: &View, _: &mut Window, cx: &mut Context<View>)
         .gap_3()
         .child(
             ProgressCircle::new("export")
-                .accessibility_label("导出进度")
+                .accessibility_label(tr("导出进度"))
                 .size(design::layout::extent(56.))
                 .value(f32::from(value))
                 .child(
@@ -297,7 +310,11 @@ pub(super) fn progress_circle(ui: &View, _: &mut Window, cx: &mut Context<View>)
         )
         .child(
             Button::new("advance-progress")
-                .label(if value == 100 { "重置" } else { "推进" })
+                .label(if value == 100 {
+                    tr("重置")
+                } else {
+                    tr("推进")
+                })
                 .on_click(cx.listener(|ui, _, _, cx| {
                     let value = &mut ui.model_mut().families.progress;
                     *value = if *value == 100 { 0 } else { *value + 20 };
@@ -320,10 +337,10 @@ pub(super) fn interval_input(ui: &View, _: &mut Window, cx: &mut Context<View>) 
         .gap_1()
         .child(
             TextField::new(model)
-                .label("刷新间隔")
+                .label(tr("刷新间隔"))
                 .accessibility_id("refresh-minutes")
-                .prefix("每")
-                .suffix("分钟")
+                .prefix(tr("每"))
+                .suffix(tr("分钟"))
                 .placeholder("1–60")
                 .invalid(invalid)
                 .with_size(size)
@@ -336,7 +353,7 @@ pub(super) fn interval_input(ui: &View, _: &mut Window, cx: &mut Context<View>) 
                     .debug_selector(|| "interval-error".into())
                     .text_size(elegant_ui::design::typography::caption())
                     .text_color(Palette::current(cx).danger)
-                    .child("请输入 1–60 的整数"),
+                    .child(tr("请输入 1–60 的整数")),
             )
         })
         .into_any_element()
@@ -345,19 +362,19 @@ pub(super) fn interval_input(ui: &View, _: &mut Window, cx: &mut Context<View>) 
 pub(super) fn format_select(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     let (size, disabled) = suite_options(ui, ControlSize::Medium);
     Select::new("format-choice")
-        .label("导出格式")
-        .search_placeholder("搜索格式")
+        .label(tr("导出格式"))
+        .search_placeholder(tr("搜索格式"))
         .highlight_matches(true)
         .empty(|_, cx| {
             div()
                 .text_color(Palette::current(cx).muted)
-                .child("无匹配格式")
+                .child(tr("无匹配格式"))
         })
         .selected(ui.model().families.format.clone())
-        .item("png", "PNG 位图")
-        .item_disabled("pdf", "PDF（不可用）", true)
-        .item("svg", "SVG 矢量图")
-        .item("webp", "WebP 位图")
+        .item("png", tr("PNG 位图"))
+        .item_disabled("pdf", tr("PDF（不可用）"), true)
+        .item("svg", tr("SVG 矢量图"))
+        .item("webp", tr("WebP 位图"))
         .menu_width(px(208.))
         .menu_max_h(px(128.))
         .with_size(size)
@@ -376,12 +393,12 @@ pub(super) fn format_select(ui: &View, _: &mut Window, cx: &mut Context<View>) -
 pub(super) fn review_popover(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     let (size, disabled) = suite_options(ui, ControlSize::Medium);
     Popover::new("review")
-        .label("查看导出说明")
+        .label(tr("查看导出说明"))
         .icon("InfoIcon")
         .offset(design::space::RELATED)
         .overlay_closable(false)
         .open(ui.model().families.help)
-        .content(|_, _, _| "导出会保留原图。按 Esc 关闭说明。")
+        .content(|_, _, _| tr("导出会保留原图。按 Esc 关闭说明。"))
         .with_size(size)
         .disabled(disabled)
         .on_change(cx.listener(|ui, open: &bool, _, cx| {
@@ -394,9 +411,9 @@ pub(super) fn review_popover(ui: &View, _: &mut Window, cx: &mut Context<View>) 
 pub(super) fn sync_switch(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     let (size, disabled) = suite_options(ui, ControlSize::Medium);
     Switch::new("sync")
-        .label("自动同步")
+        .label(tr("自动同步"))
         .label_side(Side::Right)
-        .tooltip("自动同步")
+        .tooltip(tr("自动同步"))
         .color(ui.palette().success)
         .checked(ui.model().families.sync)
         .with_size(size)

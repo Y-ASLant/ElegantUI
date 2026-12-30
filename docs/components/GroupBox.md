@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+由宿主组合标题和内容。切换自动同步。外框为标题和一组相关控件提供边界。
+
 Keep grouped controls in a titled container and choose a visual variant.
 
-切换自动同步。外框为标题和一组相关控件提供边界。
+Group related content under a heading.
 
-[Gallery · group_box](../../examples/gallery/general.rs#L124) · [API](../../API.md) · [Index](README.md)
+[Gallery · group_box](../../examples/gallery/general.rs#L126) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -22,6 +24,21 @@ pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElem
     GroupBox::new().title("基本信息").child("已登录")
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    GroupBox::new()
+        .title("Basic information")
+        .child("Signed in")
+}
+```
+
+</details>
 
 ## 构造与属性 · Construction and properties
 

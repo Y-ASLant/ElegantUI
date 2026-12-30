@@ -1,4 +1,5 @@
 use super::View;
+use super::locale::tr;
 use super::models::{
     heat::{Bounds as Limits, Level},
     monitor::{self, Gauge, StripStyle},
@@ -26,9 +27,9 @@ pub(super) struct State {
 }
 fn readings(p: ui::Palette) -> Vec<Gauge> {
     [
-        ("完成度", 72., p.network),
-        ("占用", 38., p.memory),
-        ("配额", 86., p.io),
+        (tr("完成度"), 72., p.network),
+        (tr("占用"), 38., p.memory),
+        (tr("配额"), 86., p.io),
     ]
     .into_iter()
     .map(|(title, n, tone)| {
@@ -107,9 +108,9 @@ pub(super) fn threshold(ui: &View, _: &mut Window, cx: &mut Context<View>) -> An
     let limits = Limits::rising(80., 95.);
     let level = limits.level(n);
     let text = match level {
-        Level::Normal => "正常",
-        Level::High => "偏高",
-        Level::Critical => "严重",
+        Level::Normal => tr("正常"),
+        Level::High => tr("偏高"),
+        Level::Critical => tr("严重"),
     };
     gpui_kit::base::Button::new("simulate")
         .child(monitor::tiles(
@@ -140,7 +141,7 @@ pub(super) fn threshold_editor(ui: &View, _: &mut Window, cx: &mut Context<View>
         .child(ui.state_pill("72%".into(), if warning { "warn" } else { "ok" }))
         .child(ui.select(
             "high",
-            "阈值",
+            tr("阈值"),
             vec!["60%".into(), "80%".into(), "90%".into()],
             Some(i),
             false,
@@ -154,15 +155,15 @@ pub(super) fn composition(ui: &View, _: &mut Window, cx: &mut Context<View>) -> 
     let p = ui.palette();
     let owner = cx.weak_entity();
     let parts = [
-        ("使用中".into(), p.memory, 18.),
-        ("缓存".into(), p.cpu, 8.),
-        ("可用".into(), p.network, 6.),
+        (tr("使用中").into(), p.memory, 18.),
+        (tr("缓存").into(), p.cpu, 8.),
+        (tr("可用").into(), p.network, 6.),
     ];
     let label = ui
         .model()
         .monitors
         .selection
-        .map_or("选择区段".to_owned(), |i| {
+        .map_or(tr("选择区段").to_owned(), |i| {
             format!("{}  {} GB", parts[i].0, parts[i].2)
         });
     div()
@@ -202,7 +203,7 @@ pub(super) fn stage(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEle
                 .py_1()
                 .rounded(elegant_ui::design::radius::group())
                 .bg(ui.palette().background.opacity(0.85))
-                .child(["夜间", "日间", "白色"][i]),
+                .child([tr("夜间"), tr("日间"), tr("白色")][i]),
         )
         .with_feedback()
         .on_click(cx.listener(move |ui, _, _, cx| {
@@ -213,10 +214,10 @@ pub(super) fn stage(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEle
 }
 
 pub(super) fn editor_panel(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    ui.btn("editor", "编辑布局", Some("AdvancedIcon"), Tone::Plain)
+    ui.btn("editor", tr("编辑布局"), Some("AdvancedIcon"), Tone::Plain)
         .on_click(cx.listener(|ui, _, win, cx| {
             ui.show_panel(
-                Panel::<super::Gallery>::new("监控布局", |ui, win, cx| {
+                Panel::<super::Gallery>::new(tr("监控布局"), |ui, win, cx| {
                     ui.model().monitors.editor.view(
                         ui,
                         readings(ui.palette()),
@@ -234,10 +235,10 @@ pub(super) fn editor_panel(ui: &View, _: &mut Window, cx: &mut Context<View>) ->
 }
 
 pub(super) fn tray(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    ui.btn("tray", "打开托盘面板", Some("TrayIcon"), Tone::Plain)
+    ui.btn("tray", tr("打开托盘面板"), Some("TrayIcon"), Tone::Plain)
         .on_click(cx.listener(|ui, _, win, cx| {
             ui.show_panel(
-                Panel::<super::Gallery>::new("快速查看", |ui, win, cx| {
+                Panel::<super::Gallery>::new(tr("快速查看"), |ui, win, cx| {
                     let p = ui.palette();
                     let show = ui.model().monitors.tray;
                     let mut data = readings(p);
@@ -252,11 +253,11 @@ pub(super) fn tray(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElem
                         .child(layout::setting(
                             p,
                             "EyeIcon",
-                            "显示配额",
-                            "只更改本次示例",
+                            tr("显示配额"),
+                            tr("只更改本次示例"),
                             ui.switch(
                                 "quota",
-                                "显示配额",
+                                tr("显示配额"),
                                 show,
                                 false,
                                 |ui, v, _, _| ui.model_mut().monitors.tray = v,
@@ -328,7 +329,7 @@ fn preview_window(
                     .font_weight(ui::theme::LABEL_WEIGHT)
                     .text_size(ui::design::typography::label())
                     .debug_selector(|| "monitor-title".into())
-                    .child(PREVIEW_TITLE),
+                    .child(tr(PREVIEW_TITLE)),
             )
             .content(content);
         div()
@@ -348,7 +349,7 @@ fn preview_window(
 }
 
 pub(super) fn floating(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    ui.btn("float", "打开监控窗", Some("ExternalIcon"), Tone::Plain)
+    ui.btn("float", tr("打开监控窗"), Some("ExternalIcon"), Tone::Plain)
         .on_click(cx.listener(|ui, _, parent, cx| {
             let material = ui::theme::has_material(parent, cx);
             let opts = WindowOptions {
@@ -368,11 +369,11 @@ pub(super) fn floating(ui: &View, _: &mut Window, cx: &mut Context<View>) -> Any
             };
             gpui_kit::open_window(opts, cx, move |w, cx| {
                 ui::theme::mica(material, w, cx);
-                w.set_window_title(PREVIEW_TITLE);
+                w.set_window_title(tr(PREVIEW_TITLE));
                 cx.new(|cx| preview_window(w, cx))
             })
             .detach_and_log_err(cx);
-            ui.notify_toast(ToastKind::Info, "正在打开监控预览");
+            ui.notify_toast(ToastKind::Info, tr("正在打开监控预览"));
             cx.notify();
         }))
         .into_any_element()

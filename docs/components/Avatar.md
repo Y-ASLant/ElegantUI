@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+无图像时回退到名称缩写，默认无状态点。点击头像切换用户，查看姓名缩写、默认头像和在线状态。
+
 The name supplies fallback initials. Provide an optional image, status and activation handler.
 
-点击头像切换用户，查看姓名缩写、默认头像和在线状态。
+See how a name or status appears when a photo is missing.
 
-[Gallery · avatar](../../examples/gallery/controls.rs#L112) · [API](../../API.md) · [Index](README.md)
+[Gallery · avatar](../../examples/gallery/controls.rs#L117) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

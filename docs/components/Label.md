@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+默认明文，启用遮盖后不泄露原文。点击必填标签，让关联的输入框获得焦点。
+
 Plain text by default. Connect the target focus handle for keyboard and pointer activation.
 
-点击必填标签，让关联的输入框获得焦点。
+Compare plain, masked and selectable text.
 
-[Gallery · label](../../examples/gallery/essentials.rs#L225) · [API](../../API.md) · [Index](README.md)
+[Gallery · label](../../examples/gallery/essentials.rs#L242) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -26,6 +28,23 @@ pub fn sample() -> impl IntoElement {
     child
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample() -> impl IntoElement {
+    let text = "Label";
+    let child = Label::new(text)
+        .with_size(ControlSize::Medium)
+        .disabled(false);
+    child
+}
+```
+
+</details>
 
 Traits · `Sizable` · `Disableable`
 

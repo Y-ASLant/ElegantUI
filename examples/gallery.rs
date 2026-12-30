@@ -1,4 +1,15 @@
 //! Interactive component gallery. Run with cargo run --example gallery.
+// Both branches use format! so placeholder mistakes fail the build.
+macro_rules! local_fmt {
+    ($zh:literal, $en:literal $(,$arg:expr)* $(,)?) => {{
+        if gallery_english() {
+            format!($en $(,$arg)*)
+        } else {
+            format!($zh $(,$arg)*)
+        }
+    }};
+}
+
 // Gallery owns the demo dependency. A normal library build never links it.
 #[cfg(not(feature = "models"))]
 #[path = "../src/models/mod.rs"]
@@ -272,6 +283,17 @@ impl Entry {
             self.title
         }
     }
+    /// The English title often spells out exactly the API name. In that
+    /// case the category is more useful than a second identical caption.
+    fn title_repeats_api(&self) -> bool {
+        fn normalized(s: &str) -> impl Iterator<Item = u8> + '_ {
+            s.bytes()
+                .filter(u8::is_ascii_alphanumeric)
+                .map(|b| b.to_ascii_lowercase())
+        }
+        locale::english() && normalized(self.display_title()).eq(normalized(self.api))
+    }
+
     fn display_description(&self) -> &'static str {
         if locale::english() {
             locale::entry(self.id).1
@@ -310,6 +332,51 @@ impl Entry {
     }
 }
 
+// Localized data is often held by a long-lived entity, not rendered from
+// labels each frame. Create the second set lazily and keep each language's
+// drafts while sharing navigation, preferences and the current inspector.
+struct ExampleData {
+    integrations: integrations::State,
+    advanced: advanced::State,
+    suite: Box<suite::State>,
+    controls: controls::State,
+    essentials: essentials::State,
+    more: more::State,
+    inputs: inputs::State,
+    layers: layers::State,
+    tables: tables::State,
+    patterns: patterns::State,
+}
+impl ExampleData {
+    fn new(window: &mut Window, cx: &mut Context<View>) -> Self {
+        Self {
+            integrations: integrations::State::new(window, cx),
+            advanced: advanced::State::new(window, cx),
+            suite: Box::new(suite::State::new(window, cx)),
+            controls: controls::State::new(window, cx),
+            essentials: essentials::State::new(window, cx),
+            more: more::State::new(window, cx),
+            inputs: inputs::State::new(window, cx),
+            layers: Default::default(),
+            tables: tables::State::new(window, cx),
+            patterns: patterns::State::new(window, cx),
+        }
+    }
+}
+
+impl Gallery {
+    fn switch_language(&mut self, previous: bool, w: &mut Window, cx: &mut Context<View>) {
+        self.examples.suite.cancel_pending();
+        let other = self
+            .alternate
+            .get_or_insert_with(|| Box::new(ExampleData::new(w, cx)));
+        std::mem::swap(&mut self.examples, other);
+        if let Some(lab) = &mut self.inspector {
+            lab.switch_language(previous, w, cx);
+        }
+    }
+}
+
 struct Gallery {
     inspector: Option<Box<inspector::Inspector>>,
     preferences: Box<preferences::State>,
@@ -317,22 +384,14 @@ struct Gallery {
     entrance: transitions::Entrance,
     hovered: Option<&'static str>,
     favorite_change: Option<(&'static str, std::time::Instant)>,
+    examples: Box<ExampleData>,
+    alternate: Option<Box<ExampleData>>,
     api: api::State,
     general: general::State,
     communication: communication::State,
-    integrations: integrations::State,
-    advanced: advanced::State,
-    suite: Box<suite::State>,
     families: Box<families::State>,
-    controls: controls::State,
-    essentials: essentials::State,
     dialogs: dialogs::State,
-    more: more::State,
-    inputs: inputs::State,
-    layers: layers::State,
-    tables: tables::State,
     plots: plots::State,
-    patterns: patterns::State,
     monitors: monitors::State,
     section: Section,
     detail: Option<&'static Entry>,
@@ -367,24 +426,39 @@ struct Gallery {
 /// drives search, preview, source and the rendering tests.
 fn index_markdown() -> String {
     use std::fmt::Write as _;
-    let mut doc = format!(
-        "# Gallery 交互示例索引\n\n画廊含 {} 类、{} 个独立示例。同一控件可展示多种组合和交互。另有 {} 个可搜索的图标名称。\n\n",
-        Category::ALL.len(),
-        ENTRIES.len(),
-        ui::assets::NAMES.len()
-    );
-    doc.push_str("运行 `cargo run --locked --example gallery`。在“全部组件”下按 `Ctrl+F` 或 `Ctrl+K` 搜索示例名或英文标识，点击卡片名称查看放大预览和渲染函数。使用 `Esc` 退出弹层或返回目录。\n\n");
-    doc.push_str("示例引用的状态定义在相应源文件和 [画廊主程序](examples/gallery.rs) 内。独立接入可参考 [普通 GPUI 视图](examples/minimal.rs)。系统操作、设备指标和报告使用示例数据。复制按钮会写入剪贴板。\n");
+    let mut doc = if locale::english() {
+        format!(
+            "# Gallery example index\n\n[中文](GALLERY.md) · [Using the Gallery](docs/gallery-guide.en.md) · [Component reference](docs/components/README.md)\n\nBrowse {} categories, {} examples and {} searchable icon names. Several examples may demonstrate different uses of one control.\n\nRun `cargo run --locked --example gallery`. Choose English in Settings, press `Ctrl+F` or `Ctrl+K` to search, then open a card for a live preview and the Rust source. Press `Esc` to dismiss a popup or return to the index.\n\nSee the [minimal application](examples/minimal.rs) for an independent view. Reports, system actions and device readings use demo data. Copy actions write to the clipboard.\n",
+            Category::ALL.len(),
+            ENTRIES.len(),
+            ui::assets::NAMES.len()
+        )
+    } else {
+        let mut zh = format!(
+            "# Gallery 交互示例索引\n\n[English](GALLERY.en.md) · [使用画廊](docs/gallery-guide.md) · [组件参考](docs/components/README.md)\n\n画廊含 {} 类、{} 个独立示例。同一控件可展示多种组合和交互。另有 {} 个可搜索的图标名称。\n\n",
+            Category::ALL.len(),
+            ENTRIES.len(),
+            ui::assets::NAMES.len()
+        );
+        zh.push_str("运行 `cargo run --locked --example gallery`。在“全部组件”下按 `Ctrl+F` 或 `Ctrl+K` 搜索示例名或英文标识，点击卡片名称查看放大预览和渲染函数。使用 `Esc` 退出弹层或返回目录。\n\n");
+        zh.push_str("示例引用的状态定义在相应源文件和 [画廊主程序](examples/gallery.rs) 内。独立接入可参考 [普通 GPUI 视图](examples/minimal.rs)。系统操作、设备指标和报告使用示例数据。复制按钮会写入剪贴板。\n");
+        zh
+    };
     for category in Category::ALL {
         let entries = ENTRIES.iter().filter(|e| e.category == category);
         let count = entries.clone().count();
-        writeln!(
-            doc,
-            "\n## {}（{}）\n\n| 示例 | 英文标识 | 交互 |\n| --- | --- | --- |",
-            category.label(),
-            count
-        )
-        .unwrap();
+        let (label, columns) = if locale::english() {
+            (
+                format!("{} ({count})", category.label()),
+                "| Example | API | Try it |",
+            )
+        } else {
+            (
+                format!("{}（{count}）", category.label()),
+                "| 示例 | 英文标识 | 交互 |",
+            )
+        };
+        writeln!(doc, "\n## {label}\n\n{columns}\n| --- | --- | --- |").unwrap();
         for entry in entries {
             let marker = format!("fn {}(", entry.id);
             let line = entry
@@ -396,7 +470,10 @@ fn index_markdown() -> String {
             writeln!(
                 doc,
                 "| [{}](examples/gallery/{}.rs#L{line}) | {} | {} |",
-                entry.title, entry.module, entry.api, entry.description
+                entry.display_title(),
+                entry.module,
+                entry.api,
+                entry.display_description()
             )
             .unwrap();
         }
@@ -411,7 +488,20 @@ impl Global for Launch {}
 
 /// Entry point used by generated examples that need the Gallery's demo models.
 pub fn run_demo(id: &'static str, decorate: fn(AnyElement, Palette) -> AnyElement) {
-    run(Some(Launch { id, decorate }));
+    run(Some(Launch { id, decorate }), None);
+}
+
+/// Open a copied showcase program in its original Gallery language.
+/// The standalone preview never writes to the Gallery's saved preferences.
+pub fn run_demo_localized(
+    id: &'static str,
+    language: &str,
+    decorate: fn(AnyElement, Palette) -> AnyElement,
+) {
+    run(
+        Some(Launch { id, decorate }),
+        Some(language.starts_with("en")),
+    );
 }
 
 pub fn main() {
@@ -423,19 +513,30 @@ pub fn main() {
         inspector::emit_fixture();
         return;
     }
-    run(None);
+    run(None, None);
 }
 
-fn run(launch: Option<Launch>) {
-    if std::env::args().nth(1).as_deref() == Some("--index") {
-        print!("{}", index_markdown());
+fn run(launch: Option<Launch>, language: Option<bool>) {
+    if let Some(mode @ ("--index" | "--index-en")) = std::env::args().nth(1).as_deref() {
+        print!("{}", locale::scoped(mode == "--index-en", index_markdown));
         return;
     }
     #[cfg(feature = "ui-tests")]
     if std::env::args().nth(1).as_deref() == Some("--check-frames") {
         ui::motion::trace::start();
     }
-    let mut profile = preferences::Profile::startup();
+    let mut profile = if let Some(english) = language {
+        let mut defaults = preferences::Profile::default();
+        defaults.options.english = english;
+        defaults
+    } else {
+        preferences::Profile::startup()
+    };
+    #[cfg(feature = "ui-tests")]
+    if std::env::args().any(|arg| arg == "--english") {
+        profile = preferences::Profile::default();
+        profile.options.english = true;
+    }
     #[cfg(all(windows, feature = "ui-tests"))]
     if std::env::args()
         .skip(1)
@@ -549,22 +650,14 @@ fn create_gallery(
         entrance: Default::default(),
         hovered: None,
         favorite_change: None,
+        examples: Box::new(ExampleData::new(window, cx)),
+        alternate: None,
         api: api::State::new(window, cx),
         general: Default::default(),
         communication: communication::State::new(window, cx),
-        integrations: integrations::State::new(window, cx),
-        advanced: advanced::State::new(window, cx),
-        suite: Box::new(suite::State::new(window, cx)),
         families: Box::new(families::State::new(window, cx)),
-        controls: controls::State::new(window, cx),
-        essentials: essentials::State::new(window, cx),
         dialogs: dialogs::State::new(window, cx),
-        more: more::State::new(window, cx),
-        inputs: inputs::State::new(window, cx),
-        layers: Default::default(),
-        tables: tables::State::new(window, cx),
         plots: Default::default(),
-        patterns: patterns::State::new(window, cx),
         monitors: Default::default(),
         section: Section::All,
         detail: cx
@@ -638,7 +731,7 @@ fn shortcuts(ui: &mut View, event: &KeyDownEvent, w: &mut Window, cx: &mut Conte
         || ui.select_in(w)
         || ui.panel_open()
         || ui.menu_open()
-        || ui.model().inputs.recorder.read(cx).active()
+        || ui.model().examples.inputs.recorder.read(cx).active()
     {
         return;
     }
@@ -724,7 +817,9 @@ fn render(ui: &mut View, w: &mut Window, cx: &mut Context<View>) -> Stateful<Div
         && let Some(entry) = ui.model().detail
     {
         let decorate = launch.decorate;
-        let child = w.with_id(entry.id, |w| (entry.render)(ui, w, cx));
+        let child = w.with_id((entry.id, usize::from(locale::english())), |w| {
+            (entry.render)(ui, w, cx)
+        });
         return div()
             .id("exported-demo")
             .size_full()
@@ -1532,7 +1627,9 @@ fn preview(ui: &View, entry: &Entry, w: &mut Window, cx: &mut Context<View>) -> 
         .when(expanded, |d| {
             d.debug_selector(|| "gallery-detail-preview".into())
         })
-        .child(w.with_id(entry.id, |w| (entry.render)(ui, w, cx)));
+        .child(w.with_id((entry.id, usize::from(locale::english())), |w| {
+            (entry.render)(ui, w, cx)
+        }));
     #[cfg(feature = "ui-tests")]
     let preview = motion_tour::measure(preview, entry.id, cx);
     preview
@@ -1591,7 +1688,11 @@ fn card(ui: &View, entry: &'static Entry, w: &mut Window, cx: &mut Context<View>
                         .text_size(ui::design::typography::caption())
                         .text_color(p.muted)
                         .line_height(ui::design::typography::caption() + ui::design::space::COMPACT)
-                        .child(entry.api),
+                        .child(if entry.title_repeats_api() {
+                            entry.category.label()
+                        } else {
+                            entry.api
+                        }),
                 ),
         )
         .child(div().flex_shrink_0().child(ui.moving_icon(
@@ -1685,7 +1786,12 @@ fn card(ui: &View, entry: &'static Entry, w: &mut Window, cx: &mut Context<View>
     if list {
         // At the minimum window width and large type, let the title column
         // yield space before the controls lose their horizontal gutters.
-        let min_sample = metrics::extent(192.) + card_inset() * 2.;
+        // Match the grid preview's usable width for longer English labels.
+        let min_sample = if locale::english() {
+            metrics::extent(MIN_CARD) - px(2. * BORDER)
+        } else {
+            metrics::extent(192.) + card_inset() * 2.
+        };
         card.items_center().child(description).child(
             sample
                 .flex_1()
@@ -1899,12 +2005,14 @@ fn detail(
         .items_center()
         .gap_3()
         .child(heading(entry.display_title()))
-        .child(
-            div()
-                .text_color(p.muted)
-                .text_size(ui::design::typography::subheading())
-                .child(entry.api),
-        )
+        .when(!entry.title_repeats_api(), |d| {
+            d.child(
+                div()
+                    .text_color(p.muted)
+                    .text_size(ui::design::typography::subheading())
+                    .child(entry.api),
+            )
+        })
         .child(div().flex_1())
         .child(favorite(ui, entry, w, cx).debug_selector(|| "detail-favorite".into()));
     let content = div()
@@ -2012,6 +2120,12 @@ mod tests {
     fn gallery_index_matches_the_live_registry() {
         let current = super::index_markdown();
         let index = include_str!("../GALLERY.md").replace("\r\n", "\n");
+        let english = super::locale::scoped(true, super::index_markdown);
+        let translation = include_str!("../GALLERY.en.md").replace("\r\n", "\n");
+        assert!(
+            english.trim() == translation.trim(),
+            "Run gallery --index-en to update GALLERY.en.md"
+        );
         assert!(
             current.trim() == index.trim(),
             "Run gallery --index to update GALLERY.md"

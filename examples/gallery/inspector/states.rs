@@ -133,11 +133,11 @@ pub(in super::super) fn apply(
     s.masked = case == "masked";
     s.show_label = case == "labeled";
     s.checked = case != "unchecked";
-    s.button_state = match case {
-        "hover" => 1,
-        "pressed" => 2,
-        "focus" => 3,
-        _ => 0,
+    s.simulation = match case {
+        "hover" => Simulation::Hover,
+        "pressed" => Simulation::Pressed,
+        "focus" => Simulation::Focus,
+        _ => Simulation::Natural,
     };
     if case == "error" {
         s.set_status(3);

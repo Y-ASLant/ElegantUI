@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+目标键集合初始为空，勾选和移动是两个动作。勾选列，使用箭头批量移动。顶部复选框可全选当前列表。
+
 The selected collection contains the destination keys. Checkmarks are temporary until a transfer is requested.
 
-勾选列，使用箭头批量移动。顶部复选框可全选当前列表。
+Move selected items between two lists.
 
-[Gallery · transfer_list](../../examples/gallery/suite.rs#L153) · [API](../../API.md) · [Index](README.md)
+[Gallery · transfer_list](../../examples/gallery/suite.rs#L159) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -32,6 +34,32 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
         })
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("choices", cx, |_, _| Vec::<SharedString>::new());
+    let keys = state.read(cx).clone();
+    TransferList::new("selection")
+        .items([
+            ChoiceNode::new("a", "Documents"),
+            ChoiceNode::new("b", "Icon"),
+        ])
+        .selected(keys)
+        .with_size(ControlSize::Small)
+        .disabled(false)
+        .on_change(move |v, w, cx| {
+            state.update(cx, |s, _| *s = v.to_vec());
+            w.refresh();
+        })
+}
+```
+
+</details>
 
 Traits · `Sizable` · `Disableable` · `OnChange`
 

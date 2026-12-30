@@ -2,6 +2,8 @@
 //! identifiers, which always come from the closed set of supported controls.
 #[path = "inspector/controls.rs"]
 mod controls;
+#[path = "inspector/details.rs"]
+mod details;
 #[path = "inspector/editor.rs"]
 mod editor;
 #[path = "inspector/emit.rs"]
@@ -20,7 +22,7 @@ mod schema;
 #[path = "inspector/states.rs"]
 pub(super) mod states;
 use super::locale::tr;
-use schema::Configure;
+use schema::{Configure, ConfigureItem};
 include!("inspector/configure.rs");
 include!("inspector/catalog.rs");
 
@@ -31,6 +33,7 @@ use gpui_kit::{
     *,
 };
 use ui::component::{self as c, ControlSize, Disableable, Sizable, Status, Tone};
+use ui::kit;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
@@ -117,23 +120,27 @@ const COLORS: [Status; 5] = [
     Status::Error,
     Status::Busy,
 ];
-const ICONS: [&str; 5] = ["", "CheckIcon", "SettingsIcon", "RefreshIcon", "StarIcon"];
+static ICONS: std::sync::LazyLock<Vec<&'static str>> = std::sync::LazyLock::new(|| {
+    let mut names = vec!["", "CheckIcon"];
+    names.extend(
+        ui::assets::NAMES
+            .iter()
+            .map(|(name, _)| *name)
+            .filter(|s| *s != "CheckIcon"),
+    );
+    names
+});
 const PADDING: [usize; 4] = [0, 8, 16, 24];
-const STATES: [c::PreviewState; 5] = [
-    c::PreviewState::Natural,
-    c::PreviewState::Hover,
-    c::PreviewState::Pressed,
-    c::PreviewState::Focus,
-    c::PreviewState::Disabled,
-];
+use preview::Simulation;
 const RADII: [usize; 5] = [0, 6, 10, 14, 20];
-const PAINTS: [u32; 6] = [0, 0x0067c0, 0x13865a, 0x7654c5, 0xc75029, 0xffbc32];
+const PAINTS: [u32; 5] = [0x0067c0, 0x13865a, 0x7654c5, 0xc75029, 0xffbc32];
 const WIDTH: [usize; 4] = [0, 240, 360, 480];
 
 #[derive(Clone)]
 struct Props {
     id: &'static str,
-    extra: std::collections::BTreeMap<&'static str, String>,
+    extra: schema::Overrides,
+    items: Vec<schema::Overrides>,
     choice: picker::Choice,
     kind: Kind,
     size: usize,
@@ -157,9 +164,9 @@ struct Props {
     border: bool,
     align: usize,
     tinted: bool,
-    button_state: usize,
+    simulation: Simulation,
     radius: usize,
-    paint: usize,
+    paint: Option<u32>,
 }
 
 impl Props {
@@ -179,6 +186,7 @@ impl Props {
         Self {
             id,
             extra,
+            items: vec![Default::default(); child_slots(id).len()],
             choice: picker::Choice::new(id),
             kind: Kind::for_id(id),
             text: match id {
@@ -221,9 +229,9 @@ impl Props {
             border: false,
             align: 1,
             tinted: false,
-            button_state: 0,
+            simulation: Simulation::Natural,
             radius: 1,
-            paint: 0,
+            paint: None,
         }
     }
 
@@ -257,6 +265,7 @@ pub(super) struct Inspector {
     output: usize,
     group: usize,
     component_index: usize,
+    item_index: usize,
     revision: usize,
     method: Option<&'static str>,
     field: Entity<InputState>,
@@ -308,6 +317,7 @@ pub(super) fn toggle(ui: &mut View, entry: &'static Entry, w: &mut Window, cx: &
             group: 0,
             revision: 0,
             component_index: 0,
+            item_index: 0,
             method: None,
             field,
             issue: None,
@@ -335,7 +345,13 @@ pub(super) fn toggle(ui: &mut View, entry: &'static Entry, w: &mut Window, cx: &
 fn update(ui: &mut View, cx: &mut Context<View>, edit: impl FnOnce(&mut Props)) {
     if let Some(lab) = ui.model_mut().inspector.as_mut() {
         lab.code.take();
+        let old = (lab.props.size, lab.props.disabled, lab.props.simulation);
         edit(&mut lab.props);
+        if old != (lab.props.size, lab.props.disabled, lab.props.simulation)
+            && matches!(lab.props.primary(), "Stepper" | "ShortcutRecorder")
+        {
+            lab.revision = lab.revision.wrapping_add(1);
+        }
         lab.record(tr("属性变更"));
         cx.notify();
     }
@@ -358,6 +374,7 @@ impl Inspector {
                 lab.group = 0;
                 lab.revision += 1;
                 lab.component_index = 0;
+                lab.item_index = 0;
                 lab.label.update(cx, |input, cx| {
                     input.set_value(lab.props.text.clone(), w, cx)
                 });
@@ -415,6 +432,47 @@ impl Inspector {
             })
     }
 
+    pub(super) fn switch_language(&mut self, previous: bool, w: &mut Window, cx: &mut App) {
+        let old = super::locale::scoped(previous, || Props::initial(self.entry));
+        let new = Props::initial(self.entry);
+        if !self.props.custom_label {
+            if self.props.kind == Pill {
+                self.props.set_status(self.props.color);
+            } else {
+                self.props.text = new.text;
+            }
+            self.label.update(cx, |input, cx| {
+                input.set_value(self.props.text.clone(), w, cx)
+            });
+        }
+        let selection = &mut self.props.choice;
+        if selection.placeholder == old.choice.placeholder {
+            selection.placeholder = new.choice.placeholder;
+        }
+        if selection.search_hint == old.choice.search_hint {
+            selection.search_hint = new.choice.search_hint;
+        }
+        for option in &mut selection.options {
+            if let Some((_, translated)) = old
+                .choice
+                .options
+                .iter()
+                .zip(&new.choice.options)
+                .find(|(before, _)| before.key == option.key && before.label == option.label)
+            {
+                option.label.clone_from(&translated.label);
+            }
+        }
+        self.revision = self.revision.wrapping_add(1);
+        self.issue = None;
+        self.code.take();
+        if let Some(key) = self.method {
+            let value = self.entry_text(key);
+            self.field
+                .update(cx, |input, cx| input.set_value(value, w, cx));
+        }
+    }
+
     pub(super) fn code(&self) -> SharedString {
         self.code
             .get_or_init(|| match self.output {
@@ -470,8 +528,21 @@ pub(super) fn emit_catalog() {
             let s = Props::initial(entry);
             let mut changed = Props::initial(entry);
             changed.exercise_parameters();
+            let mut interfaces = std::collections::BTreeMap::new();
+            for &ty in types_for(entry.id) {
+                for field in schema::methods(ty) {
+                    if let Some(source) = field.integration() {
+                        interfaces.insert(format!("{ty}.{}",field.name),source);
+                    }
+                }
+            }
+            let (english_program, english_component) = super::locale::scoped(true, || {
+                let english=Props::initial(entry);
+                (english.export(entry.id), english.component_source())
+            });
             serde_json::json!({
-                "id":entry.id, "type":s.primary(), "independent":s.standalone(),
+                "english_program":english_program, "english_component":english_component,
+                "id":entry.id, "type":s.primary(), "independent":s.standalone(), "interfaces":interfaces,
                 "custom":changed.export(entry.id), "custom_component":changed.component_source(),
                 "program":s.export(entry.id), "component":s.component_source(),
                 "dependency":s.dependency(),
@@ -537,7 +608,7 @@ pub(super) fn suite_options(ui: &View, normal: ControlSize) -> (ControlSize, boo
 
 #[cfg(test)]
 mod tests {
-    use super::{ENTRIES, Props, schema};
+    use super::{ENTRIES, Props, Simulation, schema};
     fn initial(id: &str) -> Props {
         Props::initial(ENTRIES.iter().find(|e| e.id == id).unwrap())
     }
@@ -545,7 +616,7 @@ mod tests {
     #[test]
     fn export_keeps_real_flags_but_omits_preview_only_state_and_layout() {
         let mut s = initial("button");
-        s.button_state = 2;
+        s.simulation = Simulation::Pressed;
         s.busy = true;
         s.disabled = true;
         s.padding = 3;
@@ -607,7 +678,7 @@ mod tests {
                 assert!(code.contains(&format!(".{name}(")), "{} {name}", entry.id);
             }
             for m in schema::methods(s.primary()) {
-                if m.editable() && m.kind != "text" {
+                if m.editable() && !matches!(m.kind, "text" | "slot2" | "slot3" | "strings") {
                     assert!(!m.validate("0); panic!() //"), "{} {}", entry.id, m.name);
                 }
             }

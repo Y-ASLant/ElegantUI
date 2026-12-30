@@ -21,6 +21,10 @@ def check_document_links(sdk):
     # Use archive names even on case-insensitive development machines.
     files = {p.relative_to(sdk).as_posix() for p in sdk.rglob("*") if p.is_file()}
     targets = {}
+    # The hand-written Kit guide links to Gallery entry points. A line can
+    # still exist after an edit while pointing inside a different function.
+    gallery = (sdk / "GALLERY.md").read_text(encoding="utf-8") if "GALLERY.md" in files else ""
+    entry_points = set(re.findall(r"\((examples/gallery/\w+\.rs#L\d+)\)", gallery))
     problems = []
     for name in sorted(files):
         if not name.endswith(".md"):
@@ -54,6 +58,8 @@ def check_document_links(sdk):
                 span = re.fullmatch(r"L(\d+)(?:-L(\d+))?", anchor)
                 if span:
                     valid = 1 <= int(span[1]) <= int(span[2] or span[1]) <= length
+                    if name == "GPUI_KIT.md" and path.startswith("examples/gallery/") and not span[2]:
+                        valid = valid and f"{path}#{anchor}" in entry_points
                 else:
                     valid = not path.endswith(".md") or anchor in headings
                 if not valid:
@@ -95,7 +101,9 @@ def verify(offline, contents_only=False):
         for name in ["build.rs", "tests/visual/entries.txt", "tests/visual/control-states.txt",
                      "tests/visual/expanded.txt", "src/renderer/d3d11/shaders.hlsl", "LICENSE",
                      "LICENSE-APACHE", "LICENSE-LUCIDE", "NOTICE.md", "QUALITY.md",
-                     "docs/inspector-coverage.md", "examples/gallery/inspector/methods.tsv"]:
+                     "docs/inspector-coverage.md", "examples/gallery/inspector/methods.tsv",
+                     "GALLERY.en.md", "docs/gallery-guide.en.md", "docs/kit-guide.en.md",
+                     "examples/accessibility.rs", "examples/gallery/entries.en.tsv", "docs/accessibility.md"]:
             if not (sdk / name).is_file():
                 raise ValueError(f"Missing required file in package: {name}")
         lock = tomllib.loads((sdk / "Cargo.lock").read_text(encoding="utf-8"))

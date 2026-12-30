@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+光标从首格开始，宿主验证整批编辑。选中单元格后按 Enter 编辑，Esc 取消。按住 Shift 选择区域，支持复制和粘贴。
+
 Use numeric_columns([1]) to align quantities. Enter or F2 starts editing. Tab commits and advances, Shift+Tab goes back. A failed paste leaves all original values in place.
 
-选中单元格后按 Enter 编辑，Esc 取消。按住 Shift 选择区域，支持复制和粘贴。
+Edit a cell, then confirm or cancel the change.
 
-[Gallery · data_grid](../../examples/gallery/suite.rs#L194) · [API](../../API.md) · [Index](README.md)
+[Gallery · data_grid](../../examples/gallery/suite.rs#L201) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -30,6 +32,32 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
     )
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("cells", cx, |w, cx| {
+        DataGridState::new(
+            ["Project", "Quantity"],
+            [["Artboard", "12"], ["Icon", "32"]],
+            w,
+            cx,
+        )
+    });
+    div().w_full().h(px(158.)).child(
+        DataGrid::new(&state)
+            .numeric_columns([1])
+            .with_size(ControlSize::Small)
+            .disabled(false),
+    )
+}
+```
+
+</details>
 
 Traits · `Sizable` · `Disableable` · `OnChange`
 

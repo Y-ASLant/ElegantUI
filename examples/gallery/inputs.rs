@@ -1,4 +1,6 @@
 use super::View;
+use super::locale::english as gallery_english;
+use super::locale::tr;
 use elegant_ui::{
     self as ui, ButtonExt, ToastKind, Tone, bounce, controls::*, gesture, scrollbar, widgets,
 };
@@ -32,8 +34,8 @@ impl State {
         Self {
             recorder: cx.new(|cx| ShortcutRecorder::new("Ctrl+Shift+KeyP", cx)),
             step: cx.new(|cx| Stepper::new(100, 50..=200, cx).step(5).unit("%")),
-            order: cx.new(|_| Sortable::new(["标题", "正文", "附注"])),
-            wrap: cx.new(|_| Sortable::new(["一", "二", "三", "四"]).wrap()),
+            order: cx.new(|_| Sortable::new([tr("标题"), tr("正文"), tr("附注")])),
+            wrap: cx.new(|_| Sortable::new([tr("一"), tr("二"), tr("三"), tr("四")]).wrap()),
             secret: cx.new(|cx| InputState::new(w, cx).masked(true)),
             masked: true,
             count: 0,
@@ -63,15 +65,18 @@ pub(super) fn tones(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEle
         .gap_2()
         .children(
             [
-                ("普通", Tone::Plain),
-                ("强调", Tone::Accent),
-                ("危险", Tone::Danger),
-                ("幽灵", Tone::Ghost),
+                (tr("普通"), Tone::Plain),
+                (tr("强调"), Tone::Accent),
+                (tr("危险"), Tone::Danger),
+                (tr("幽灵"), Tone::Ghost),
             ]
             .map(|(text, tone)| {
                 ui.btn(text, text, None, tone)
                     .on_click(cx.listener(move |ui, _, _, cx| {
-                        ui.notify_toast(ToastKind::Info, format!("已点击{text}按钮"));
+                        ui.notify_toast(
+                            ToastKind::Info,
+                            local_fmt!("已点击{text}按钮", "Clicked the {text} button"),
+                        );
                         cx.notify();
                     }))
             }),
@@ -85,43 +90,64 @@ pub(super) fn small(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEle
         .items_center()
         .gap_3()
         .child(
-            ui.btn_small("less", "减一", None, Tone::Plain)
-                .on_click(cx.listener(|ui, _, _, cx| {
-                    ui.model_mut().inputs.count -= 1;
-                    cx.notify();
-                })),
+            ui.btn_small(
+                "less",
+                if gallery_english() {
+                    "Decrease"
+                } else {
+                    tr("减一")
+                },
+                None,
+                Tone::Plain,
+            )
+            .accessibility_label(tr("减一"))
+            .on_click(cx.listener(|ui, _, _, cx| {
+                ui.model_mut().examples.inputs.count -= 1;
+                cx.notify();
+            })),
         )
-        .child(ui.model().inputs.count.to_string())
+        .child(ui.model().examples.inputs.count.to_string())
         .child(
-            ui.btn_small_glyph("increment-count", "加一", "PlusIcon", 13., Tone::Accent)
-                .on_click(cx.listener(|ui, _, _, cx| {
-                    ui.model_mut().inputs.count += 1;
-                    cx.notify();
-                })),
+            ui.btn_small_glyph(
+                "increment-count",
+                if gallery_english() {
+                    "Increase"
+                } else {
+                    tr("加一")
+                },
+                "PlusIcon",
+                13.,
+                Tone::Accent,
+            )
+            .accessibility_label(tr("加一"))
+            .on_click(cx.listener(|ui, _, _, cx| {
+                ui.model_mut().examples.inputs.count += 1;
+                cx.notify();
+            })),
         )
         .into_any_element()
 }
 
 pub(super) fn disabled(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let enabled = ui.model().inputs.enabled;
+    let enabled = ui.model().examples.inputs.enabled;
     div()
         .flex()
         .items_center()
         .gap_3()
         .child(ui.switch(
             "enable",
-            "允许点击",
+            tr("允许点击"),
             enabled,
             false,
-            |ui, v, _, _| ui.model_mut().inputs.enabled = v,
+            |ui, v, _, _| ui.model_mut().examples.inputs.enabled = v,
             w,
             cx,
         ))
         .child(
-            ui.btn("send", "测试按钮", None, Tone::Accent)
+            ui.btn("send", tr("测试按钮"), None, Tone::Accent)
                 .inert_dimmed(!enabled)
                 .on_click(cx.listener(|ui, _, _, cx| {
-                    ui.notify_toast(ToastKind::Success, "已启用");
+                    ui.notify_toast(ToastKind::Success, tr("已启用"));
                     cx.notify();
                 })),
         )
@@ -131,45 +157,50 @@ pub(super) fn disabled(ui: &View, w: &mut Window, cx: &mut Context<View>) -> Any
 pub(super) fn toggle(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElement {
     ui.toggle(
         "tip",
-        "显示说明",
-        ui.model().inputs.toggle,
+        tr("显示说明"),
+        ui.model().examples.inputs.toggle,
         false,
-        |ui, v, _, _| ui.model_mut().inputs.toggle = v,
+        |ui, v, _, _| ui.model_mut().examples.inputs.toggle = v,
         w,
         cx,
     )
 }
 
 pub(super) fn stepper(ui: &View, _: &mut Window, _: &mut Context<View>) -> AnyElement {
-    ui.model().inputs.step.clone().into_any_element()
+    ui.model().examples.inputs.step.clone().into_any_element()
 }
 
 pub(super) fn recorder(ui: &View, _: &mut Window, _: &mut Context<View>) -> AnyElement {
-    ui.model().inputs.recorder.clone().into_any_element()
+    ui.model()
+        .examples
+        .inputs
+        .recorder
+        .clone()
+        .into_any_element()
 }
 
 pub(super) fn overridden(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let s = &ui.model().inputs;
+    let s = &ui.model().examples.inputs;
     div()
         .flex()
         .items_center()
         .gap_2()
         .child(ui.switch(
             "override",
-            "跟随系统",
+            tr("跟随系统"),
             s.overridden,
             false,
-            |ui, v, _, _| ui.model_mut().inputs.overridden = v,
+            |ui, v, _, _| ui.model_mut().examples.inputs.overridden = v,
             w,
             cx,
         ))
         .child(ui.select_superseded(
             "preference",
-            "对比度",
-            vec!["标准对比度".into(), "高对比度".into()],
+            tr("对比度"),
+            vec![tr("标准对比度").into(), tr("高对比度").into()],
             Some(s.preferred),
             s.overridden,
-            |ui, i, _, _| ui.model_mut().inputs.preferred = i,
+            |ui, i, _, _| ui.model_mut().examples.inputs.preferred = i,
             cx,
         ))
         .into_any_element()
@@ -178,23 +209,23 @@ pub(super) fn overridden(ui: &View, w: &mut Window, cx: &mut Context<View>) -> A
 pub(super) fn relisted(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElement {
     let options = |more| {
         if more {
-            vec!["本地".into(), "云端".into(), "归档".into()]
+            vec![tr("本地").into(), tr("云端").into(), tr("归档").into()]
         } else {
-            vec!["本地".into(), "云端".into()]
+            vec![tr("本地").into(), tr("云端").into()]
         }
     };
-    let state = &ui.model().inputs;
+    let state = &ui.model().examples.inputs;
     div()
         .flex()
         .items_center()
         .gap_2()
         .child(ui.switch(
             "more",
-            "显示归档",
+            tr("显示归档"),
             state.listing,
             false,
             |ui, v, _, _| {
-                let s = &mut ui.model_mut().inputs;
+                let s = &mut ui.model_mut().examples.inputs;
                 s.listing = v;
                 if !v {
                     s.choice = s.choice.min(1);
@@ -205,30 +236,30 @@ pub(super) fn relisted(ui: &View, w: &mut Window, cx: &mut Context<View>) -> Any
         ))
         .child(ui.select_relisted(
             "sources",
-            "来源",
+            tr("来源"),
             options(state.listing),
             Some(state.choice),
             false,
             move |ui, _, _| {
-                let s = &ui.model().inputs;
+                let s = &ui.model().examples.inputs;
                 let (rows, i) = (options(s.listing), s.choice);
                 if let Some(menu) = ui.open_list_mut() {
                     menu.relist(
                         rows,
                         Some(i),
-                        Rc::new(|ui, i, _, _| ui.model_mut().inputs.choice = i),
+                        Rc::new(|ui, i, _, _| ui.model_mut().examples.inputs.choice = i),
                         false,
                     );
                 }
             },
-            |ui, i, _, _| ui.model_mut().inputs.choice = i,
+            |ui, i, _, _| ui.model_mut().examples.inputs.choice = i,
             cx,
         ))
         .into_any_element()
 }
 
 pub(super) fn secret(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let s = &ui.model().inputs;
+    let s = &ui.model().examples.inputs;
     div()
         .flex()
         .items_center()
@@ -236,8 +267,8 @@ pub(super) fn secret(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEl
         .child(
             div().w(px(170.)).child(
                 elegant_ui::component::TextField::new(&s.secret)
-                    .label("演示文本")
-                    .placeholder("示例文本"),
+                    .label(tr("演示文本"))
+                    .placeholder(tr("示例文本")),
             ),
         )
         .child(
@@ -247,9 +278,9 @@ pub(super) fn secret(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEl
                 Some(if s.masked { "EyeIcon" } else { "EyeOffIcon" }),
                 Tone::Ghost,
             )
-            .accessibility_label("显示或隐藏文本")
+            .accessibility_label(tr("显示或隐藏文本"))
             .on_click(cx.listener(|ui, _, window, cx| {
-                let s = &mut ui.model_mut().inputs;
+                let s = &mut ui.model_mut().examples.inputs;
                 s.masked = !s.masked;
                 s.secret
                     .update(cx, |state, cx| state.set_masked(s.masked, window, cx));
@@ -260,29 +291,34 @@ pub(super) fn secret(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEl
 }
 
 pub(super) fn multi_hint(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let text = "将鼠标停在控件上可查看补充说明。过长的说明会自动换行，保持在窗口范围内。";
-    ui.btn("tooltip-copy", "复制说明", Some("CopyIcon"), Tone::Plain)
-        .tooltip(move |win, cx| widgets::wrapping_tooltip(text.into(), px(216.), win, cx))
-        .on_click(cx.listener(move |ui, _, _, cx| {
-            cx.write_to_clipboard(ClipboardItem::new_string(text.to_string()));
-            ui.notify_toast(ToastKind::Success, "说明已复制");
-            cx.notify();
-        }))
-        .into_any_element()
+    let text = tr("将鼠标停在控件上可查看补充说明。过长的说明会自动换行，保持在窗口范围内。");
+    ui.btn(
+        "tooltip-copy",
+        tr("复制说明"),
+        Some("CopyIcon"),
+        Tone::Plain,
+    )
+    .tooltip(move |win, cx| widgets::wrapping_tooltip(text.into(), px(216.), win, cx))
+    .on_click(cx.listener(move |ui, _, _, cx| {
+        cx.write_to_clipboard(ClipboardItem::new_string(text.to_string()));
+        ui.notify_toast(ToastKind::Success, tr("说明已复制"));
+        cx.notify();
+    }))
+    .into_any_element()
 }
 
 pub(super) fn action_toast(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    ui.btn("notify", "演示撤销", Some("BellIcon"), Tone::Plain)
+    ui.btn("notify", tr("演示撤销"), Some("BellIcon"), Tone::Plain)
         .on_click(cx.listener(|ui, _, _, cx| {
             ui.toast_titled(
                 ToastKind::Info,
-                Some("示例已归档".into()),
-                "当前画廊内容不会受影响。",
+                Some(tr("示例已归档").into()),
+                tr("当前画廊内容不会受影响。"),
                 6000,
                 vec![(
-                    "撤销".into(),
+                    tr("撤销").into(),
                     Rc::new(|ui, _, cx| {
-                        ui.notify_toast(ToastKind::Success, "已撤销归档");
+                        ui.notify_toast(ToastKind::Success, tr("已撤销归档"));
                         cx.notify();
                     }),
                 )],
@@ -293,18 +329,18 @@ pub(super) fn action_toast(ui: &View, _: &mut Window, cx: &mut Context<View>) ->
 }
 
 pub(super) fn status(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let i = ui.model().inputs.status;
+    let i = ui.model().examples.inputs.status;
     use ui::component::{Status, StatusPill};
     let (label, tone) = [
-        ("等待", Status::Neutral),
-        ("完成", Status::Success),
-        ("警告", Status::Warning),
+        (tr("等待"), Status::Neutral),
+        (tr("完成"), Status::Success),
+        (tr("警告"), Status::Warning),
     ][i];
     StatusPill::new(label)
         .variant(tone)
         .button("state")
         .on_click(cx.listener(move |ui, _, _, cx| {
-            ui.model_mut().inputs.status = (i + 1) % 3;
+            ui.model_mut().examples.inputs.status = (i + 1) % 3;
             cx.notify();
         }))
         .into_any_element()
@@ -317,11 +353,11 @@ pub(super) fn locate(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEl
         .child(ui.setting_card(
             "example-location",
             ui.glyph("CrosshairIcon"),
-            "界面语言",
+            tr("界面语言"),
             None,
             None,
             vec![
-                    ui.btn_small("locate", "定位", None, Tone::Plain)
+                    ui.btn_small("locate", tr("定位"), None, Tone::Plain)
                         .on_click(
                             cx.listener(|ui, _, _, cx| ui.locate_setting("example-location", cx)),
                         )
@@ -333,9 +369,9 @@ pub(super) fn locate(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEl
 }
 
 pub(super) fn star(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let state = &ui.model().inputs;
+    let state = &ui.model().examples.inputs;
     gpui_kit::base::Button::new("spark")
-        .accessibility_label("切换星标")
+        .accessibility_label(tr("切换星标"))
         .selected(state.lit)
         .child(ui::star::star(
             "spark-motion",
@@ -346,7 +382,7 @@ pub(super) fn star(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElem
         ))
         .with_feedback()
         .on_click(cx.listener(|ui, _, _, cx| {
-            let s = &mut ui.model_mut().inputs;
+            let s = &mut ui.model_mut().examples.inputs;
             s.lit = !s.lit;
             s.changed = Some(Instant::now());
             cx.notify();
@@ -355,15 +391,15 @@ pub(super) fn star(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElem
 }
 
 pub(super) fn animated_icon(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let shown = ui.model().inputs.eye;
+    let shown = ui.model().examples.inputs.eye;
     ui.btn(
         "eye",
-        if shown { "隐藏" } else { "显示" },
+        if shown { tr("隐藏") } else { tr("显示") },
         Some(if shown { "EyeIcon" } else { "EyeOffIcon" }),
         Tone::Plain,
     )
     .on_click(cx.listener(move |ui, _, _, cx| {
-        ui.model_mut().inputs.eye = !shown;
+        ui.model_mut().examples.inputs.eye = !shown;
         cx.notify();
     }))
     .into_any_element()
@@ -372,19 +408,19 @@ pub(super) fn animated_icon(ui: &View, _: &mut Window, cx: &mut Context<View>) -
 pub(super) fn reorder(ui: &View, _: &mut Window, _: &mut Context<View>) -> AnyElement {
     div()
         .w(px(204.))
-        .child(ui.model().inputs.order.clone())
+        .child(ui.model().examples.inputs.order.clone())
         .into_any_element()
 }
 
 pub(super) fn wrap_order(ui: &View, _: &mut Window, _: &mut Context<View>) -> AnyElement {
     div()
         .w(px(204.))
-        .child(ui.model().inputs.wrap.clone())
+        .child(ui.model().examples.inputs.wrap.clone())
         .into_any_element()
 }
 
 pub(super) fn elastic(ui: &View, _: &mut Window, _: &mut Context<View>) -> AnyElement {
-    let state = &ui.model().inputs;
+    let state = &ui.model().examples.inputs;
     let row = ui::design::layout::extent(26.);
     let items = div()
         .id("elastic")
@@ -397,7 +433,7 @@ pub(super) fn elastic(ui: &View, _: &mut Window, _: &mut Context<View>) -> AnyEl
                 .h(row)
                 .flex()
                 .items_center()
-                .child(format!("选项 {i}"))
+                .child(local_fmt!("选项 {i}", "Option {i}"))
         }))
         .child(
             scrollbar::scrollbar("bar", &state.bounce, ui.palette().dark)
@@ -407,7 +443,7 @@ pub(super) fn elastic(ui: &View, _: &mut Window, _: &mut Context<View>) -> AnyEl
 }
 
 pub(super) fn scroll_thumb(ui: &View, _: &mut Window, _: &mut Context<View>) -> AnyElement {
-    let handle = &ui.model().inputs.scroll;
+    let handle = &ui.model().examples.inputs.scroll;
     let row = ui::design::control_height(ui::component::ControlSize::Small);
     div()
         .id("scroll-list")
@@ -420,7 +456,7 @@ pub(super) fn scroll_thumb(ui: &View, _: &mut Window, _: &mut Context<View>) -> 
                 .h(row)
                 .flex()
                 .items_center()
-                .child(format!("第 {i} 行"))
+                .child(local_fmt!("第 {i} 行", "Row {i}"))
         }))
         .child(scrollbar::scrollbar("scrollbar", handle, ui.palette().dark))
         .into_any_element()
@@ -440,21 +476,21 @@ pub(super) fn divider(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyE
                 .rounded(elegant_ui::design::radius::selection())
                 .bg(p.accent.opacity(0.1))
                 .p_2()
-                .child("正文"),
+                .child(tr("正文")),
         )
         .child(gesture::split("divider", p, w, cx, move |event, _, cx| {
             let _ = owner.update(cx, |ui, cx| {
-                ui.model_mut().inputs.divider.drag(event);
+                ui.model_mut().examples.inputs.divider.drag(event);
                 cx.notify();
             });
         }))
         .child(
             div()
-                .w(ui.model().inputs.divider.width())
+                .w(ui.model().examples.inputs.divider.width())
                 .rounded(elegant_ui::design::radius::selection())
                 .bg(p.layer_strong)
                 .p_2()
-                .child("详情"),
+                .child(tr("详情")),
         )
         .into_any_element()
 }

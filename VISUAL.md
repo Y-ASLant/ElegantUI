@@ -99,6 +99,8 @@ Windows 构建默认使用 Windows SDK 的 FXC。可用 `GPUI_FXC_PATH` 指定�
 
 ## 控件状态矩阵
 
+`mise tour` 依次执行动效巡检和中英文配置面板巡检。分别在 `target/visual/inspector` 和 `target/visual/inspector-en` 检查生成的程序、属性编辑和接入示例。两种语言的布局回放会在最小窗口测量网格、列表、详情及 12、13、16 三档字号。
+
 运行 `mise states`，或用以下命令在独立的 Gallery 进程内采样。检查器使用临时配置，关闭系统材质与动效，不读写用户的偏好文件。
 
 ```powershell
@@ -149,6 +151,8 @@ cargo run --locked --features ui-tests --example gallery -- --check-states --sof
 `cargo test --locked --features ui-tests --example gallery state_matrix_mounts` 还检查窄窗口与大字号、高对比度与禁用、RTL 与长文本、紧凑密度与焦点等组合。它们在虚拟窗口单独运行，不计入 1,620 张实窗图。执行 `cargo test --locked --features ui-tests --test inventory` 验证过滤、选择、输入纠错和单次提交。
 
 ### 键盘与无障碍
+
+运行 `mise accessibility-check` 回放输入法组合、焦点恢复、键鼠和触摸取消。使用 `mise accessibility` 启动独立窗口。平台范围、操作步骤及实机缺口见[验收记录](docs/accessibility.md)。
 
 ```powershell
 cargo test --locked --features ui-tests --test fluent --test ordinary --test design

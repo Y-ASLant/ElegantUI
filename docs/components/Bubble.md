@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+由宿主配置内容与朝向。切换收到和发出的气泡，观察对齐方向和背景。
+
 Configure direction and presentation independently of the underlying message model.
 
-切换收到和发出的气泡，观察对齐方向和背景。
+Change the alignment of a conversation bubble.
 
-[Gallery · bubble](../../examples/gallery/communication.rs#L95) · [API](../../API.md) · [Index](README.md)
+[Gallery · bubble](../../examples/gallery/communication.rs#L97) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -22,6 +24,19 @@ pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElem
     Bubble::new().content(BubbleContent::new().child("可以开始了"))
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    Bubble::new().content(BubbleContent::new().child("Ready to start"))
+}
+```
+
+</details>
 
 ## 构造与属性 · Construction and properties
 

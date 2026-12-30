@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+静态源或持久实体提供文档，无编辑行为。切换 Markdown 与 HTML 内容。在预览中选中并复制文字。
+
 Choose static Markdown or HTML, or retain a state entity. Use plugins for custom Markdown blocks and builders for table and code actions. Call measure(width, window, cx) during render or prepaint. It parses synchronously and uses the same typography as rendering.
 
-切换 Markdown 与 HTML 内容。在预览中选中并复制文字。
+Switch between Markdown and HTML and inspect text selection.
 
-[Gallery · text_view](../../examples/gallery/advanced.rs#L445) · [API](../../API.md) · [Index](README.md)
+[Gallery · text_view](../../examples/gallery/advanced.rs#L464) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -22,6 +24,19 @@ pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElem
     TextView::markdown("help", "**文档**\n\n按 Esc 关闭。")
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    TextView::markdown("help", "**Document**\n\nPress Esc to close.")
+}
+```
+
+</details>
 
 ## 构造与属性 · Construction and properties
 

@@ -1,7 +1,121 @@
 use super::*;
+use std::borrow::Cow;
+
+/// These overrides affect the live surface only. Clipboard code always
+/// receives the original settings, even if a deferred builder reads them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Simulation {
+    Natural,
+    Hover,
+    Pressed,
+    Focus,
+    Disabled,
+    Loading,
+    Error,
+}
+
+impl Simulation {
+    pub(super) fn title(self) -> &'static str {
+        match self {
+            Self::Natural => tr("自然"),
+            Self::Hover => tr("悬停"),
+            Self::Pressed => tr("按下"),
+            Self::Focus => tr("焦点"),
+            Self::Disabled => tr("禁用"),
+            Self::Loading => tr("加载中"),
+            Self::Error => tr("错误"),
+        }
+    }
+
+    fn button(self) -> c::PreviewState {
+        match self {
+            Self::Hover => c::PreviewState::Hover,
+            Self::Pressed => c::PreviewState::Pressed,
+            Self::Focus => c::PreviewState::Focus,
+            Self::Disabled => c::PreviewState::Disabled,
+            _ => c::PreviewState::Natural,
+        }
+    }
+}
+
+impl Props {
+    pub(super) fn simulations(&self) -> smallvec::SmallVec<[Simulation; 7]> {
+        use Simulation::*;
+        let mut modes = smallvec::smallvec![Natural];
+        if self.kind == Button {
+            modes.extend([Hover, Pressed, Focus]);
+        }
+        if self.kind.disabled() || self.enabled_method("disabled") {
+            modes.push(Disabled);
+        }
+        if matches!(self.kind, Button | Progress | Ring | Spinner | Skeleton)
+            || matches!(self.primary(), "Marker" | "Attachment")
+        {
+            modes.push(Loading);
+        }
+        if self.kind.status()
+            || self.kind == Input
+            || matches!(
+                self.primary(),
+                "InputGroup" | "TimeField" | "SettingCard" | "FileDropZone" | "Attachment" | "Form"
+            )
+        {
+            modes.push(Error);
+        }
+        modes
+    }
+
+    pub(super) fn simulated(&self) -> Cow<'_, Self> {
+        let mut effective = Cow::Borrowed(self);
+        match self.simulation {
+            Simulation::Disabled => effective.to_mut().disabled = true,
+            Simulation::Loading => {
+                let p = effective.to_mut();
+                p.busy = true;
+                match p.primary() {
+                    "Marker" | "Progress" => {
+                        p.extra.insert("loading", "true".into());
+                    }
+                    "Attachment" => {
+                        p.extra.insert("status", "Uploading".into());
+                    }
+                    _ => {}
+                }
+            }
+            Simulation::Error => {
+                let p = effective.to_mut();
+                if p.kind.status() {
+                    p.set_status(3);
+                }
+                match p.primary() {
+                    "TextField" if p.kind == Input => p.invalid = true,
+                    "TimeField" | "InputGroup" | "TextField" => {
+                        p.extra.insert("invalid", "true".into());
+                    }
+                    "SettingCard" | "FileDropZone" => {
+                        p.extra.insert("error", tr("示例错误").into());
+                    }
+                    "Attachment" => {
+                        p.extra.insert("status", "Failed".into());
+                    }
+                    "Form" => {
+                        if let Some(values) = p.items.first_mut() {
+                            values.insert("error", tr("示例错误").into());
+                        }
+                    }
+                    _ => {}
+                }
+            }
+            _ => {}
+        }
+        effective
+    }
+}
+
 impl Inspector {
     pub(super) fn preview(&self, ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElement {
-        let s = &self.props;
+        let effective = self.props.simulated();
+        let s = effective.as_ref();
         let id = "live-control";
         let size = SIZES[s.size];
         let label = SharedString::from(s.text.clone());
@@ -15,15 +129,15 @@ impl Inspector {
                 .label(label)
                 .variant(TONES[s.tone])
                 .corner_radius(px(RADII[s.radius] as f32))
-                .when(s.paint != 0, |b| b.accent(rgb(PAINTS[s.paint]).into()))
-                .preview_state(STATES[s.button_state])
+                .when_some(s.paint, |b, paint| b.accent(rgb(paint).into()))
+                .preview_state(s.simulation.button())
                 .loading(s.busy)
                 .when(s.icon != 0, |b| b.icon(ICONS[s.icon]))
                 .with_size(size)
                 .disabled(s.disabled)
                 .on_click(cx.listener(|ui, _, _, cx| {
                     events::log(ui, "on_click()", cx);
-                    ui.notify_toast(ui::ToastKind::Success, "已触发点击");
+                    ui.notify_toast(ui::ToastKind::Success, tr("已触发点击"));
                     cx.notify();
                 }))
                 .configured(s)
@@ -45,13 +159,17 @@ impl Inspector {
                 .on_change(cx.listener(checked))
                 .configured(s)
                 .into_any_element(),
-            Radio => c::Radio::new(id)
-                .label(label)
-                .checked(s.checked)
-                .with_size(size)
-                .disabled(s.disabled)
-                .on_change(cx.listener(checked))
-                .configured(s)
+            Radio => c::RadioGroup::new("choices")
+                .nested(s, 0)
+                .child(
+                    c::Radio::new(id)
+                        .label(label)
+                        .checked(s.checked)
+                        .with_size(size)
+                        .disabled(s.disabled)
+                        .on_change(cx.listener(checked))
+                        .configured(s),
+                )
                 .into_any_element(),
             Progress => c::Progress::new(id)
                 .label(label)
@@ -62,7 +180,7 @@ impl Inspector {
                 .configured(s)
                 .into_any_element(),
             Ring => c::ProgressCircle::new(id)
-                .accessibility_label("导出进度")
+                .accessibility_label(tr("导出进度"))
                 .with_size(size)
                 .value((s.value * 20) as f32)
                 .loading(s.busy)
@@ -109,7 +227,7 @@ impl Inspector {
                 .into_any_element(),
             Link => c::Link::new(id)
                 .on_click(cx.listener(|ui, _, _, cx| {
-                    ui.notify_toast(ui::ToastKind::Info, "已触发链接");
+                    ui.notify_toast(ui::ToastKind::Info, tr("已触发链接"));
                     cx.notify();
                 }))
                 .label(label)
@@ -209,7 +327,7 @@ impl Inspector {
                     let key = if e.keystroke.key.chars().count() > 1 {
                         e.keystroke.key.as_str()
                     } else {
-                        "输入"
+                        tr("输入")
                     };
                     events::log(ui, format_args!("keyboard · {key}"), cx);
                 }))

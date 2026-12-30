@@ -56,10 +56,22 @@ run = [
   "python -B -X utf8 tools/kit_catalog.py",
 ]
 
+[tasks.accessibility]
+description = "运行文档设置示例，使用键盘、触控及屏幕阅读器验证"
+run = "cargo run --locked --example accessibility --no-default-features --"
+
+[tasks.accessibility-check]
+description = "回放组合输入、焦点、读屏语义、缩放和触摸手势"
+run = [
+  "cargo test --locked --features ui-tests --test fluent --test kit_parity --example accessibility -- --test-threads=1",
+  "cargo test --locked --features ui-tests --example gallery -- touch_ divider_clamps inspector_announces --test-threads=1",
+]
+
 [tasks.dx]
 description = "核对组件参考和参数清单，在独立应用中验证配置面板导出的代码"
 run = [
   { task = "docs" },
+  "python -B -X utf8 tools/check_gallery_locale.py",
   "python -B -X utf8 tools/reference.py --check",
   "python -B -X utf8 tools/inspector.py --check",
   "python -B -X utf8 tools/test_exports.py",
@@ -109,6 +121,7 @@ description = "逐项巡检 Gallery 动效和组件配置面板"
 run = [
   "cargo run --locked --release --example gallery --features ui-tests -- --motion-tour",
   "cargo run --locked --release --example gallery --features ui-tests -- --inspect-tour",
+  "cargo run --locked --release --example gallery --features ui-tests -- --inspect-tour --english",
 ]
 
 [tasks.pack]

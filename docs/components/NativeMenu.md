@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+由操作系统绘制，应用提供菜单项与动作。打开预览后点击系统菜单，用操作项切换排序方式。由当前平台绘制菜单。
+
 Bind GPUI actions to platform menu commands. Appearance depends on the host OS.
 
-打开预览后点击系统菜单，用操作项切换排序方式。由当前平台绘制菜单。
+Open a platform menu to change the sample sort order.
 
-[Gallery · native_menu](../../examples/gallery/communication.rs#L323) · [API](../../API.md) · [Index](README.md)
+[Gallery · native_menu](../../examples/gallery/communication.rs#L329) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -26,6 +28,23 @@ pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElem
     })
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    Button::new("sort").label("Sort").on_click(|event, w, cx| {
+        NativeMenu::new()
+            .menu("Select all", Box::new(kit::component::input::SelectAll))
+            .show(event.position(), w, cx);
+    })
+}
+```
+
+</details>
 
 ## 构造与属性 · Construction and properties
 

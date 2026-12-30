@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+未指定选中项，默认宽 196 px。点击菜单按钮在图标和文字模式间切换。展开项目查看子项，方向键可移动焦点。
+
 Use stable selection and expansion keys when changing the item hierarchy.
 
-点击菜单按钮在图标和文字模式间切换。展开项目查看子项，方向键可移动焦点。
+Navigate between sections and expand a group.
 
-[Gallery · side_menu](../../examples/gallery/controls.rs#L308) · [API](../../API.md) · [Index](README.md)
+[Gallery · side_menu](../../examples/gallery/controls.rs#L325) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -35,7 +37,32 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
 }
 ```
 
-Traits · `Sizable` · `OnChange`
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("side", cx, |_, _| SharedString::from("home"));
+    let key = state.read(cx).clone();
+    div().h(px(160.)).child(
+        Sidebar::new("nav")
+            .selected(key)
+            .item(SidebarItem::new("home", "Home"))
+            .item(SidebarItem::new("settings", "Settings"))
+            .with_size(ControlSize::Medium)
+            .on_change(move |key, w, cx| {
+                state.update(cx, |s, _| *s = key.clone());
+                w.refresh();
+            }),
+    )
+}
+```
+
+</details>
+
+Traits · `Sizable` · `OnChange` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 

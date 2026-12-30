@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+路径为空，从第一级开始。选择设计后异步加载下一级。切换父项会清除后续路径。
+
 An empty path starts at the first level. Selecting an ancestor truncates the path. Lazy nodes request children from the host.
 
-选择设计后异步加载下一级。切换父项会清除后续路径。
+Choose an item through a series of levels.
 
-[Gallery · cascader](../../examples/gallery/suite.rs#L119) · [API](../../API.md) · [Index](README.md)
+[Gallery · cascader](../../examples/gallery/suite.rs#L125) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -35,6 +37,32 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
         })
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("choices", cx, |_, _| Vec::<SharedString>::new());
+    let keys = state.read(cx).clone();
+    Cascader::new("selection")
+        .item(ChoiceNode::new("project", "Project").children([
+            ChoiceNode::new("a", "Documents"),
+            ChoiceNode::new("b", "Icon"),
+        ]))
+        .selected(keys)
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+        .on_change(move |v, w, cx| {
+            state.update(cx, |s, _| *s = v.to_vec());
+            w.refresh();
+        })
+}
+```
+
+</details>
 
 Traits · `Sizable` · `Disableable` · `OnChange`
 

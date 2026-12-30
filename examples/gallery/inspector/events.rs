@@ -1,4 +1,5 @@
 //! Developer mode keeps only the current preview's recent events in memory.
+use super::super::locale::english as gallery_english;
 use super::super::locale::tr;
 use super::*;
 use std::collections::VecDeque;
@@ -32,7 +33,7 @@ impl EventLog {
     pub(super) fn toggle(&self, ui: &View, cx: &mut Context<View>) -> gpui_kit::base::Button {
         ui.btn_small(
             "events",
-            format!("事件 {}", self.entries.len()),
+            local_fmt!("事件 {}", "Events {}", self.entries.len()),
             None,
             Tone::Ghost,
         )

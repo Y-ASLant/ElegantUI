@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+由宿主指定位置，指示器和加载状态可选。在阅读位置和加载状态之间切换。
+
 Choose a position, optional indicator and loading state.
 
-在阅读位置和加载状态之间切换。
+Mark the boundary between old and new content.
 
-[Gallery · marker](../../examples/gallery/general.rs#L304) · [API](../../API.md) · [Index](README.md)
+[Gallery · marker](../../examples/gallery/general.rs#L317) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -25,6 +27,22 @@ pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElem
         .content(MarkerContent::new().text("以下为新消息"))
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    Marker::new()
+        .id("read")
+        .with_variant(MarkerVariant::Separator)
+        .content(MarkerContent::new().text("New messages below"))
+}
+```
+
+</details>
 
 ## 构造与属性 · Construction and properties
 

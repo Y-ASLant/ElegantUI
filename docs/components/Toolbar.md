@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+默认小号，子控件保留各自操作。点击工具栏中的按钮切换编辑状态，工具组共享控件尺寸。
+
 Group related actions together and provide accessible names for icon-only buttons.
 
-点击工具栏中的按钮切换编辑状态，工具组共享控件尺寸。
+Activate related text formatting actions.
 
-[Gallery · toolbar_group](../../examples/gallery/integrations.rs#L555) · [API](../../API.md) · [Index](README.md)
+[Gallery · toolbar_group](../../examples/gallery/integrations.rs#L562) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -30,6 +32,27 @@ pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElem
         .disabled(false)
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    Toolbar::new("tools")
+        .child(
+            ToolbarGroup::new("text")
+                .label("Text style")
+                .child(Button::new("bold").label("Bold"))
+                .child(Button::new("italic").label("Italic")),
+        )
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+}
+```
+
+</details>
 
 Traits · `Sizable`
 

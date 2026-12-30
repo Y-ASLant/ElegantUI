@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+初始值随属性项，分组控制折叠状态。展开和折叠属性组，编辑标题显示与对齐选项。
+
 Use group_with_id for dynamic groups. Group keys survive translation and reordering. Match edits by property key.
 
-展开和折叠属性组，编辑标题显示与对齐选项。
+Edit named properties in a group.
 
-[Gallery · property_grid](../../examples/gallery/suite.rs#L172) · [API](../../API.md) · [Index](README.md)
+[Gallery · property_grid](../../examples/gallery/suite.rs#L178) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -34,7 +36,31 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
 }
 ```
 
-Traits · `Sizable` · `Disableable` · `OnChange`
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("properties", cx, |_, _| {
+        Property::new("title", "Show title", PropertyValue::Toggle(true))
+    });
+    let field = state.read(cx).clone();
+    PropertyGrid::new("props")
+        .group("Card properties", [field])
+        .with_size(ControlSize::Small)
+        .disabled(false)
+        .on_change(move |v, w, cx| {
+            state.update(cx, |s, _| *s = v.clone());
+            w.refresh();
+        })
+}
+```
+
+</details>
+
+Traits · `Sizable` · `Disableable` · `OnChange` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 

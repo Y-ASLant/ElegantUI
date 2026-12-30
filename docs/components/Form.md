@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+字段按传入顺序排列，提交和输入变更分开。留空提交可查看校验提示。填写名称后按 Enter 或点击保存。
+
 Add fields in reading order. Submit actions are separate from field changes.
 
-留空提交可查看校验提示。填写名称后按 Enter 或点击保存。
+Submit an empty name to see validation, then correct it and save.
 
-[Gallery · form](../../examples/gallery/essentials.rs#L187) · [API](../../API.md) · [Index](README.md)
+[Gallery · form](../../examples/gallery/essentials.rs#L200) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -45,6 +47,42 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
         })
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let name = w.use_keyed_state("project-name", cx, InputState::new);
+    let invalid = name.read(cx).value().trim().is_empty();
+    let submitted = w.use_keyed_state("submitted", cx, |_, _| false);
+    let error = invalid && *submitted.read(cx);
+    let field = FormField::new()
+        .label("Project name")
+        .required(true)
+        .when(error, |f| f.error("Enter a project name"))
+        .child(
+            TextField::new(&name)
+                .label("Project name")
+                .invalid(error)
+                .on_change(|_, w, _| w.refresh()),
+        );
+    Form::new("project")
+        .child(field)
+        .with_size(ControlSize::Medium)
+        .on_submit("Save", move |w, cx| {
+            submitted.update(cx, |flag, _| *flag = true);
+            if !name.read(cx).value().trim().is_empty() {
+                Toast::new("Saved").show(w, cx);
+            }
+            w.refresh();
+        })
+}
+```
+
+</details>
 
 Traits · `Sizable`
 

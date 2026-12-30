@@ -1,4 +1,5 @@
 use super::View;
+use super::locale::tr;
 use super::models::{
     cores,
     domain::{CorePicker, Rule, RuleEditor},
@@ -39,7 +40,10 @@ impl State {
         Self {
             cores: cx.new(|_| CorePicker::new(layout)),
             rules: cx.new(|_| {
-                RuleEditor::new(Rule::new("容量提醒"), vec!["空间".into(), "配额".into()])
+                RuleEditor::new(
+                    Rule::new(tr("容量提醒")),
+                    vec![tr("空间").into(), tr("配额").into()],
+                )
             }),
             step: 0,
             rail: Default::default(),
@@ -57,37 +61,41 @@ impl State {
 }
 
 pub(super) fn welcome(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    ui.btn("start", "开始引导", Some("SparkleIcon"), Tone::Accent)
+    ui.btn("start", tr("开始引导"), Some("SparkleIcon"), Tone::Accent)
         .on_click(cx.listener(|ui, _, win, cx| {
-            ui.model_mut().patterns.step = 0;
+            ui.model_mut().examples.patterns.step = 0;
             ui.show_panel(
-                Panel::<super::Gallery>::new("欢迎使用 ElegantUI", |ui, _, cx| {
+                Panel::<super::Gallery>::new(tr("欢迎使用 ElegantUI"), |ui, _, cx| {
                     let steps = [
-                        Step::new("浏览组件", "在侧栏选择分类，直接试用控件。", "AppsIcon"),
                         Step::new(
-                            "查看示例",
-                            "点击组件名称，查看对应的 Rust 渲染函数。",
+                            tr("浏览组件"),
+                            tr("在侧栏选择分类，直接试用控件。"),
+                            "AppsIcon",
+                        ),
+                        Step::new(
+                            tr("查看示例"),
+                            tr("点击组件名称，查看对应的 Rust 渲染函数。"),
                             "MonoFontIcon",
                         ),
                         Step::new(
-                            "收藏常用组件",
-                            "点击星标，在当前会话中快速找到组件。",
+                            tr("收藏常用组件"),
+                            tr("点击星标，在当前会话中快速找到组件。"),
                             "StarIcon",
                         ),
                     ];
                     let owner = cx.weak_entity();
                     patterns::wizard(
                         &steps,
-                        ui.model().patterns.step,
+                        ui.model().examples.patterns.step,
                         ui.palette(),
                         cx,
                         move |step, win, cx| {
                             let _ = owner.update(cx, |ui, cx| {
                                 if let Some(step) = step {
-                                    ui.model_mut().patterns.step = step;
+                                    ui.model_mut().examples.patterns.step = step;
                                 } else {
                                     ui.dismiss_panel(win, cx);
-                                    ui.notify_toast(ToastKind::Success, "引导完成");
+                                    ui.notify_toast(ToastKind::Success, tr("引导完成"));
                                 }
                                 cx.notify();
                             });
@@ -102,11 +110,11 @@ pub(super) fn welcome(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyE
 }
 
 pub(super) fn cores(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    ui.btn("cores", "选择核心", Some("CpuIcon"), Tone::Plain)
+    ui.btn("cores", tr("选择核心"), Some("CpuIcon"), Tone::Plain)
         .on_click(cx.listener(|ui, _, win, cx| {
             ui.show_panel(
-                Panel::<super::Gallery>::new("选择核心", |ui, _, _| {
-                    ui.model().patterns.cores.clone()
+                Panel::<super::Gallery>::new(tr("选择核心"), |ui, _, _| {
+                    ui.model().examples.patterns.cores.clone()
                 })
                 .width(px(496.)),
                 win,
@@ -117,11 +125,11 @@ pub(super) fn cores(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEle
 }
 
 pub(super) fn rules(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    ui.btn("rules", "编辑规则", Some("RulesIcon"), Tone::Plain)
+    ui.btn("rules", tr("编辑规则"), Some("RulesIcon"), Tone::Plain)
         .on_click(cx.listener(|ui, _, win, cx| {
             ui.show_panel(
-                Panel::<super::Gallery>::new("编辑规则", |ui, _, _| {
-                    ui.model().patterns.rules.clone()
+                Panel::<super::Gallery>::new(tr("编辑规则"), |ui, _, _| {
+                    ui.model().examples.patterns.rules.clone()
                 })
                 .width(px(530.)),
                 win,
@@ -132,29 +140,34 @@ pub(super) fn rules(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEle
 }
 
 pub(super) fn rail(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    ui.btn("rail", "浏览章节", Some("ListIcon"), Tone::Plain)
+    ui.btn("rail", tr("浏览章节"), Some("ListIcon"), Tone::Plain)
         .on_click(cx.listener(|ui, _, win, cx| {
             ui.show_panel(
-                Panel::<super::Gallery>::new("浏览章节", |ui, win, cx| {
+                Panel::<super::Gallery>::new(tr("浏览章节"), |ui, win, cx| {
                     let p = ui.palette();
-                    let sections = ["外观", "排版", "交互", "数据", "快捷键"].map(|title| {
-                        let body = layout::panel(p).children((1..=4).map(|i| {
-                            layout::detail(
-                                p,
-                                "InfoIcon",
-                                p.accent,
-                                format!("{title} · {i}"),
-                                "示例选项",
-                                "滚动右侧内容或点击章节名称",
-                            )
-                        }));
-                        (title.into(), body.into_any_element())
-                    });
-                    div().h(px(360.)).child(ui.model().patterns.rail.view(
-                        Vec::from(sections),
-                        win,
-                        cx,
-                    ))
+                    let sections = [tr("外观"), tr("排版"), tr("交互"), tr("数据"), tr("快捷键")]
+                        .map(|title| {
+                            let body = layout::panel(p).children((1..=4).map(|i| {
+                                layout::detail(
+                                    p,
+                                    "InfoIcon",
+                                    p.accent,
+                                    format!("{title} · {i}"),
+                                    tr("示例选项"),
+                                    tr("滚动右侧内容或点击章节名称"),
+                                )
+                            }));
+                            (title.into(), body.into_any_element())
+                        });
+                    div()
+                        .h(px(360.))
+                        .child(
+                            ui.model()
+                                .examples
+                                .patterns
+                                .rail
+                                .view(Vec::from(sections), win, cx),
+                        )
                 })
                 .width(px(614.)),
                 win,
@@ -169,8 +182,8 @@ pub(super) fn date(ui: &View, _: &mut Window, _: &mut Context<View>) -> AnyEleme
         .w_full()
         .max_w(px(240.))
         .child(
-            DatePicker::new(&ui.model().patterns.date)
-                .placeholder("选择日期")
+            DatePicker::new(&ui.model().examples.patterns.date)
+                .placeholder(tr("选择日期"))
                 .clearable(true)
                 .number_of_months(1),
         )
@@ -182,8 +195,8 @@ pub(super) fn date_range(ui: &View, _: &mut Window, _: &mut Context<View>) -> An
         .w_full()
         .max_w(px(320.))
         .child(
-            DatePicker::new(&ui.model().patterns.range)
-                .placeholder("选择时间范围")
+            DatePicker::new(&ui.model().examples.patterns.range)
+                .placeholder(tr("选择时间范围"))
                 .clearable(true)
                 .number_of_months(2),
         )
@@ -192,21 +205,25 @@ pub(super) fn date_range(ui: &View, _: &mut Window, _: &mut Context<View>) -> An
 
 pub(super) fn color(ui: &View, _: &mut Window, _: &mut Context<View>) -> AnyElement {
     let p = ui.palette();
-    ColorPicker::new(&ui.model().patterns.color)
+    ColorPicker::new(&ui.model().examples.patterns.color)
         .featured_colors(vec![p.accent, p.cpu, p.memory, p.network, p.io, p.gpu])
-        .label("选择颜色")
+        .label(tr("选择颜色"))
         .into_any_element()
 }
 
 pub(super) fn page_switch(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let i = ui.model().patterns.page;
+    let i = ui.model().examples.patterns.page;
     let body = layout::detail(
         ui.palette(),
         "DocumentIcon",
         ui.palette().accent,
-        if i == 0 { "第一项" } else { "第二项" },
-        "文档预览",
-        "点击切换",
+        if i == 0 {
+            tr("第一项")
+        } else {
+            tr("第二项")
+        },
+        tr("文档预览"),
+        tr("点击切换"),
     );
     gpui_kit::base::Button::new("change")
         .w(ui::design::layout::extent(150.))
@@ -221,7 +238,7 @@ pub(super) fn page_switch(ui: &View, _: &mut Window, cx: &mut Context<View>) -> 
         ))
         .with_feedback()
         .on_click(cx.listener(move |ui, _, _, cx| {
-            ui.model_mut().patterns.page = 1 - i;
+            ui.model_mut().examples.patterns.page = 1 - i;
             cx.notify();
         }))
         .into_any_element()
@@ -232,16 +249,16 @@ pub(super) fn side_nav(ui: &View, w: &mut Window, cx: &mut Context<View>) -> Any
     layout::navigation(
         "side-nav",
         &[
-            ("home", "首页", "AppsIcon"),
-            ("prefs", "偏好设置", "SettingsIcon"),
+            ("home", tr("首页"), "AppsIcon"),
+            ("prefs", tr("偏好设置"), "SettingsIcon"),
         ],
-        ui.model().patterns.side,
+        ui.model().examples.patterns.side,
         layout::Placement::Side,
         w,
         cx,
         move |i, _, cx| {
             let _ = owner.update(cx, |ui, cx| {
-                ui.model_mut().patterns.side = i;
+                ui.model_mut().examples.patterns.side = i;
                 cx.notify();
             });
         },
@@ -250,35 +267,35 @@ pub(super) fn side_nav(ui: &View, w: &mut Window, cx: &mut Context<View>) -> Any
 }
 
 pub(super) fn details(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let expanded = ui.model().patterns.detail;
+    let expanded = ui.model().examples.patterns.detail;
     gpui_kit::base::Button::new("detail")
         .child(layout::detail(
             ui.palette(),
             "DocumentIcon",
             ui.palette().memory,
-            "文档",
-            "使用指南",
+            tr("文档"),
+            tr("使用指南"),
             if expanded {
-                "12 页 · 2.7 MB"
+                tr("12 页 · 2.7 MB")
             } else {
-                "点击查看属性"
+                tr("点击查看属性")
             },
         ))
         .with_feedback()
         .on_click(cx.listener(move |ui, _, _, cx| {
-            ui.model_mut().patterns.detail = !expanded;
+            ui.model_mut().examples.patterns.detail = !expanded;
             cx.notify();
         }))
         .into_any_element()
 }
 
 pub(super) fn toolbar(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let state = &ui.model().patterns;
+    let state = &ui.model().examples.patterns;
     layout::toolbar()
         .child(
             ui.btn(
                 "arrange",
-                "排序",
+                tr("排序"),
                 Some(if state.active {
                     "SortAscendingIcon"
                 } else {
@@ -287,7 +304,7 @@ pub(super) fn toolbar(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyE
                 Tone::Plain,
             )
             .on_click(cx.listener(|ui, _, _, cx| {
-                let s = &mut ui.model_mut().patterns;
+                let s = &mut ui.model_mut().examples.patterns;
                 s.active = !s.active;
                 cx.notify();
             })),
@@ -295,7 +312,7 @@ pub(super) fn toolbar(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyE
         .child(
             ui.btn(
                 "filter",
-                "筛选",
+                tr("筛选"),
                 Some("FilterIcon"),
                 if state.marked {
                     Tone::Accent
@@ -304,7 +321,7 @@ pub(super) fn toolbar(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyE
                 },
             )
             .on_click(cx.listener(|ui, _, _, cx| {
-                let s = &mut ui.model_mut().patterns;
+                let s = &mut ui.model_mut().examples.patterns;
                 s.marked = !s.marked;
                 cx.notify();
             })),
@@ -313,8 +330,8 @@ pub(super) fn toolbar(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyE
 }
 
 pub(super) fn stagger(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let open = ui.model().patterns.arrive == 1;
-    let items = ["标题", "日期", "作者"].map(|name| {
+    let open = ui.model().examples.patterns.arrive == 1;
+    let items = [tr("标题"), tr("日期"), tr("作者")].map(|name| {
         ui::settings::SectionCard::new(
             div().text_size(px(12.)).child(name).into_any_element(),
             [name.to_owned()],
@@ -329,17 +346,27 @@ pub(super) fn stagger(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyE
         .child(
             ui.btn_small(
                 "details",
-                if open { "收起字段" } else { "展开字段" },
+                if open {
+                    tr("收起字段")
+                } else {
+                    tr("展开字段")
+                },
                 None,
                 Tone::Plain,
             )
             .debug_selector(|| "toggle-stagger".into())
             .on_click(cx.listener(move |ui, _, _, cx| {
-                ui.model_mut().patterns.arrive = usize::from(!open);
+                ui.model_mut().examples.patterns.arrive = usize::from(!open);
                 cx.notify();
             })),
         )
-        .child(ui::settings::section("字段", "", Vec::from(items), w, cx))
+        .child(ui::settings::section(
+            tr("字段"),
+            "",
+            Vec::from(items),
+            w,
+            cx,
+        ))
         .into_any_element()
 }
 
@@ -347,7 +374,7 @@ pub(super) fn mica(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElem
     let enabled = ui::theme::has_material(w, cx);
     ui.toggle(
         "material",
-        "窗口材质",
+        tr("窗口材质"),
         enabled,
         !ui::theme::supports_mica() || ui::theme::ThemeStyle::current().requires_solid_background(),
         super::preferences::mica,
@@ -357,92 +384,97 @@ pub(super) fn mica(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElem
 }
 
 pub(super) fn caption(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    ui.btn("window", "新建示例窗口", Some("ExternalIcon"), Tone::Plain)
-        .on_click(cx.listener(|ui, _, parent, cx| {
-            let initial = ui.model().preferences.profile.options.chrome.style;
-            let material = ui::theme::has_material(parent, cx);
-            let options = WindowOptions {
-                window_background: if material {
-                    ui::theme::preferred_background()
-                } else {
-                    gpui_kit::WindowBackgroundAppearance::Opaque
-                },
-                window_bounds: Some(WindowBounds::centered(None, size(px(620.), px(340.)), cx)),
-                window_min_size: Some(size(px(520.), px(280.))),
-                ..gpui_kit::component::TitleBar::window_options()
-            };
-            gpui_kit::open_window(options, cx, move |win, cx| {
-                ui::theme::mica(material, win, cx);
-                win.set_window_title("标题栏示例");
-                cx.new(|cx| {
-                    ui::Surface::new((initial, 0usize), cx, |preview, _, cx| {
-                        use ui::component::{Button, WindowFrame, WindowStyle};
-                        let (style, selected) = *preview.model();
-                        let pages = ["项目", "最近", "收藏"];
-                        let styles = WindowStyle::ALL;
-                        let picker = preview.select(
-                            "example-window-style",
-                            "窗口样式",
-                            super::preferences::style_labels(),
-                            styles.iter().position(|s| *s == style),
-                            false,
-                            move |preview, i, _, cx| {
-                                preview.model_mut().0 = styles[i];
-                                cx.notify();
-                            },
-                            cx,
-                        );
-                        let sidebar = div().w(rems(7.)).p_2().flex().flex_col().gap_1().children(
-                            pages.into_iter().enumerate().map(|(i, name)| {
-                                Button::new(("preview-nav", i))
-                                    .label(name)
-                                    .variant(if i == selected {
-                                        Tone::Plain
-                                    } else {
-                                        Tone::Ghost
-                                    })
-                                    .on_click(cx.listener(move |preview, _, _, cx| {
-                                        preview.model_mut().1 = i;
-                                        cx.notify();
-                                    }))
-                            }),
-                        );
-                        WindowFrame::new("caption-example")
-                            .chrome(style)
-                            .title_bar(
-                                div()
-                                    .px_4()
-                                    .font_weight(ui::theme::LABEL_WEIGHT)
-                                    .child("标题栏示例"),
-                            )
-                            .sidebar(sidebar)
-                            .content(
-                                div()
-                                    .p_4()
-                                    .flex()
-                                    .flex_col()
-                                    .items_start()
-                                    .gap_3()
-                                    .child(super::heading(pages[selected]))
-                                    .child(
-                                        div()
-                                            .flex()
-                                            .items_center()
-                                            .gap_3()
-                                            .child("窗口样式")
-                                            .child(picker),
-                                    )
-                                    .child(
-                                        div()
-                                            .text_size(ui::design::typography::caption())
-                                            .text_color(preview.palette().muted)
-                                            .child("仅在此窗口预览，不更改画廊设置。"),
-                                    ),
-                            )
-                    })
+    ui.btn(
+        "window",
+        tr("新建示例窗口"),
+        Some("ExternalIcon"),
+        Tone::Plain,
+    )
+    .on_click(cx.listener(|ui, _, parent, cx| {
+        let initial = ui.model().preferences.profile.options.chrome.style;
+        let material = ui::theme::has_material(parent, cx);
+        let options = WindowOptions {
+            window_background: if material {
+                ui::theme::preferred_background()
+            } else {
+                gpui_kit::WindowBackgroundAppearance::Opaque
+            },
+            window_bounds: Some(WindowBounds::centered(None, size(px(620.), px(340.)), cx)),
+            window_min_size: Some(size(px(520.), px(280.))),
+            ..gpui_kit::component::TitleBar::window_options()
+        };
+        gpui_kit::open_window(options, cx, move |win, cx| {
+            ui::theme::mica(material, win, cx);
+            win.set_window_title(tr("标题栏示例"));
+            cx.new(|cx| {
+                ui::Surface::new((initial, 0usize), cx, |preview, _, cx| {
+                    use ui::component::{Button, WindowFrame, WindowStyle};
+                    let (style, selected) = *preview.model();
+                    let pages = [tr("项目"), tr("最近"), tr("收藏")];
+                    let styles = WindowStyle::ALL;
+                    let picker = preview.select(
+                        "example-window-style",
+                        tr("窗口样式"),
+                        super::preferences::style_labels(),
+                        styles.iter().position(|s| *s == style),
+                        false,
+                        move |preview, i, _, cx| {
+                            preview.model_mut().0 = styles[i];
+                            cx.notify();
+                        },
+                        cx,
+                    );
+                    let sidebar = div().w(rems(7.)).p_2().flex().flex_col().gap_1().children(
+                        pages.into_iter().enumerate().map(|(i, name)| {
+                            Button::new(("preview-nav", i))
+                                .label(name)
+                                .variant(if i == selected {
+                                    Tone::Plain
+                                } else {
+                                    Tone::Ghost
+                                })
+                                .on_click(cx.listener(move |preview, _, _, cx| {
+                                    preview.model_mut().1 = i;
+                                    cx.notify();
+                                }))
+                        }),
+                    );
+                    WindowFrame::new("caption-example")
+                        .chrome(style)
+                        .title_bar(
+                            div()
+                                .px_4()
+                                .font_weight(ui::theme::LABEL_WEIGHT)
+                                .child(tr("标题栏示例")),
+                        )
+                        .sidebar(sidebar)
+                        .content(
+                            div()
+                                .p_4()
+                                .flex()
+                                .flex_col()
+                                .items_start()
+                                .gap_3()
+                                .child(super::heading(pages[selected]))
+                                .child(
+                                    div()
+                                        .flex()
+                                        .items_center()
+                                        .gap_3()
+                                        .child(tr("窗口样式"))
+                                        .child(picker),
+                                )
+                                .child(
+                                    div()
+                                        .text_size(ui::design::typography::caption())
+                                        .text_color(preview.palette().muted)
+                                        .child(tr("仅在此窗口预览，不更改画廊设置。")),
+                                ),
+                        )
                 })
             })
-            .detach_and_log_err(cx);
-        }))
-        .into_any_element()
+        })
+        .detach_and_log_err(cx);
+    }))
+    .into_any_element()
 }

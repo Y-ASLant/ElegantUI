@@ -764,6 +764,11 @@ impl Switch {
             .role(Role::Switch)
             .selected(value)
             .aria_toggled(if value { Toggled::True } else { Toggled::False })
+            // UI Automation exposes a switch as a toggle button. Narrator
+            // can omit the unpressed state, so also supply its localized text.
+            .when(cfg!(windows), |button| {
+                button.aria_description(if value { labels().on } else { labels().off })
+            })
             .relative()
             .w(unit(40.))
             .h(unit(20.))

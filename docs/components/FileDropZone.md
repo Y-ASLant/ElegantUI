@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+等待路径或选择请求，文件读取及上传由宿主完成。拖入文件后仅显示名称。点击模拟传输进度，不读取或上传文件。
+
 The callback receives local paths only. Browsing, reads, retries and uploads belong to the host.
 
-拖入文件后仅显示名称。点击模拟传输进度，不读取或上传文件。
+Drop files into the zone and inspect the selection.
 
-[Gallery · file_drop_zone](../../examples/gallery/suite.rs#L239) · [API](../../API.md) · [Index](README.md)
+[Gallery · file_drop_zone](../../examples/gallery/suite.rs#L246) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -41,6 +43,38 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
         })
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("files", cx, |_, _| 0usize);
+    let count = *state.read(cx);
+    let simulate = state.clone();
+    let label = if count == 0 {
+        "Drop files or click to simulate".to_owned()
+    } else {
+        format!("{count} selected. Click to clear.")
+    };
+    FileDropZone::new("drop")
+        .label(label)
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+        .on_click(move |_, w, cx| {
+            simulate.update(cx, |s, _| *s = usize::from(*s == 0));
+            w.refresh();
+        })
+        .on_change(move |paths, w, cx| {
+            state.update(cx, |s, _| *s = paths.len());
+            w.refresh();
+        })
+}
+```
+
+</details>
 
 Traits · `Sizable` · `Disableable` · `OnChange`
 

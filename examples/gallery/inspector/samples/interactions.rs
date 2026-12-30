@@ -8,7 +8,7 @@ pub(in super::super) fn star(
     let state = w.use_keyed_state("star", cx, |_, _| (false, None));
     let (lit, changed) = *state.read(cx);
     kit::base::Button::new("toggle-star")
-        .accessibility_label("切换星标")
+        .accessibility_label(sample_text!("切换星标", "Toggle favorite"))
         .selected(lit)
         .child(elegant_ui::star::star("spark", lit, changed, w, cx))
         .with_feedback()
@@ -26,7 +26,11 @@ pub(in super::super) fn animated_icon(
     let state = w.use_keyed_state("visible", cx, |_, _| false);
     let visible = *state.read(cx);
     Button::new("eye")
-        .label(if visible { "隐藏" } else { "显示" })
+        .label(if visible {
+            sample_text!("隐藏", "Hide")
+        } else {
+            sample_text!("显示", "Visible")
+        })
         .icon(if visible { "EyeIcon" } else { "EyeOffIcon" })
         .on_click(move |_, w, cx| {
             state.update(cx, |s, _| *s = !*s);
@@ -48,7 +52,13 @@ pub(in super::super) fn scroll_thumb(
         .h(h * 4.)
         .track_scroll(handle)
         .overflow_y_scroll()
-        .children((1..=30).map(|i| div().h(h).flex().items_center().child(format!("第 {i} 行"))))
+        .children((1..=30).map(|i| {
+            div()
+                .h(h)
+                .flex()
+                .items_center()
+                .child(local_fmt!("第 {i} 行", "Row {i}"))
+        }))
         .child(elegant_ui::scrollbar::scrollbar(
             "thumb",
             handle,
@@ -73,7 +83,13 @@ pub(in super::super) fn elastic(
         .h(h * 4.)
         .track_scroll(handle)
         .overflow_y_scroll()
-        .children((1..=20).map(|i| div().h(h).flex().items_center().child(format!("选项 {i}"))))
+        .children((1..=20).map(|i| {
+            div()
+                .h(h)
+                .flex()
+                .items_center()
+                .child(local_fmt!("选项 {i}", "Option {i}"))
+        }))
         .child(
             scrollbar::scrollbar("bar", handle, Palette::current(cx).dark).stretch(stretch.clone()),
         );
@@ -88,18 +104,18 @@ pub(in super::super) fn details(
     let state = w.use_keyed_state("details", cx, |_, _| false);
     let p = Palette::current(cx);
     let subtitle = if *state.read(cx) {
-        "12 页 · 2.7 MB"
+        sample_text!("12 页 · 2.7 MB", "12 pages · 2.7 MB")
     } else {
-        "点击查看属性"
+        sample_text!("点击查看属性", "Click for details")
     };
     kit::base::Button::new("detail")
-        .accessibility_label("文档详情")
+        .accessibility_label(sample_text!("文档详情", "Document details"))
         .child(layout::detail(
             p,
             "DocumentIcon",
             p.memory,
-            "文档",
-            "使用指南",
+            sample_text!("文档", "Documents"),
+            sample_text!("使用指南", "User guide"),
             subtitle,
         ))
         .with_feedback()
@@ -121,12 +137,15 @@ pub(in super::super) fn page_switch(
         p,
         "DocumentIcon",
         p.accent,
-        ["第一项", "第二项"][i],
-        "文档预览",
-        "点击切换",
+        [
+            sample_text!("第一项", "First item"),
+            sample_text!("第二项", "Second item"),
+        ][i],
+        sample_text!("文档预览", "Document preview"),
+        sample_text!("点击切换", "Click to switch"),
     );
     kit::base::Button::new("next-page")
-        .accessibility_label("切换页面")
+        .accessibility_label(sample_text!("切换页面", "Switch pages"))
         .w(design::layout::extent(150.))
         .h(design::layout::extent(86.))
         .overflow_hidden()
@@ -152,7 +171,12 @@ pub(in super::super) fn stagger(
     use elegant_ui::settings::{SectionCard, section};
     let state = w.use_keyed_state("fields", cx, |_, _| false);
     let expanded = *state.read(cx);
-    let fields = ["标题", "日期", "作者"].map(|title| {
+    let fields = [
+        sample_text!("标题", "Title"),
+        sample_text!("日期", "Date"),
+        sample_text!("作者", "Author"),
+    ]
+    .map(|title| {
         SectionCard::new(div().child(title).into_any_element(), [title.to_owned()])
             .folded(title, expanded)
     });
@@ -161,16 +185,22 @@ pub(in super::super) fn stagger(
         .child(
             Button::new("toggle")
                 .label(if expanded {
-                    "收起字段"
+                    sample_text!("收起字段", "Collapse fields")
                 } else {
-                    "展开字段"
+                    sample_text!("展开字段", "Expand fields")
                 })
                 .on_click(move |_, w, cx| {
                     state.update(cx, |s, _| *s = !*s);
                     w.refresh();
                 }),
         )
-        .child(section("字段", "", Vec::from(fields), w, cx))
+        .child(section(
+            sample_text!("字段", "Fields"),
+            "",
+            Vec::from(fields),
+            w,
+            cx,
+        ))
 }
 
 pub(in super::super) fn scaled(
@@ -189,7 +219,7 @@ pub(in super::super) fn scaled(
     kit::base::Button::new("text-zoom")
         .flex_col()
         .gap_2()
-        .accessibility_label("调整文字缩放")
+        .accessibility_label(sample_text!("调整文字缩放", "Change text scale"))
         .child(
             div()
                 .font_family(theme::display_font())
@@ -200,7 +230,11 @@ pub(in super::super) fn scaled(
             div()
                 .text_size(theme::font(13. * scale))
                 .text_color(Palette::current(cx).muted)
-                .child(format!("文字缩放 {:.0}%", scale * 100.)),
+                .child(local_fmt!(
+                    "文字缩放 {:.0}%",
+                    "Text scale {:.0}%",
+                    scale * 100.
+                )),
         )
         .with_feedback()
         .on_click(move |_, w, cx| {
@@ -219,7 +253,7 @@ pub(in super::super) fn units(
     let selection = state.read(cx).clone();
     let unit = match selection.as_ref() {
         "SI" => ByteUnit::Si,
-        "传统" => ByteUnit::Traditional,
+        "traditional" => ByteUnit::Traditional,
         _ => ByteUnit::Iec,
     };
     layout::column()
@@ -227,8 +261,10 @@ pub(in super::super) fn units(
         .child(unit.size_with(1_234_567_890., std::convert::identity))
         .child(
             Select::new("units")
-                .label("单位制")
-                .items(["IEC", "SI", "传统"])
+                .label(sample_text!("单位制", "Units"))
+                .item("IEC", "IEC")
+                .item("SI", "SI")
+                .item("traditional", sample_text!("传统", "Traditional"))
                 .selected(selection)
                 .on_change(move |key, w, cx| {
                     state.update(cx, |s, _| *s = key.clone());
@@ -243,7 +279,12 @@ pub(in super::super) fn tiles(
     _props: &Props,
 ) -> impl IntoElement {
     use elegant_ui::treemap::{Item, treemap};
-    let items = [("设计", 45.), ("开发", 32.), ("测试", 23.)].map(|(k, v)| Item::new(k, v));
+    let items = [
+        (sample_text!("设计", "Design"), 45.),
+        (sample_text!("开发", "Development"), 32.),
+        (sample_text!("测试", "Testing"), 23.),
+    ]
+    .map(|(k, v)| Item::new(k, v));
     let state = w.use_keyed_state("active", cx, |_, _| None::<String>);
     let current = state.read(cx).clone();
     div().w_full().max_w(px(420.)).h(px(92.)).child(treemap(
@@ -284,13 +325,14 @@ pub(in super::super) fn history_map(
     let days = data.read(cx);
     let label = active
         .map(|i| {
-            format!(
+            local_fmt!(
                 "第 {} 天 · {} 个样本",
+                "Day {} · {} samples",
                 i + 1,
                 days[i].iter().flatten().count()
             )
         })
-        .unwrap_or_else(|| "选择日期".into());
+        .unwrap_or_else(|| sample_text!("选择日期", "Choose date").into());
     layout::column()
         .items_center()
         .w_full()

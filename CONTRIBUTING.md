@@ -16,6 +16,7 @@
 | 提交前检查 | `mise ci` 依次检查格式、Clippy、全功能测试、文档测试和 [API 兼容性](#api-兼容性检查)。单独运行可用 `mise lint`、`mise test`、`mise api-check` |
 | 文档与外部接入 | `mise docs` 生成 Rustdoc，`mise dx` 校验组件参考、参数、模板和导出的独立应用。变更后按[生成步骤](#组件参考页)更新 |
 | 视觉与交互 | `mise visual` 检查卡片和多 DPI 截图，`mise states` 生成状态对照页，`mise tour` 巡检动效和配置面板 |
+| 桌面交互 | `mise accessibility` 启动[独立测试窗口](examples/accessibility.rs)，`mise accessibility-check` 运行组合输入、焦点和手势回放 |
 | 窗口与材质 | `mise windows` 检查窗口组合，`mise materials` 检查 Windows 材质与高对比度回退 |
 | 性能 | `mise perf` 串行测量表格和图表，`mise soak` 循环开关窗口，`mise frames` 测量实窗帧率 |
 | 发布包 | `mise pack` 允许未提交的改动，检查包内容、元数据和文档链接。正式发布见[版本与发布](#版本与发布) |
@@ -32,7 +33,7 @@
 
 1. 在 [component](src/component/mod.rs) 公开控件，常用类型按需加入 [prelude](src/prelude.rs)。使用稳定 ID 或宿主持有的实体。受控组件通过 `on_change` 请求宿主写回。
 2. 用 `Palette::current(cx)` 和 `design` 设置外观。处理禁用、键盘焦点、快速反向操作与减少动效。仅在需要可见帧时请求重绘。
-3. 同步[中英文文案](resources/locales)和 [Labels](src/i18n.rs)，确保两种语言的 `{}` 占位符数量相同。
+3. 同步[中英文文案](resources/locales)和 [Labels](src/i18n.rs)。Gallery 文案见 [locale.rs](examples/gallery/locale.rs) 和 [entries.en.tsv](examples/gallery/entries.en.tsv)。动态文本使用 `local_fmt!`。独立示例的 `sample_text!` 和 `local_fmt!` 会在复制前转换为普通 Rust。运行 `python -B -X utf8 tools/check_gallery_locale.py` 校验键、占位符和示例顺序。
 4. 在[示例表](examples/gallery/samples.rs)注册唯一英文标识和渲染函数，按需提供测试选择器。通过真实输入覆盖高亮、确认、取消、禁用、焦点及重绘后的订阅次数。参考[分支测试](examples/gallery/branches.rs)和[动效回放](examples/gallery/motion_audit.rs)。
 5. 实现 `Disableable` 时更新[状态清单](tests/visual/control-states.txt)。仅作为子项使用的类型在 `check_disabled` 中关联父控件并增加 `item-disabled`。
 6. 样式变更运行 `cargo test --locked --features ui-tests --test design`。按[视觉回归说明](VISUAL.md)复核深浅主题和各档 DPI 后再更新基准。`target/visual` 中的完整截图无需提交。
@@ -47,11 +48,14 @@
 
 ```powershell
 cargo run --locked --example gallery -- --index | Set-Content -Encoding utf8 GALLERY.md
+cargo run --locked --example gallery -- --index-en | Set-Content -Encoding utf8 GALLERY.en.md
 cargo doc --locked --lib --no-deps
 python -B -X utf8 tools/inspector.py
 python -B -X utf8 tools/reference.py
 mise dx
 ```
+
+新增参数时更新 [API 双语名称](tools/inspector-names.tsv)，在[类型定义](tools/inspector_fields.py)登记可视化编辑器。闭包、泛型或复杂状态在[接入示例](tools/inspector_contracts.py)中处理。组合子项用固定槽位区分。不要直接编辑生成的 `catalog.rs`、`methods.tsv` 或参考页。
 
 组件片段、预览及完整程序由同一批示例构造。调整 SDK 后先从 Rustdoc 更新可配置参数，再从 Gallery 生成参考页。两个生成器均支持 `--check`。运行 `python -B -X utf8 tools/test_exports.py` 在临时项目中分别验证默认、精简功能与组合流程。保留原有 `showcase` 演示的独立编译检查。
 
@@ -87,7 +91,24 @@ cargo doc --locked --lib --no-deps
 
 默认和精简配置由 Gallery 编译业务适配模块，完整配置从库导入。检查普通应用的依赖可用 `cargo build --locked --lib` 和[最小应用](examples/minimal.rs)。
 
-macOS 和 Linux CI 检查库与示例，并以精简功能运行库测试和 [experience 接入测试](tests/experience.rs)。Linux 开发库见工作流。系统菜单、读屏、输入法、窗口材质、GPU 切换和跨显示器迁移仍需实机验证。
+macOS 和 Linux CI 检查库与示例，以精简功能运行库测试和 [experience 接入测试](tests/experience.rs)，再启用 `ui-tests` 回放文档窗体和输入用例。Linux 开发库见工作流。系统菜单、读屏、输入法、窗口材质、GPU 切换和跨显示器迁移仍需实机验证。
+
+## Linux 隔离桌面复测
+
+[桌面验证脚本](tools/check_linux_desktop.py)在临时 HOME、Xvfb 和独立 D-Bus 会话里运行，只向测试窗口发送按键。Orca 的语音送到临时文件，脚本同时检查播报文本、音频、输入值、焦点、缩放和保存次数。退出后移除临时目录。
+
+在 Ubuntu 24.04 准备工作流列出的编译依赖、`en_US.UTF-8` 语言环境与下面的软件包，使用系统 Python 运行。
+
+```sh
+sudo apt install python3-pyatspi python3-gi at-spi2-core orca speech-dispatcher \
+  speech-dispatcher-espeak-ng xdotool openbox xvfb xauth dbus-x11 ibus \
+  ibus-libpinyin locales fonts-noto-cjk libegl1 libegl-mesa0 libgles2 mesa-vulkan-drivers
+cargo build --locked --example accessibility --no-default-features
+/usr/bin/python3 tools/check_linux_desktop.py target/debug/examples/accessibility --scale 1.25
+/usr/bin/python3 tools/check_linux_desktop.py target/debug/examples/accessibility --scale 1.5 --ime
+```
+
+使用自定义 Cargo 输出目录时请传入对应的二进制路径。若隔离环境的 Vulkan 无法启动，可仅为单条命令设置 `VK_DRIVER_FILES=/dev/null WGPU_BACKEND=gl EGL_PLATFORM=x11`，改用 EGL 软件渲染。记录使用的后端、AT-SPI 警告和[尚待实机确认的行为](docs/accessibility.md)。
 
 ## 版本与发布
 

@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+默认柱状图，空数据展示无数据提示。点击箭头切换图表，悬停查看数据。支持柱状、折线、面积、环形、雷达、蜡烛、桑基、散点和径向条形图。
+
 Set a label and unit, then use legend(true) to show category values. Use TimePlot for continuous time data. Use scatter for numeric pairs and radial_bars with a positive maximum for concentric rings. Empty data displays a placeholder.
 
-点击箭头切换图表，悬停查看数据。支持柱状、折线、面积、环形、雷达、蜡烛、桑基、散点和径向条形图。
+Switch chart types and inspect the values.
 
-[Gallery · chart](../../examples/gallery/advanced.rs#L480) · [API](../../API.md) · [Index](README.md)
+[Gallery · chart](../../examples/gallery/advanced.rs#L499) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -29,6 +31,26 @@ pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElem
         ]))
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    div()
+        .w_full()
+        .h(px(144.))
+        .child(Chart::new("week").label("Export count").data([
+            ("Mon", 18.),
+            ("Tue", 29.),
+            ("Wed", 21.),
+        ]))
+}
+```
+
+</details>
 
 ## 构造与属性 · Construction and properties
 

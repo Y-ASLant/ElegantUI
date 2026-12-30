@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+普通按钮，内容与图标均可选，加载时阻止重复激活。主按钮强调关键操作，普通按钮用于次要操作。点击可查看反馈。
+
 Plain, medium and enabled. Loading suppresses duplicate activation. Give icon-only actions an accessible label.
 
-主按钮强调关键操作，普通按钮用于次要操作。点击可查看反馈。
+Trigger an action with a primary or standard button.
 
-[Gallery · button](../../examples/gallery/samples.rs#L1760) · [API](../../API.md) · [Index](README.md)
+[Gallery · button](../../examples/gallery/samples.rs#L1761) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -35,7 +37,32 @@ pub fn sample(
 }
 ```
 
-Traits · `Sizable` · `Disableable`
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample(
+    click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
+) -> impl IntoElement {
+    let text = "New project";
+    let child = Button::new("action")
+        .label(text)
+        .variant(Tone::Accent)
+        .loading(false)
+        .corner_radius(px(6.0))
+        .icon("CheckIcon")
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+        .on_click(click);
+    child
+}
+```
+
+</details>
+
+Traits · `Sizable` · `Disableable` · `Selectable`
 
 ## 构造与属性 · Construction and properties
 

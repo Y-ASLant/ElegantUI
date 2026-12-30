@@ -9,8 +9,12 @@ pub(in super::super) fn resizable(
     div().w_full().h(px(112.)).child(
         Resizable::new("workspace")
             .with_state(&panels)
-            .child(resizable_panel().size(px(100.)).child("大纲"))
-            .child(resizable_panel().child("正文"))
+            .child(
+                resizable_panel()
+                    .size(px(100.))
+                    .child(sample_text!("大纲", "Outline")),
+            )
+            .child(resizable_panel().child(sample_text!("正文", "Body")))
             .configured(props),
     )
 }
@@ -21,9 +25,11 @@ pub(in super::super) fn dock(
 ) -> impl IntoElement {
     let state = w
         .use_keyed_state("dock", cx, |w, cx| {
-            let tabs = ["大纲", "正文"].map(|name| {
-                cx.new(|cx| DockPane::new(name, name, cx, move |_, _| div().child(name)))
-            });
+            let tabs = [
+                sample_text!("大纲", "Outline"),
+                sample_text!("正文", "Body"),
+            ]
+            .map(|name| cx.new(|cx| DockPane::new(name, name, cx, move |_, _| div().child(name))));
             let layout = DockLayout::h_split().child(Dock::tabs(tabs, cx), None);
             Dock::state("workspace", layout, w, cx)
         })
@@ -50,8 +56,8 @@ pub(in super::super) fn grid_layout(
         GridLayout::new("grid", &state)
             .row_height(px(64.))
             .items([
-                GridItem::new("a").child("项目"),
-                GridItem::new("b").child("进度"),
+                GridItem::new("a").child(sample_text!("项目", "Project")),
+                GridItem::new("b").child(sample_text!("进度", "Progress")),
             ])
             .configured(props),
     )
@@ -66,7 +72,14 @@ pub(in super::super) fn carousel(
     });
     div().w_full().h(px(112.)).child(
         Carousel::new("gallery", &state)
-            .children(["草稿", "审核", "发布"].map(|s| div().p_3().child(s)))
+            .children(
+                [
+                    sample_text!("草稿", "Draft"),
+                    sample_text!("审核", "Review"),
+                    sample_text!("发布", "Release"),
+                ]
+                .map(|s| div().p_3().child(s)),
+            )
             .configured(props),
     )
 }
@@ -77,9 +90,9 @@ pub(in super::super) fn tree_view(
 ) -> impl IntoElement {
     let tree = w.use_keyed_state("folders", cx, |_, cx| {
         TreeState::new(cx).items(vec![
-            TreeItem::new("docs", "文档")
+            TreeItem::new("docs", sample_text!("文档", "Documents"))
                 .expanded(true)
-                .child(TreeItem::new("notes", "笔记")),
+                .child(TreeItem::new("notes", sample_text!("笔记", "Notes"))),
         ])
     });
     div()
@@ -90,16 +103,21 @@ pub(in super::super) fn tree_view(
 pub(in super::super) fn large_grid(
     w: &mut Window,
     cx: &mut Context<View>,
-    _props: &Props,
+    props: &Props,
 ) -> impl IntoElement {
     let grid = w.use_keyed_state("large", cx, |_, cx| {
         Grid::new(
-            vec![Column::new("title", "文档", px(200.))],
+            vec![Column::new(
+                "title",
+                sample_text!("文档", "Documents"),
+                px(200.),
+            )],
             (0..20_000)
-                .map(|i| Row::new(format!("file-{i}"), format!("文档 {i}")))
+                .map(|i| Row::new(format!("file-{i}"), local_fmt!("文档 {i}", "Document {i}")))
                 .collect(),
             cx,
         )
+        .configured(props)
     });
     div().w_full().h(px(170.)).child(grid)
 }
@@ -110,14 +128,14 @@ pub(in super::super) fn table(
 ) -> impl IntoElement {
     let scroll = w.use_keyed_state("rows", cx, |_, _| kit::UniformListScrollHandle::new());
     let rows = vec![
-        Row::new("a", "文档").cell(CellValue::new("24", 24.)),
-        Row::new("b", "图片").cell(CellValue::new("12", 12.)),
+        Row::new("a", sample_text!("文档", "Documents")).cell(CellValue::new("24", 24.)),
+        Row::new("b", sample_text!("图片", "Pictures")).cell(CellValue::new("12", 12.)),
     ];
     let table = MetricTable::new(
         "summary",
         vec![
-            Column::new("name", "项目", px(0.)),
-            Column::new("count", "数量", px(80.)),
+            Column::new("name", sample_text!("项目", "Project"), px(0.)),
+            Column::new("count", sample_text!("数量", "Quantity"), px(80.)),
         ],
         rows,
         scroll.read(cx),
@@ -143,7 +161,14 @@ pub(in super::super) fn text_view(
     _cx: &mut Context<View>,
     props: &Props,
 ) -> impl IntoElement {
-    TextView::markdown("help", "**文档**\n\n按 Esc 关闭。").configured(props)
+    TextView::markdown(
+        "help",
+        sample_text!(
+            "**文档**\n\n按 Esc 关闭。",
+            "**Document**\n\nPress Esc to close."
+        ),
+    )
+    .configured(props)
 }
 pub(in super::super) fn plot(
     _w: &mut Window,
@@ -168,7 +193,7 @@ pub(in super::super) fn core_grid(
         .map(|i| {
             PlotCard::new(
                 format!("plot-{i}"),
-                format!("核心 {i}"),
+                local_fmt!("核心 {i}", "Core {i}"),
                 TimePlot::new(("trace", i), 0.0..2., 8.).line(Series::new(
                     color,
                     vec![(0., Some(3.)), (1., Some(5.)), (2., Some(1.))],
@@ -188,8 +213,10 @@ pub(in super::super) fn calendar(
     _props: &Props,
 ) -> impl IntoElement {
     let calendar = w.use_keyed_state("month", cx, CalendarState::new);
-    Dialog::new("日历", move |_, _| Calendar::new(&calendar))
-        .trigger(Button::new("calendar").label("选择日期"))
+    Dialog::new(sample_text!("日历", "Calendar"), move |_, _| {
+        Calendar::new(&calendar)
+    })
+    .trigger(Button::new("calendar").label(sample_text!("选择日期", "Choose date")))
 }
 pub(in super::super) fn description_list(
     _w: &mut Window,
@@ -198,8 +225,16 @@ pub(in super::super) fn description_list(
 ) -> impl IntoElement {
     DescriptionList::new()
         .bordered(true)
-        .item("文件名", "月报", 1)
-        .item("状态", "已归档", 1)
+        .item(
+            sample_text!("文件名", "File name"),
+            sample_text!("月报", "Monthly report"),
+            1,
+        )
+        .item(
+            sample_text!("状态", "Status"),
+            sample_text!("已归档", "Archived"),
+            1,
+        )
         .configured(props)
 }
 pub(in super::super) fn marker(
@@ -210,28 +245,34 @@ pub(in super::super) fn marker(
     Marker::new()
         .id("read")
         .with_variant(MarkerVariant::Separator)
-        .content(MarkerContent::new().text("以下为新消息"))
+        .content(MarkerContent::new().text(sample_text!("以下为新消息", "New messages below")))
         .configured(props)
 }
 pub(in super::super) fn caption(
     _w: &mut Window,
     _cx: &mut Context<View>,
-    _props: &Props,
+    props: &Props,
 ) -> impl IntoElement {
+    let configure = props.configurator::<WindowFrame>();
     Button::new("workspace")
-        .label("新建窗口")
-        .on_click(|_, _, cx| {
-            struct Workspace;
-            impl Render for Workspace {
+        .label(sample_text!("新建窗口", "New window"))
+        .on_click(move |_, _, cx| {
+            let frame = configure.clone();
+            struct Workspace<F>(F);
+            impl<F: Fn(WindowFrame) -> WindowFrame + 'static> Render for Workspace<F> {
                 fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-                    WindowFrame::new("workspace")
-                        .title_bar("工作区")
-                        .content("文档")
+                    (self.0)(
+                        WindowFrame::new("workspace")
+                            .title_bar(sample_text!("工作区", "Workspace"))
+                            .content(sample_text!("文档", "Documents")),
+                    )
                 }
             }
-            kit::open_window(kit::component::TitleBar::window_options(), cx, |_, cx| {
-                cx.new(|_| Workspace)
-            })
+            kit::open_window(
+                kit::component::TitleBar::window_options(),
+                cx,
+                move |_, cx| cx.new(|_| Workspace(frame)),
+            )
             .detach_and_log_err(cx);
         })
 }
@@ -243,9 +284,9 @@ pub(in super::super) fn toolbar_group(
     Toolbar::new("tools")
         .child(
             ToolbarGroup::new("text")
-                .label("文字样式")
-                .child(Button::new("bold").label("加粗"))
-                .child(Button::new("italic").label("倾斜")),
+                .label(sample_text!("文字样式", "Text style"))
+                .child(Button::new("bold").label(sample_text!("加粗", "Bold")))
+                .child(Button::new("italic").label(sample_text!("倾斜", "Italic"))),
         )
         .configured(props)
 }

@@ -23,6 +23,21 @@ class ReleaseTests(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "README.md:1"):
                         check_document_links(root)
 
+    def test_kit_guide_targets_gallery_entries_even_when_old_lines_still_exist(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "examples/gallery/controls.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text("// new introduction\nfn export() {}\n", encoding="utf-8")
+            current = "[Export](examples/gallery/controls.rs#L2)\n"
+            (root / "GALLERY.md").write_text(current, encoding="utf-8")
+            guide = root / "GPUI_KIT.md"
+            guide.write_text(current, encoding="utf-8")
+            check_document_links(root)
+            guide.write_text(current.replace("#L2", "#L1"), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "GPUI_KIT.md:1"):
+                check_document_links(root)
+
     def test_release_version_is_consistent_in_both_languages(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)

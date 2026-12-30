@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+已选键由状态提供，默认等高，搜索无结果显示空提示。按名称或英文标识搜索城市。用方向键选择，回车确认，Esc 关闭。
+
 Search is enabled by the state helper. A custom render_trigger owns its contents, including the clear button. Listen for committed keys separately from free text. Enable variable_item_height(true) for individually sized rows.
 
-按名称或英文标识搜索城市。用方向键选择，回车确认，Esc 关闭。
+Search for a city and select or clear an option.
 
-[Gallery · combobox](../../examples/gallery/essentials.rs#L147) · [API](../../API.md) · [Index](README.md)
+[Gallery · combobox](../../examples/gallery/essentials.rs#L160) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -36,9 +38,39 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
         .clearable(true)
         .with_size(ControlSize::Medium)
         .disabled(false)
-        .on_change(|keys, _, _| println!("已选择 {keys:?}"))
+        .on_change(|keys, _, _| println!("{}", format!("已选择 {keys:?}")))
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let city = w.use_keyed_state("city", cx, |w, cx| {
+        Combobox::state(
+            [
+                ComboItem::new("bj", "Beijing"),
+                ComboItem::new("sh", "Shanghai"),
+                ComboItem::new("cd", "Chengdu"),
+            ],
+            w,
+            cx,
+        )
+    });
+    Combobox::new(&city)
+        .placeholder("Choose a city")
+        .search_placeholder("Search cities")
+        .clearable(true)
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+        .on_change(|keys, _, _| println!("{}", format!("Selected {keys:?}")))
+}
+```
+
+</details>
 
 Traits · `Sizable` · `Disableable` · `OnChange`
 

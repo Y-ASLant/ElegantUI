@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+识别状态由实体提供，音频和识别器由宿主提供。点击语音按钮启动本地模拟，再次点击停止。使用固定句子，不读取麦克风。
+
 Provide an audio source and recognizer. Gallery uses simulated input.
 
-点击语音按钮启动本地模拟，再次点击停止。使用固定句子，不读取麦克风。
+Try the simulated recognizer without using the microphone.
 
-[Gallery · speech_input](../../examples/gallery/communication.rs#L286) · [API](../../API.md) · [Index](README.md)
+[Gallery · speech_input](../../examples/gallery/communication.rs#L292) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

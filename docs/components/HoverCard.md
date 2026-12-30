@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+等待悬停，触发器和内容分别配置。悬停在成员名上 250 毫秒，移入卡片即可切换关注状态。移出后延迟关闭。
+
 Configure independent opening and closing delays. Keep important commands accessible by keyboard.
 
-悬停在成员名上 250 毫秒，移入卡片即可切换关注状态。移出后延迟关闭。
+Hover over a profile for more information.
 
-[Gallery · hover_card](../../examples/gallery/general.rs#L200) · [API](../../API.md) · [Index](README.md)
+[Gallery · hover_card](../../examples/gallery/general.rs#L205) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -25,6 +27,22 @@ pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElem
         .content(|_, _, _| div().p_3().child("产品设计师"))
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    HoverCard::new("member")
+        .open_delay(std::time::Duration::from_millis(250))
+        .trigger(Button::new("profile").label("Xiao Lin"))
+        .content(|_, _, _| div().p_3().child("Product designer"))
+}
+```
+
+</details>
 
 ## 构造与属性 · Construction and properties
 

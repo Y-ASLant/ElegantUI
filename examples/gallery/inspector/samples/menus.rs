@@ -5,17 +5,19 @@ pub(in super::super) fn flyout(
     _cx: &mut Context<View>,
     _props: &Props,
 ) -> impl IntoElement {
-    Button::new("new").label("新建").on_click(|event, w, cx| {
-        Menu::new(vec![
-            MenuItem::new("file", "文档"),
-            MenuItem::new("folder", "文件夹"),
-            MenuItem::new("cloud", "云端").disabled(true),
-        ])
-        .on_change(|key, w, cx| {
-            Toast::new(key.to_string()).show(w, cx);
+    Button::new("new")
+        .label(sample_text!("新建", "New"))
+        .on_click(|event, w, cx| {
+            Menu::new(vec![
+                MenuItem::new("file", sample_text!("文档", "Documents")),
+                MenuItem::new("folder", sample_text!("文件夹", "Folder")),
+                MenuItem::new("cloud", sample_text!("云端", "Cloud")).disabled(true),
+            ])
+            .on_change(|key, w, cx| {
+                Toast::new(key.to_string()).show(w, cx);
+            })
+            .show_at(event.position(), w, cx);
         })
-        .show_at(event.position(), w, cx);
-    })
 }
 pub(in super::super) fn submenu(
     _w: &mut Window,
@@ -23,17 +25,19 @@ pub(in super::super) fn submenu(
     _props: &Props,
 ) -> impl IntoElement {
     Button::new("export")
-        .label("选择格式")
+        .label(sample_text!("选择格式", "Choose format"))
         .on_click(|event, w, cx| {
-            Menu::new(vec![MenuItem::new("export", "导出").submenu(vec![
-                MenuItem::new("image", "图像").submenu(vec![
-                    MenuItem::new("png", "PNG"),
-                    MenuItem::new("jpeg", "JPEG"),
+            Menu::new(vec![
+                MenuItem::new("export", sample_text!("导出", "Export")).submenu(vec![
+                    MenuItem::new("image", sample_text!("图像", "Images")).submenu(vec![
+                        MenuItem::new("png", "PNG"),
+                        MenuItem::new("jpeg", "JPEG"),
+                    ]),
+                    MenuItem::new("pdf", "PDF"),
                 ]),
-                MenuItem::new("pdf", "PDF"),
-            ])])
+            ])
             .on_change(|key, w, cx| {
-                Toast::new(format!("导出 {key}")).show(w, cx);
+                Toast::new(local_fmt!("导出 {key}", "Export {key}")).show(w, cx);
             })
             .show_at(event.position(), w, cx);
         })
@@ -44,19 +48,22 @@ pub(in super::super) fn tabbed_menu(
     _props: &Props,
 ) -> impl IntoElement {
     Button::new("views")
-        .label("显示选项")
+        .label(sample_text!("显示选项", "Display options"))
         .on_click(|event, w, cx| {
             Menu::new(vec![
-                MenuItem::new("view", "视图")
+                MenuItem::new("view", sample_text!("视图", "View"))
                     .page(MenuPage::new(
-                        "布局",
-                        vec![MenuItem::new("grid", "平铺"), MenuItem::new("list", "列表")],
+                        sample_text!("布局", "Layout"),
+                        vec![
+                            MenuItem::new("grid", sample_text!("平铺", "Tiles")),
+                            MenuItem::new("list", sample_text!("列表", "List")),
+                        ],
                     ))
                     .page(MenuPage::new(
-                        "排序",
+                        sample_text!("排序", "Sort"),
                         vec![
-                            MenuItem::new("name", "按名称"),
-                            MenuItem::new("date", "按时间"),
+                            MenuItem::new("name", sample_text!("按名称", "By name")),
+                            MenuItem::new("date", sample_text!("按时间", "By time")),
                         ],
                     )),
             ])
@@ -74,11 +81,11 @@ pub(in super::super) fn context_menu(
     div()
         .id("context")
         .p_4()
-        .child("右键打开菜单")
+        .child(sample_text!("右键打开菜单", "Right-click to open the menu"))
         .on_mouse_down(kit::MouseButton::Right, |ev, w, cx| {
             Menu::new(vec![
-                MenuItem::new("copy", "复制"),
-                MenuItem::new("details", "属性"),
+                MenuItem::new("copy", sample_text!("复制", "Copy")),
+                MenuItem::new("details", sample_text!("属性", "Properties")),
             ])
             .on_change(|key, w, cx| {
                 Toast::new(key.to_string()).show(w, cx);
@@ -93,11 +100,11 @@ pub(in super::super) fn action_toast(
 ) -> impl IntoElement {
     let configure = props.configurator::<Toast>();
     Button::new("remove")
-        .label("移至回收站")
+        .label(sample_text!("移至回收站", "Move to trash"))
         .on_click(move |_, w, cx| {
-            configure(Toast::new("已移动"))
-                .action("撤销", |w, cx| {
-                    Toast::new("已还原").show(w, cx);
+            configure(Toast::new(sample_text!("已移动", "Moved")))
+                .action(sample_text!("撤销", "Undo"), |w, cx| {
+                    Toast::new(sample_text!("已还原", "Restored")).show(w, cx);
                 })
                 .show(w, cx);
         })
@@ -109,9 +116,9 @@ pub(in super::super) fn secret(
 ) -> impl IntoElement {
     let input = w.use_keyed_state("password", cx, |w, cx| InputState::new(w, cx).masked(true));
     TextField::new(&input)
-        .label("密码")
+        .label(sample_text!("密码", "Password"))
         .mask_toggle()
-        .placeholder("输入密码")
+        .placeholder(sample_text!("输入密码", "Enter password"))
         .configured(props)
 }
 pub(in super::super) fn scrim(
@@ -119,9 +126,14 @@ pub(in super::super) fn scrim(
     _cx: &mut Context<View>,
     props: &Props,
 ) -> impl IntoElement {
-    Dialog::new("遮罩", |_, _| "点击外部或按 Esc 关闭")
-        .overlay(true)
-        .overlay_closable(true)
-        .configured(props)
-        .trigger(Button::new("overlay").label("显示遮罩"))
+    Dialog::new(sample_text!("遮罩", "Overlay"), |_, _| {
+        sample_text!(
+            "点击外部或按 Esc 关闭",
+            "Click outside or press Esc to close"
+        )
+    })
+    .overlay(true)
+    .overlay_closable(true)
+    .configured(props)
+    .trigger(Button::new("overlay").label(sample_text!("显示遮罩", "Show overlay")))
 }

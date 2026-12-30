@@ -1,4 +1,5 @@
 //! The settings page is a composition of public ElegantUI controls.
+use super::super::locale::english as gallery_english;
 use super::super::locale::tr;
 use super::super::{
     heading, narrow_toolbar, page_gutter, page_header_height, page_search, scroll, transitions,
@@ -111,11 +112,17 @@ fn fonts(ui: &View, tokens: &[String], cx: &mut Context<View>) -> Option<Div> {
         ),
     ] {
         let (family, hint) = match theme::chosen_font(role) {
-            theme::Chosen::Default => (theme::theme_font(role), format!("使用默认字体。{sample}")),
+            theme::Chosen::Default => (
+                theme::theme_font(role),
+                local_fmt!("使用默认字体。{sample}", "Default font. {sample}"),
+            ),
             theme::Chosen::Applied(name) => (name, sample.to_owned()),
             theme::Chosen::Missing(name) | theme::Chosen::Unsuitable(name) => (
                 theme::theme_font(role),
-                format!("“{name}”不可用，已切换为默认字体。"),
+                local_fmt!(
+                    "“{name}”不可用，已切换为默认字体。",
+                    "“{name}” is unavailable. Using the default font."
+                ),
             ),
         };
         let button = ui
@@ -232,8 +239,8 @@ impl Controls<'_, '_, '_> {
         let mut group = Group::new(tr("外观"), tokens);
         let language = self.ui.select(
             "language",
-            "Language / 语言",
-            vec!["简体中文".into(), "English".into()],
+            tr("语言"),
+            vec![tr("简体中文").into(), "English".into()],
             Some(usize::from(p.english)),
             false,
             |ui, i, w, cx| change(ui, w, cx, |s| s.english = i == 1),
@@ -242,12 +249,8 @@ impl Controls<'_, '_, '_> {
         group.add(
             "language",
             "SettingsIcon",
-            "Language / 语言",
-            if p.english {
-                "Gallery language. Sample data may use its original language."
-            } else {
-                "切换画廊界面语言，示例数据保留原文。"
-            },
+            tr("语言"),
+            tr("切换画廊界面和示例的显示语言。"),
             language,
         );
         let schemes = [Scheme::Light, Scheme::Dark, Scheme::System];
@@ -580,7 +583,7 @@ impl Controls<'_, '_, '_> {
             .items_center()
             .gap_2()
             .when(overridden, |d| {
-                let reset = format!("{label}跟随窗口样式");
+                let reset = local_fmt!("{label}跟随窗口样式", "{label} follows the window style");
                 d.child(
                     Button::new(SharedString::from(format!("reset-{id}")))
                         .small()
@@ -919,8 +922,9 @@ impl Controls<'_, '_, '_> {
         let info = refresh.map_or_else(
             || tr("自动跟随系统刷新。限帧不影响输入响应和动画时长。").to_owned(),
             |period| {
-                format!(
+                local_fmt!(
                     "当前屏幕 {:.0} Hz，动画目标 {:.0} FPS。切换显示器时自动调整。",
+                    "Display {:.0} Hz, target {:.0} FPS. Adjusts when you switch displays.",
                     1. / period.as_secs_f64(),
                     1. / p.frame_rate.interval(refresh).as_secs_f64()
                 )

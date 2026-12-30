@@ -315,11 +315,11 @@ impl StripStyle {
     ];
     pub fn label(self) -> &'static str {
         match self {
-            Self::Labels => "标签",
-            Self::Graphs => "条形",
-            Self::Curves => "曲线",
-            Self::Capsules => "胶囊",
-            Self::Figures => "数字",
+            Self::Labels => super::caption("标签", "Labels"),
+            Self::Graphs => super::caption("条形", "Bars"),
+            Self::Curves => super::caption("曲线", "Curves"),
+            Self::Capsules => super::caption("胶囊", "Capsules"),
+            Self::Figures => super::caption("数字", "Numbers"),
         }
     }
 }

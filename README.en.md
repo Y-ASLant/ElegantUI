@@ -2,7 +2,7 @@
 
 Fluent-style forms, navigation, overlays, tables and charts for Rust desktop apps built with GPUI Kit.
 
-[中文](README.md) · [Components](docs/components/README.md) · [API guide](API.md) · [Examples](GALLERY.md) · [Changelog](CHANGELOG.md)
+[中文](README.md) · [Components](docs/components/README.md) · [Kit integration](docs/kit-guide.en.md) · [Examples](GALLERY.en.md) · [Changelog](CHANGELOG.md)
 
 ## Quick start
 
@@ -13,7 +13,7 @@ cargo run --locked --example minimal
 cargo run --locked --release --example gallery
 ```
 
-The [minimal app](examples/minimal.rs) shows a form and a notification. In the Gallery, open **设置 → Language** to switch to English. Press `Ctrl+F` to search, open a card and choose **Configure** to export a component, program or dependency. See the [Gallery guide](docs/gallery-guide.md).
+The [minimal app](examples/minimal.rs) shows a form and a notification. In the Gallery, open **设置 → 语言 → English** to switch to English. Press `Ctrl+F` to search, open a card and choose **Configure** to export a component, program or dependency. See the [Gallery guide](docs/gallery-guide.en.md).
 
 To create a project, run `cargo new-ui my-app settings`, then `cargo run --manifest-path my-app/Cargo.toml`. Other templates include [themed](examples/themed.rs) and [workbench](examples/workbench.rs). To use the same arguments outside the checkout, install `elegant-new` with `cargo install --path tools/new-app --locked`.
 

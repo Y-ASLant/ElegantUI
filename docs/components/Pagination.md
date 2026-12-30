@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+由调用方提供当前页和总页数，边界箭头禁用。切换页码，点击省略号跳过一组页码。到达边界时禁用相应箭头。
+
 Apply requested page changes in the host. Compact mode shows only previous and next controls.
 
-切换页码，点击省略号跳过一组页码。到达边界时禁用相应箭头。
+Move between pages and inspect the first and last page states.
 
-[Gallery · pagination](../../examples/gallery/controls.rs#L149) · [API](../../API.md) · [Index](README.md)
+[Gallery · pagination](../../examples/gallery/controls.rs#L154) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -31,7 +33,7 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
 }
 ```
 
-Traits · `Sizable` · `Disableable` · `OnChange`
+Traits · `Sizable` · `Disableable` · `OnChange` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 

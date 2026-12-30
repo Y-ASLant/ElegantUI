@@ -1,4 +1,6 @@
 //! Count draws requested by the UI. The counter never requests an animation frame.
+use super::locale::english as gallery_english;
+use super::locale::tr;
 use elegant_ui::{
     Palette,
     motion::{FrameTotals, frame_totals},
@@ -137,14 +139,14 @@ impl Render for FrameMeter {
                         } else {
                             p.faint
                         }))
-                        .child(fps.map_or_else(|| "0 · 空闲".to_owned(), |v| v.to_string())),
+                        .child(fps.map_or_else(|| tr("0 · 空闲").to_owned(), |v| v.to_string())),
                 ),
             )
             .child(
                 row()
                     .text_size(theme::font(11.))
-                    .child(format!("绘制 {cost}"))
-                    .child(format!("掉帧 {missed}")),
+                    .child(local_fmt!("绘制 {cost}", "Draw {cost}"))
+                    .child(local_fmt!("掉帧 {missed}", "Missed {missed}")),
             )
     }
 }

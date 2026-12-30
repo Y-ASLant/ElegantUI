@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+按输入的按键序列显示，空序列无键帽。用独立键帽展示组合键。按下这组快捷键可以聚焦画廊搜索。
+
 Supply key labels or resolve a binding for an action in the current focus context. A missing shortcut returns None.
 
-用独立键帽展示组合键。按下这组快捷键可以聚焦画廊搜索。
+Display shortcuts using platform-specific key names.
 
-[Gallery · keycaps](../../examples/gallery/samples.rs#L1945) · [API](../../API.md) · [Index](README.md)
+[Gallery · keycaps](../../examples/gallery/samples.rs#L1951) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

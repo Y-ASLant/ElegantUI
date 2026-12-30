@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+未选中，宿主维护组内互斥。选择显示密度，使用方向键切换选项。禁用项会被跳过。
+
 Unchecked by default. Keep the selected key in the parent and group related choices.
 
-选择显示密度，使用方向键切换选项。禁用项会被跳过。
+Choose a density with the arrow keys. Disabled options are skipped.
 
-[Gallery · radio](../../examples/gallery/essentials.rs#L99) · [API](../../API.md) · [Index](README.md)
+[Gallery · radio](../../examples/gallery/essentials.rs#L109) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -34,7 +36,31 @@ pub fn sample(
 }
 ```
 
-Traits · `Sizable` · `Disableable` · `OnChange`
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample(
+    checked: bool,
+    changed: impl Fn(&bool, &mut Window, &mut App) + 'static,
+) -> impl IntoElement {
+    let text = "Radio buttons";
+    let child = Radio::new("choice")
+        .label(text)
+        .checked(checked)
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+        .on_change(changed);
+    let child = RadioGroup::new("choices").child(child);
+    child
+}
+```
+
+</details>
+
+Traits · `Sizable` · `Disableable` · `OnChange` · `BindValue` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 

@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+按字段与值成对展示。点击切换横排和竖排，比较标签与值在窄区域内的布局。
+
 Pair field labels with values. The host controls width and wrapping.
 
-点击切换横排和竖排，比较标签与值在窄区域内的布局。
+Switch between horizontal and vertical field labels.
 
-[Gallery · description_list](../../examples/gallery/general.rs#L152) · [API](../../API.md) · [Index](README.md)
+[Gallery · description_list](../../examples/gallery/general.rs#L154) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -26,6 +28,23 @@ pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElem
         .with_size(ControlSize::Medium)
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    DescriptionList::new()
+        .bordered(true)
+        .item("File name", "Monthly report", 1)
+        .item("Status", "Archived", 1)
+        .with_size(ControlSize::Medium)
+}
+```
+
+</details>
 
 Traits · `Sizable`
 

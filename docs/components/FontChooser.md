@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+由调用方提供当前字体与候选范围。打开本机已安装字体列表，用输入框筛选后点击预览。
+
 The default constructor previews fonts. The role-aware constructor filters incompatible faces.
 
-打开本机已安装字体列表，用输入框筛选后点击预览。
+Select and preview an interface font.
 
-[Gallery · fonts](../../examples/gallery/dialogs.rs#L44) · [API](../../API.md) · [Index](README.md)
+[Gallery · fonts](../../examples/gallery/dialogs.rs#L50) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -25,6 +27,22 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
         .trigger(Button::new("choose").label("选择字体"))
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let chooser = w.use_keyed_state("fonts", cx, FontChooser::new);
+    Dialog::new("Choose font", move |_, _| chooser.clone())
+        .width(px(600.))
+        .trigger(Button::new("choose").label("Choose font"))
+}
+```
+
+</details>
 
 ## 构造与属性 · Construction and properties
 

@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+由问卷实体保存步骤与答案，提交由宿主处理。完成两个问题，测试必填校验、上一步和提交。答案仅在示例内保存。
+
 Kit owns step state and validation. Handle submission in the application.
 
-完成两个问题，测试必填校验、上一步和提交。答案仅在示例内保存。
+Choose answers and submit a short survey.
 
-[Gallery · questionnaire](../../examples/gallery/communication.rs#L211) · [API](../../API.md) · [Index](README.md)
+[Gallery · questionnaire](../../examples/gallery/communication.rs#L217) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -40,6 +42,37 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
     )
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("survey", cx, |_, cx| {
+        QuestionnaireState::new(
+            vec![
+                QuestionnaireItemDefinition::new("density", "Layout density")
+                    .with_required(true)
+                    .with_choice(QuestionnaireChoiceDefinition::new("compact", "Compact"))
+                    .with_choice(QuestionnaireChoiceDefinition::new("normal", "Standard")),
+            ],
+            cx,
+        )
+        .expect("distinct item keys")
+    });
+    div().w_full().child(
+        Questionnaire::new(&state)
+            .with_size(ControlSize::Medium)
+            .on_submit(|_, w, cx| {
+                Toast::new("Submitted").show(w, cx);
+            }),
+    )
+}
+```
+
+</details>
 
 Traits · `Sizable`
 

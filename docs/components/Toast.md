@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+调用 show 后展示，成功默认 3 秒，其他默认 5 秒。点击触发不同类型的通知。悬停可暂停自动关闭。
+
 Show through the root overlay. An action can dismiss or update the notice.
 
-点击触发不同类型的通知。悬停可暂停自动关闭。
+Show a short notification in the current window.
 
-[Gallery · toast](../../examples/gallery/samples.rs#L1959) · [API](../../API.md) · [Index](README.md)
+[Gallery · toast](../../examples/gallery/samples.rs#L1965) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -27,6 +29,24 @@ pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElem
         })
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    let configure = |item: Toast| item;
+    Button::new("notify")
+        .label("Send notification")
+        .on_click(move |_, w, cx| {
+            configure(Toast::new("Document saved").title("Tip")).show(w, cx);
+        })
+}
+```
+
+</details>
 
 ## 构造与属性 · Construction and properties
 

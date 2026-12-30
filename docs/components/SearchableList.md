@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+委托提供查询、分组和空结果。在分组列表输入关键词，使用方向键选择条目并按回车确认。
+
 Provide a Kit delegate that can filter and group data.
 
-在分组列表输入关键词，使用方向键选择条目并按回车确认。
+Filter results across sections and confirm a choice.
 
-[Gallery · searchable_list](../../examples/gallery/integrations.rs#L244) · [API](../../API.md) · [Index](README.md)
+[Gallery · searchable_list](../../examples/gallery/integrations.rs#L249) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -66,6 +68,63 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
     )
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    struct Results(Vec<&'static str>);
+    impl ListDelegate for Results {
+        type Item = ListItem;
+        fn items_count(&self, _: usize, _: &App) -> usize {
+            self.0.len()
+        }
+        fn set_selected_index(
+            &mut self,
+            _: Option<IndexPath>,
+            _: &mut Window,
+            _: &mut Context<SearchableListState<Self>>,
+        ) {
+        }
+        fn render_item(
+            &mut self,
+            ix: IndexPath,
+            _: &mut Window,
+            _: &mut Context<SearchableListState<Self>>,
+        ) -> Option<ListItem> {
+            let item = *self.0.get(ix.row)?;
+            Some(ListItem::new(item, item))
+        }
+        fn perform_search(
+            &mut self,
+            query: &str,
+            _: &mut Window,
+            cx: &mut Context<SearchableListState<Self>>,
+        ) -> kit::Task<()> {
+            self.0 = ["Draft", "Project", "Complete"]
+                .into_iter()
+                .filter(|s| s.contains(query))
+                .collect();
+            cx.notify();
+            kit::Task::ready(())
+        }
+    }
+    let state = w.use_keyed_state("results", cx, |w, cx| {
+        SearchableListState::new(Results(vec!["Draft", "Project", "Complete"]), w, cx)
+            .searchable(true)
+    });
+    div().h(px(148.)).w_full().child(
+        SearchableList::new(&state)
+            .search_placeholder("Enter keywords")
+            .with_size(ControlSize::Medium),
+    )
+}
+```
+
+</details>
 
 Traits · `Sizable`
 

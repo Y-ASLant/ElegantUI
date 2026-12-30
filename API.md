@@ -4,6 +4,14 @@
 
 公开接口按[十二项质量标准](QUALITY.md)中的 API 设计、组件可组合性、功能正确性与长期可维护性验收。
 
+## 组合、输入与辅助功能
+
+- [配置面板](docs/gallery-guide.md)按类型显示构造参数、公开方法和扩展特征。选择组合子项后按稳定键编辑。面板与导出的片段共用构建参数，复制接入示例可得到独立的 Rust 函数。
+- `Select` 的高亮和确认分开处理。普通列表把当前候选报告为活动后代。搜索列表保留输入焦点，用状态区域报告键盘高亮。没有正在组字的文本时，`Esc` 关闭列表并恢复触发器焦点，取消时不提交新键。自定义行使用 `aria_position_in_set` 时从零计数，`base::Tab::set_position` 从一计数。
+- `Surface::select` 将焦点保留在触发器，向辅助工具提供当前值和展开状态。键盘移动时单独报告高亮选项，只有确认才更新选中值。
+- `gesture::grip` 从手柄内捕获鼠标与触摸。释放后提交，丢失按压、`Esc` 和触摸取消走 `Phase::Cancel`。表格列宽恢复时不发送 `GridEvent::ColumnsChanged`。`gesture::split` 支持 Tab 聚焦和左右方向键，按住 Shift 微调。
+- [文档设置示例](examples/accessibility.rs)演示输入实体、只在确认后提交、状态播报与键盘调整窗格。查看[平台验证记录](docs/accessibility.md)。
+
 ## 公共接口约定
 
 [最小应用](examples/minimal.rs)使用 `ElegantApp` 自动注册资源、设置窗口与主题并在最后一个窗口关闭时退出。默认跟随系统，`theme(ThemeMode::Dark)` 可指定固定外观，`follow_system()` 恢复跟随。可用 `style` 传入完整主题，之后调用 `material` 单独覆盖材质。
@@ -225,7 +233,7 @@ Gallery 文件示例可保存为 `forest.theme.json`，在“设置”中导入�
 | `Resizable` | `Resizable::new(id).with_state(&panels)` | 用 `child(resizable_panel().size_range(...).child(...))` 设置尺寸约束。支持 `vertical`、`on_change` 和跨视图保存宽度 |
 | `Switch` | `Switch::new(id).checked(value)` | `on_change` 收到 `&bool`。用 `show_label(true)` 显示开关状态文字 |
 | `Segments` | `Segments::new(id).item(Segment::new(key, label)).selected(key)` | `on_change` 收到 `&SharedString` 键。图标项使用 `Segment::accessibility_label` 提供操作名。方向键、Home 和 End 移动焦点并跳过禁用项，Enter 或空格确认 |
-| `Select` | `Select::new(id).item(key, label).selected(key)` | `on_change` 收到选中的键。支持方向键、Home、End、Enter、Esc 和 Tab。长列表只绘制可见项。`compact(true)` 使用 18 像素的紧凑外观 |
+| `Select` | `Select::new(id).item(key, label).selected(key)` | `on_change` 收到选中的键。支持方向键、Home、End、Enter、Esc 和 Tab。搜索框组字期间，方向键和 Enter 不操作列表，Esc 只取消预编辑。长列表只绘制可见项。`compact(true)` 使用 18 像素的紧凑外观 |
 | `TextField` | `TextField::new(&input_state)` | 持久的 `Entity<InputState>` 管理输入法、选区、撤销。组件可设置占位文字、只读和清除按钮 |
 | `SearchField` | `SearchField::new(&input_state).placeholder("搜索项目").shortcut("Ctrl+F")` | 复用文本输入的事件接口，自带搜索图标、清除按钮和聚焦底线。快捷键提示可选，按键绑定由宿主管理 |
 | `DatePicker` | `DatePicker::new(&date)` | `DatePickerState::new` 选择单日，`DatePickerState::range` 选择区间。可设置月份数量和清除按钮，通过 `DatePickerEvent` 订阅结果 |

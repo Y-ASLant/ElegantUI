@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+未选中，文字和辅助内容按行排列。搜索项目名称或类型，点击或按回车确认选中项。禁用项不可选择。
+
 Use stable keys. A suffix builder runs when the row renders. Use cx.listener or a Send and Sync callback for row actions.
 
-搜索项目名称或类型，点击或按回车确认选中项。禁用项不可选择。
+Search by project or type and select a row.
 
-[Gallery · list_view](../../examples/gallery/controls.rs#L430) · [API](../../API.md) · [Index](README.md)
+[Gallery · list_view](../../examples/gallery/controls.rs#L448) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -37,7 +39,34 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
 }
 ```
 
-Traits · `Disableable`
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("documents", cx, |w, cx| {
+        List::state(
+            [
+                ListItem::new("doc", "Quarterly report"),
+                ListItem::new("design", "Gallery"),
+            ],
+            w,
+            cx,
+        )
+    });
+    div().w_full().h(px(144.)).child(
+        List::new(&state)
+            .search_placeholder("Search documents")
+            .with_size(ControlSize::Medium),
+    )
+}
+```
+
+</details>
+
+Traits · `Disableable` · `Selectable`
 
 ## 构造与属性 · Construction and properties
 

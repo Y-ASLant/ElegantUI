@@ -1,4 +1,6 @@
 //! The transfer document deliberately omits device IDs and app-specific settings.
+use super::super::locale::english as gallery_english;
+use super::super::locale::tr;
 use super::{Options, Scheme, View, change, ui};
 use anyhow::{Result, ensure};
 use gpui_kit::*;
@@ -37,18 +39,21 @@ impl From<&Options> for Document {
 
 impl Document {
     fn parse(data: &[u8]) -> Result<Self> {
-        ensure!(data.len() <= 65536, "文件超过 64 KiB");
+        ensure!(data.len() <= 65536, tr("文件超过 64 KiB"));
         let doc: Self = serde_json::from_slice(data)?;
         ensure!(
             doc.style.tokens.bounded() == doc.style.tokens,
-            "主题度量超出范围"
+            tr("主题度量超出范围")
         );
-        ensure!(doc.version == 1, "不支持的主题文件版本");
-        ensure!((12..=16).contains(&doc.font_size), "字号须在 12 到 16 之间");
+        ensure!(doc.version == 1, tr("不支持的主题文件版本"));
+        ensure!(
+            (12..=16).contains(&doc.font_size),
+            tr("字号须在 12 到 16 之间")
+        );
         for name in doc.families.iter().flatten() {
             ensure!(
                 !name.trim().is_empty() && name.len() <= 512 && !name.chars().any(char::is_control),
-                "字体名称无效"
+                tr("字体名称无效")
             );
         }
         for dark in [false, true] {
@@ -63,7 +68,7 @@ impl Document {
                 .unwrap_or_else(|| rgb(if dark { 0x202020 } else { 0xf3f3f3 }).into());
             ensure!(
                 ui::theme::contrast_ratio(fg, bg) >= 4.5,
-                "正文与背景对比度不足 4.5:1"
+                tr("正文与背景对比度不足 4.5:1")
             );
         }
         Ok(doc)
@@ -92,7 +97,7 @@ pub(super) fn import(_: &View, w: &mut Window, cx: &mut Context<View>) {
         files: true,
         directories: false,
         multiple: false,
-        prompt: Some("导入主题 JSON".into()),
+        prompt: Some(tr("导入主题 JSON").into()),
     });
     let owner = cx.weak_entity();
     w.spawn(cx, async move |cx| {
@@ -111,11 +116,15 @@ pub(super) fn import(_: &View, w: &mut Window, cx: &mut Context<View>) {
                 match result {
                     Ok(Some(doc)) => {
                         change(ui, w, cx, |options| doc.install(options));
-                        ui.notify_toast(ToastKind::Success, "已导入主题");
+                        ui.notify_toast(ToastKind::Success, tr("已导入主题"));
                     }
-                    Err(e) => {
-                        ui.notify_toast(ToastKind::Error, format!("导入失败，保留原主题。{e}"))
-                    }
+                    Err(e) => ui.notify_toast(
+                        ToastKind::Error,
+                        local_fmt!(
+                            "导入失败，保留原主题。{e}",
+                            "Import failed. Original theme kept. {e}"
+                        ),
+                    ),
                     Ok(None) => return,
                 }
                 cx.notify();
@@ -145,8 +154,11 @@ pub(super) fn export(ui: &View, w: &mut Window, cx: &mut Context<View>) {
         let _ = cx.update(|_, cx| {
             owner.update(cx, |ui, cx| {
                 match result {
-                    Ok(true) => ui.notify_toast(ToastKind::Success, "已导出主题"),
-                    Err(e) => ui.notify_toast(ToastKind::Error, format!("导出失败。{e}")),
+                    Ok(true) => ui.notify_toast(ToastKind::Success, tr("已导出主题")),
+                    Err(e) => ui.notify_toast(
+                        ToastKind::Error,
+                        local_fmt!("导出失败。{e}", "Export failed. {e}"),
+                    ),
                     Ok(false) => return,
                 }
                 cx.notify();

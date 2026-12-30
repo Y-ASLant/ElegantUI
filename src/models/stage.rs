@@ -191,12 +191,19 @@ impl Editor {
             .child(layout::setting(
                 p,
                 "ThemeIcon",
-                "背景",
-                "比较不同桌面上的可读性",
+                super::caption("背景", "Background"),
+                super::caption(
+                    "比较不同桌面上的可读性",
+                    "Compare readability on different desktops",
+                ),
                 ui.select(
                     "skin",
-                    "背景",
-                    vec!["夜间".into(), "日间".into(), "白色".into()],
+                    super::caption("背景", "Background"),
+                    vec![
+                        super::caption("夜间", "Night").into(),
+                        super::caption("日间", "Day").into(),
+                        super::caption("白色", "White").into(),
+                    ],
                     Some(s.preset),
                     false,
                     move |ui, i, _, _| update(ui.model_mut()).preset = i,
@@ -206,11 +213,18 @@ impl Editor {
             .child(layout::setting(
                 p,
                 "GaugeIcon",
-                "显示样式",
-                format!("拖动上方条带可调整偏移 · {:.0} px", self.offset),
+                super::caption("显示样式", "Display style"),
+                format!(
+                    "{} · {:.0} px",
+                    super::caption(
+                        "拖动上方条带可调整偏移",
+                        "Drag the strip above to adjust the offset"
+                    ),
+                    self.offset
+                ),
                 ui.select(
                     "strip",
-                    "样式",
+                    super::caption("样式", "Style"),
                     StripStyle::ALL.map(|s| s.label().to_string()).to_vec(),
                     Some(s.style),
                     false,

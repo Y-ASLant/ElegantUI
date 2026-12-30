@@ -116,7 +116,7 @@ fn mount(
     if !PROFILES.contains(&case) {
         inspector::toggle(ui, entry, w, cx);
         if entry.id == "tour" {
-            ui.model_mut().suite.step = Some(0);
+            ui.model_mut().examples.suite.step = Some(0);
         }
         if entry.module == "families" {
             ui.model_mut().families.apply(entry.id, case, w, cx);
@@ -266,6 +266,7 @@ pub(super) async fn run(view: Entity<View>, cx: &mut gpui_kit::AsyncWindowContex
 // and fail if a state is missing, collapsed or never reaches the layout pass.
 #[test]
 fn state_matrix_mounts_all_registered_cases() {
+    let _locale = super::super::locale::test_locale_guard();
     use gpui_kit::{AppContext, TestAppContext, base, size};
     verify_plan().unwrap();
     let mut app = TestAppContext::single();

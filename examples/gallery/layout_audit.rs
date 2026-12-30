@@ -31,9 +31,22 @@ impl Probe {
 
 #[test]
 fn all_samples_fit_the_preview_at_supported_type_sizes() {
+    measure_previews(false);
+}
+
+#[test]
+fn english_previews_at_minimum_width_keep_their_gutters_and_localized_names() {
+    super::locale::scoped(true, || measure_previews(true));
+}
+
+fn measure_previews(english: bool) {
+    let _locale = super::locale::test_locale_guard();
     let mut app = TestAppContext::single();
     app.update(elegant_ui::init);
-    app.update(|cx| cx.set_reduce_motion(true));
+    app.update(|cx| {
+        super::locale::apply(english, cx);
+        cx.set_reduce_motion(true);
+    });
     let mut view = None;
     let (_, cx) = app.add_window_view(|w, cx| {
         let g = cx.new(|cx| gallery(w, cx));
@@ -44,6 +57,9 @@ fn all_samples_fit_the_preview_at_supported_type_sizes() {
     cx.simulate_resize(size(px(super::MIN_WINDOW_WIDTH), px(560.)));
     let child = Rc::new(Cell::new(None));
     let mut issues = Vec::new();
+    if english {
+        cx.simulate_accessibility_activation();
+    }
     for font in [12., 13., 16.] {
         cx.update(|w, cx| {
             elegant_ui::theme::set_font_size(font);
@@ -83,6 +99,22 @@ fn all_samples_fit_the_preview_at_supported_type_sizes() {
                     });
                     w.draw(cx).clear(cx);
                     w.draw(cx).clear(cx);
+                    if english && font == 13. && mode == "grid" {
+                        let tree: serde_json::Value = serde_json::from_str(
+                            &w.debug_a11y_tree_json().expect("Accessibility enabled"),
+                        )
+                        .unwrap();
+                        for node in tree["nodes"].as_object().unwrap().values() {
+                            let aria = &node["aria"];
+                            for property in ["label", "description", "placeholder", "value"] {
+                                if let Some(text) = aria[property].as_str()
+                                    && text.chars().any(|ch| ('一'..='鿿').contains(&ch))
+                                {
+                                    issues.push(format!("{} {property}={text}", entry.id));
+                                }
+                            }
+                        }
+                    }
                 });
                 let frame = cx
                     .debug_bounds(if detail {

@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+委托提供行列，范围选择需显式启用。点击列头排序，拖动列边缘调整宽度。选中单元格后用 Shift 和方向键扩选，再复制所选区域。
+
 Implement the table delegate for column metadata, sorting and cell rendering. For a small, manually composed table, use Table. For controlled cell edits, use DataGrid.
 
-点击列头排序，拖动列边缘调整宽度。选中单元格后用 Shift 和方向键扩选，再复制所选区域。
+Inspect sortable columns and row selection.
 
-[Gallery · data_table](../../examples/gallery/integrations.rs#L521) · [API](../../API.md) · [Index](README.md)
+[Gallery · data_table](../../examples/gallery/integrations.rs#L528) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -52,6 +54,49 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
     )
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    struct Rows;
+    impl TableDelegate for Rows {
+        fn columns_count(&self, _: &App) -> usize {
+            2
+        }
+        fn rows_count(&self, _: &App) -> usize {
+            100
+        }
+        fn column(&self, i: usize, _: &App) -> TableColumn {
+            TableColumn::new(format!("col-{i}"), ["ID", "File name"][i]).width(px(140.))
+        }
+        fn render_td(
+            &mut self,
+            row: usize,
+            col: usize,
+            _: &mut Window,
+            _: &mut Context<TableState<Self>>,
+        ) -> impl IntoElement {
+            div().child(if col == 0 {
+                row.to_string()
+            } else {
+                format!("Document {row}")
+            })
+        }
+    }
+    let state = w.use_keyed_state("table", cx, |w, cx| TableState::new(Rows, w, cx));
+    div().w_full().h(px(200.)).child(
+        DataTable::new(&state)
+            .accessibility_label("All documents")
+            .with_size(ControlSize::Medium),
+    )
+}
+```
+
+</details>
 
 Traits · `Sizable`
 

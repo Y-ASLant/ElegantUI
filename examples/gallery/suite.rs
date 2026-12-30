@@ -1,5 +1,6 @@
 //! Independent demos for the data-entry and workflow controls.
 use super::View;
+use super::locale::tr;
 use elegant_ui::{self as ui, component::*};
 use gpui_kit::AppContext;
 use gpui_kit::{
@@ -29,6 +30,11 @@ pub(super) struct State {
     pub expanded: Vec<SharedString>,
 }
 impl State {
+    pub(super) fn cancel_pending(&mut self) {
+        self.fetch = None;
+        self.query_task = None;
+    }
+
     pub fn new(w: &mut Window, cx: &mut Context<View>) -> Self {
         Self {
             tree: vec!["docs".into()],
@@ -37,30 +43,30 @@ impl State {
             fetch: None,
             transferred: vec!["views".into()],
             properties: vec![
-                Property::new("visible", "显示标题", PropertyValue::Toggle(true)),
+                Property::new("visible", tr("显示标题"), PropertyValue::Toggle(true)),
                 Property::new(
                     "alignment",
-                    "对齐方式",
+                    tr("对齐方式"),
                     PropertyValue::Choice {
-                        value: "居中".into(),
-                        choices: vec!["靠左".into(), "居中".into(), "靠右".into()],
+                        value: tr("居中").into(),
+                        choices: vec![tr("靠左").into(), tr("居中").into(), tr("靠右").into()],
                     },
                 ),
             ],
             grid: cx.new(|cx| {
                 DataGridState::new(
-                    ["项目", "数量", "单位"],
+                    [tr("项目"), tr("数量"), tr("单位")],
                     [
-                        ["画板", "12", "张"],
-                        ["图标", "32", "枚"],
-                        ["草稿", "8", "份"],
+                        [tr("画板"), "12", tr("张")],
+                        [tr("图标"), "32", tr("枚")],
+                        [tr("草稿"), "8", tr("份")],
                     ],
                     w,
                     cx,
                 )
                 .validate(|e| {
                     if e.column == 1 && e.value.parse::<u32>().is_err() {
-                        Err("数量必须是非负整数".into())
+                        Err(tr("数量必须是非负整数").into())
                     } else {
                         Ok(())
                     }
@@ -77,8 +83,8 @@ impl State {
             percent: 0.,
             step: None,
             tour: [
-                TourStep::new("添加项目", "使用加号在工作区新建项目。"),
-                TourStep::new("查看收藏", "点亮星标后可在收藏页找到项目。"),
+                TourStep::new(tr("添加项目"), tr("使用加号在工作区新建项目。")),
+                TourStep::new(tr("查看收藏"), tr("点亮星标后可在收藏页找到项目。")),
             ],
             expanded: vec![],
         }
@@ -101,16 +107,16 @@ pub(super) fn tree_select(ui: &View, _: &mut Window, cx: &mut Context<View>) -> 
     TreeSelect::new("project-folders")
         .with_size(size)
         .disabled(disabled)
-        .placeholder("选择文件夹")
-        .item(ChoiceNode::new("work", "工作区").children([
-            ChoiceNode::new("docs", "文档"),
-            ChoiceNode::new("assets", "素材"),
-            ChoiceNode::new("draft", "草稿"),
+        .placeholder(tr("选择文件夹"))
+        .item(ChoiceNode::new("work", tr("工作区")).children([
+            ChoiceNode::new("docs", tr("文档")),
+            ChoiceNode::new("assets", tr("素材")),
+            ChoiceNode::new("draft", tr("草稿")),
         ]))
-        .item(ChoiceNode::new("archive", "归档").disabled(true))
-        .selected(ui.model().suite.tree.clone())
+        .item(ChoiceNode::new("archive", tr("归档")).disabled(true))
+        .selected(ui.model().examples.suite.tree.clone())
         .on_change(cx.listener(|ui, keys: &[SharedString], _, cx| {
-            ui.model_mut().suite.tree = keys.to_vec();
+            ui.model_mut().examples.suite.tree = keys.to_vec();
             cx.notify();
         }))
         .into_any_element()
@@ -118,31 +124,31 @@ pub(super) fn tree_select(ui: &View, _: &mut Window, cx: &mut Context<View>) -> 
 
 pub(super) fn cascader(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     let (size, disabled) = super::inspector::suite_options(ui, ControlSize::Medium);
-    let state = &ui.model().suite;
-    let mut design = ChoiceNode::new("design", "设计").lazy(true);
+    let state = &ui.model().examples.suite;
+    let mut design = ChoiceNode::new("design", tr("设计")).lazy(true);
     if state.loaded {
         design = design.children([
-            ChoiceNode::new("icons", "图标"),
-            ChoiceNode::new("layout", "布局"),
+            ChoiceNode::new("icons", tr("图标")),
+            ChoiceNode::new("layout", tr("布局")),
         ]);
     }
     Cascader::new("project-cascade")
         .with_size(size)
         .disabled(disabled)
         .item(design)
-        .item(ChoiceNode::new("dev", "开发").child(ChoiceNode::new("rust", "Rust")))
+        .item(ChoiceNode::new("dev", tr("开发")).child(ChoiceNode::new("rust", "Rust")))
         .selected(state.path.clone())
         .on_change(cx.listener(|ui, path: &[SharedString], _, cx| {
-            ui.model_mut().suite.path = path.to_vec();
+            ui.model_mut().examples.suite.path = path.to_vec();
             cx.notify();
         }))
         .on_request(cx.listener(|ui, _: &[SharedString], _, cx| {
-            ui.model_mut().suite.fetch = Some(cx.spawn(async move |view, cx| {
+            ui.model_mut().examples.suite.fetch = Some(cx.spawn(async move |view, cx| {
                 cx.background_executor()
                     .timer(Duration::from_millis(320))
                     .await;
                 let _ = view.update(cx, |ui, cx| {
-                    ui.model_mut().suite.loaded = true;
+                    ui.model_mut().examples.suite.loaded = true;
                     cx.notify();
                 });
             }));
@@ -157,13 +163,13 @@ pub(super) fn transfer_list(ui: &View, _: &mut Window, cx: &mut Context<View>) -
             .with_size(size)
             .disabled(disabled)
             .items([
-                ChoiceNode::new("title", "名称"),
-                ChoiceNode::new("views", "浏览"),
-                ChoiceNode::new("date", "日期"),
+                ChoiceNode::new("title", tr("名称")),
+                ChoiceNode::new("views", tr("浏览")),
+                ChoiceNode::new("date", tr("日期")),
             ])
-            .selected(ui.model().suite.transferred.clone())
+            .selected(ui.model().examples.suite.transferred.clone())
             .on_change(cx.listener(|ui, keys: &[SharedString], _, cx| {
-                ui.model_mut().suite.transferred = keys.to_vec();
+                ui.model_mut().examples.suite.transferred = keys.to_vec();
                 cx.notify();
             })),
     )
@@ -175,10 +181,11 @@ pub(super) fn property_grid(ui: &View, _: &mut Window, cx: &mut Context<View>) -
         PropertyGrid::new("card-props")
             .with_size(size)
             .disabled(disabled)
-            .group("卡片属性", ui.model().suite.properties.clone())
+            .group(tr("卡片属性"), ui.model().examples.suite.properties.clone())
             .on_change(cx.listener(|ui, value: &Property, _, cx| {
                 if let Some(row) = ui
                     .model_mut()
+                    .examples
                     .suite
                     .properties
                     .iter_mut()
@@ -197,7 +204,7 @@ pub(super) fn data_grid(ui: &View, _: &mut Window, _: &mut Context<View>) -> Any
         div()
             .h(ui::design::control_height(size) * 4. + px(2.))
             .child(
-                DataGrid::new(&ui.model().suite.grid)
+                DataGrid::new(&ui.model().examples.suite.grid)
                     .numeric_columns([1])
                     .with_size(size)
                     .disabled(disabled),
@@ -209,16 +216,16 @@ pub(super) fn date_time_picker(ui: &View, _: &mut Window, cx: &mut Context<View>
     let (size, disabled) = super::inspector::suite_options(ui, ControlSize::Medium);
     field_pane(
         300.,
-        DateTimePicker::new(&ui.model().suite.date)
+        DateTimePicker::new(&ui.model().examples.suite.date)
             .with_size(size)
             .disabled(disabled)
-            .placeholder("选择截止日期和时间")
+            .placeholder(tr("选择截止日期和时间"))
             .clearable(true)
             .on_change(cx.listener(|ui, event: &DatePickerEvent, _, cx| {
                 let DatePickerEvent::Change(value) = event;
                 let text = value
                     .format("%Y-%m-%d %H:%M")
-                    .unwrap_or_else(|| "已清空".into());
+                    .unwrap_or_else(|| tr("已清空").into());
                 ui.notify_toast(ui::ToastKind::Info, text);
                 cx.notify();
             })),
@@ -229,16 +236,16 @@ pub(super) fn masked_input(ui: &View, _: &mut Window, _: &mut Context<View>) -> 
     let (size, disabled) = super::inspector::suite_options(ui, ControlSize::Medium);
     field_pane(
         240.,
-        MaskedInput::new(&ui.model().suite.mask)
+        MaskedInput::new(&ui.model().examples.suite.mask)
             .with_size(size)
             .disabled(disabled)
-            .label("编号　AA-9999"),
+            .label(tr("编号　AA-9999")),
     )
 }
 
 pub(super) fn file_drop_zone(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     let (size, disabled) = super::inspector::suite_options(ui, ControlSize::Medium);
-    let s = &ui.model().suite;
+    let s = &ui.model().examples.suite;
     pane(
         FileDropZone::new("local-files")
             .with_size(size)
@@ -246,12 +253,12 @@ pub(super) fn file_drop_zone(ui: &View, _: &mut Window, cx: &mut Context<View>) 
             .label(
                 s.file
                     .clone()
-                    .unwrap_or_else(|| "拖入文件或模拟传输".into()),
+                    .unwrap_or_else(|| tr("拖入文件或模拟传输").into()),
             )
             .progress(s.percent)
             .on_change(cx.listener(|ui, paths: &[std::path::PathBuf], _, cx| {
                 if let Some(path) = paths.first() {
-                    let state = &mut ui.model_mut().suite;
+                    let state = &mut ui.model_mut().examples.suite;
                     state.file = path
                         .file_name()
                         .map(|name| name.to_string_lossy().to_string().into());
@@ -260,7 +267,7 @@ pub(super) fn file_drop_zone(ui: &View, _: &mut Window, cx: &mut Context<View>) 
                 }
             }))
             .on_click(cx.listener(|ui, _, _, cx| {
-                let state = &mut ui.model_mut().suite;
+                let state = &mut ui.model_mut().examples.suite;
                 if state.percent >= 100. {
                     state.percent = 0.;
                     state.file = None;
@@ -277,10 +284,10 @@ pub(super) fn number_input(ui: &View, _: &mut Window, _: &mut Context<View>) -> 
     let (size, disabled) = super::inspector::suite_options(ui, ControlSize::Medium);
     field_pane(
         200.,
-        NumberInput::new(&ui.model().suite.number)
+        NumberInput::new(&ui.model().examples.suite.number)
             .with_size(size)
             .disabled(disabled)
-            .label("字间距")
+            .label(tr("字间距"))
             .unit("px"),
     )
 }
@@ -289,19 +296,19 @@ pub(super) fn auto_complete(ui: &View, _: &mut Window, cx: &mut Context<View>) -
     let (size, disabled) = super::inspector::suite_options(ui, ControlSize::Medium);
     field_pane(
         320.,
-        AutoComplete::new(&ui.model().suite.completion)
+        AutoComplete::new(&ui.model().examples.suite.completion)
             .with_size(size)
             .disabled(disabled)
-            .items(ui.model().suite.suggestions.clone())
-            .placeholder("输入 Fluent 或 Elegant")
+            .items(ui.model().examples.suite.suggestions.clone())
+            .placeholder(tr("输入 Fluent 或 Elegant"))
             .on_change(cx.listener(|ui, text: &SharedString, _, cx| {
                 let term = ui::search_fold::fold(text);
-                ui.model_mut().suite.query_task = Some(cx.spawn(async move |view, cx| {
+                ui.model_mut().examples.suite.query_task = Some(cx.spawn(async move |view, cx| {
                     cx.background_executor()
                         .timer(Duration::from_millis(100))
                         .await;
                     let _ = view.update(cx, |ui, cx| {
-                        ui.model_mut().suite.suggestions = [
+                        ui.model_mut().examples.suite.suggestions = [
                             "Fluent",
                             "Fluent Light",
                             "Fluent Dark",
@@ -325,7 +332,7 @@ pub(super) fn auto_complete(ui: &View, _: &mut Window, cx: &mut Context<View>) -
 
 pub(super) fn tour(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     let (size, disabled) = super::inspector::suite_options(ui, ControlSize::Medium);
-    let s = &ui.model().suite;
+    let s = &ui.model().examples.suite;
     div()
         .flex()
         .items_center()
@@ -333,9 +340,9 @@ pub(super) fn tour(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElem
         .child(s.tour[0].target(ui::icon("PlusIcon", ui.palette().ink)))
         .child(
             Button::new("start-tour")
-                .label("开始引导")
+                .label(tr("开始引导"))
                 .on_click(cx.listener(|ui, _, _, cx| {
-                    ui.model_mut().suite.step = Some(0);
+                    ui.model_mut().examples.suite.step = Some(0);
                     cx.notify();
                 })),
         )
@@ -347,7 +354,7 @@ pub(super) fn tour(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElem
                 .items(s.tour.clone())
                 .current(s.step)
                 .on_change(cx.listener(|ui, step: &Option<usize>, _, cx| {
-                    ui.model_mut().suite.step = *step;
+                    ui.model_mut().examples.suite.step = *step;
                     cx.notify();
                 })),
         )
@@ -361,26 +368,26 @@ pub(super) fn event_timeline(ui: &View, _: &mut Window, cx: &mut Context<View>) 
             .with_size(size)
             .disabled(disabled)
             .item(
-                TimelineItem::new("start", "构建")
+                TimelineItem::new("start", tr("构建"))
                     .timestamp("09:12")
                     .variant(Status::Success)
-                    .detail("组件编译完成"),
+                    .detail(tr("组件编译完成")),
             )
             .item(
-                TimelineItem::new("test", "测试")
+                TimelineItem::new("test", tr("测试"))
                     .timestamp("09:15")
                     .variant(Status::Success)
-                    .detail("交互检查通过"),
+                    .detail(tr("交互检查通过")),
             )
             .item(
-                TimelineItem::new("ship", "发布")
+                TimelineItem::new("ship", tr("发布"))
                     .timestamp("09:18")
                     .variant(Status::Warning)
-                    .detail("等待确认"),
+                    .detail(tr("等待确认")),
             )
-            .expanded(ui.model().suite.expanded.clone())
+            .expanded(ui.model().examples.suite.expanded.clone())
             .on_change(cx.listener(|ui, v: &[SharedString], _, cx| {
-                ui.model_mut().suite.expanded = v.to_vec();
+                ui.model_mut().examples.suite.expanded = v.to_vec();
                 cx.notify();
             })),
     )

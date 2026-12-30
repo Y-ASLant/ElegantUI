@@ -45,7 +45,7 @@ pub(in super::super) fn legend(
         .child(
             Checkbox::new("legend")
                 .checked(visible)
-                .label("显示对照")
+                .label(sample_text!("显示对照", "Show comparison"))
                 .on_change(move |v, w, cx| {
                     state.update(cx, |s, _| *s = *v);
                     w.refresh();
@@ -73,7 +73,7 @@ pub(in super::super) fn rescale(
         .child(div().h(px(88.)).child(plot))
         .child(
             Button::new("rescale")
-                .label("切换上限")
+                .label(sample_text!("切换上限", "Change limit"))
                 .on_click(move |_, w, cx| {
                     state.update(cx, |s, _| *s = !*s);
                     w.refresh();
@@ -92,10 +92,10 @@ pub(in super::super) fn vitals(
     );
     elegant_ui::charts::vital(
         p,
-        "完成率",
+        sample_text!("完成率", "Completion"),
         "72",
         "%",
-        "本批次",
+        sample_text!("本批次", "This batch"),
         TimePlot::new("vital", 0.0..2., 100.)
             .line(line)
             .configured(props),
@@ -149,7 +149,7 @@ pub(in super::super) fn hatching(
     div().w_full().h(px(116.)).child(
         TimePlot::new("hatching", 0.0..2., 10.)
             .line(line)
-            .gap(0.4..0.9, "暂无记录")
+            .gap(0.4..0.9, sample_text!("暂无记录", "No records yet"))
             .configured(props),
     )
 }

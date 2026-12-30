@@ -1,4 +1,6 @@
 use super::View;
+use super::locale::english as gallery_english;
+use super::locale::tr;
 use super::models::heat::heat_alpha;
 use elegant_ui::{
     self as ui, ToastKind, Tone,
@@ -25,20 +27,20 @@ pub(super) struct State {
 }
 fn model(cx: &mut Context<Grid>) -> Grid {
     let cols = vec![
-        Column::new("name", "项目", px(112.)),
-        Column::new("cpu", "占比", px(78.)).heat_by(|v| heat_alpha("cpu", v)),
-        Column::new("count", "数量", px(86.)),
-        Column::new("io", "速率", px(102.)).heat_by(|v| heat_alpha("io", v)),
+        Column::new("name", tr("项目"), px(112.)),
+        Column::new("cpu", tr("占比"), px(78.)).heat_by(|v| heat_alpha("cpu", v)),
+        Column::new("count", tr("数量"), px(86.)),
+        Column::new("io", tr("速率"), px(102.)).heat_by(|v| heat_alpha("io", v)),
     ];
     let rows = [
-        "封面",
-        "插画",
-        "图标",
-        "插图",
-        "海报",
-        "海报草稿",
-        "贴纸",
-        "剪辑",
+        tr("封面"),
+        tr("插画"),
+        tr("图标"),
+        tr("插图"),
+        tr("海报"),
+        tr("海报草稿"),
+        tr("贴纸"),
+        tr("剪辑"),
     ]
     .into_iter()
     .enumerate()
@@ -58,21 +60,21 @@ impl State {
         let tree = cx.new(model);
         tree.update(cx, |grid, cx| {
             grid.set_children(
-                "封面",
-                vec![Row::new("front", "正面"), Row::new("back", "背面")],
+                tr("封面"),
+                vec![Row::new("front", tr("正面")), Row::new("back", tr("背面"))],
                 cx,
             );
-            grid.set_children("front", vec![Row::new("logo", "标识")], cx);
+            grid.set_children("front", vec![Row::new("logo", tr("标识"))], cx);
         });
         let p = ui::Palette::current(cx);
         let group = cx.new(|cx| {
             let mut grid = Grid::new(
-                vec![Column::new("label", "文档分类", px(188.))],
+                vec![Column::new("label", tr("文档分类"), px(188.))],
                 vec![
-                    Row::new("docs", "已发布")
+                    Row::new("docs", tr("已发布"))
                         .group(p.group_apps)
                         .icon("FolderIcon"),
-                    Row::new("draft", "草稿")
+                    Row::new("draft", tr("草稿"))
                         .group(p.group_background)
                         .icon("FolderIcon"),
                 ],
@@ -80,10 +82,13 @@ impl State {
             );
             grid.set_children(
                 "docs",
-                vec![Row::new("guide", "使用指南"), Row::new("index", "索引")],
+                vec![
+                    Row::new("guide", tr("使用指南")),
+                    Row::new("index", tr("索引")),
+                ],
                 cx,
             );
-            grid.set_children("draft", vec![Row::new("notice", "公告")], cx);
+            grid.set_children("draft", vec![Row::new("notice", tr("公告"))], cx);
             grid
         });
         let cols = cx.new(model);
@@ -128,15 +133,15 @@ fn frame(ui: &View, table: &Entity<Grid>) -> AnyElement {
 }
 
 pub(super) fn resize(ui: &View, _: &mut Window, _: &mut Context<View>) -> AnyElement {
-    frame(ui, &ui.model().tables.resize)
+    frame(ui, &ui.model().examples.tables.resize)
 }
 
 pub(super) fn tree(ui: &View, _: &mut Window, _: &mut Context<View>) -> AnyElement {
-    frame(ui, &ui.model().tables.tree)
+    frame(ui, &ui.model().examples.tables.tree)
 }
 
 pub(super) fn groups(ui: &View, _: &mut Window, _: &mut Context<View>) -> AnyElement {
-    frame(ui, &ui.model().tables.group)
+    frame(ui, &ui.model().examples.tables.group)
 }
 
 pub(super) fn pinned(ui: &View, _: &mut Window, _: &mut Context<View>) -> AnyElement {
@@ -144,16 +149,16 @@ pub(super) fn pinned(ui: &View, _: &mut Window, _: &mut Context<View>) -> AnyEle
         .w_full()
         .max_w(px(276.))
         .h(px(104.))
-        .child(ui.model().tables.fixed.clone())
+        .child(ui.model().examples.tables.fixed.clone())
         .into_any_element()
 }
 
 pub(super) fn column_manager(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    ui.btn("columns", "管理列", Some("ColumnsIcon"), Tone::Plain)
+    ui.btn("columns", tr("管理列"), Some("ColumnsIcon"), Tone::Plain)
         .on_click(cx.listener(|ui, _, win, cx| {
             ui.show_panel(
-                Panel::<super::Gallery>::new("管理列", |ui, _, cx| {
-                    let s = &ui.model().tables;
+                Panel::<super::Gallery>::new(tr("管理列"), |ui, _, cx| {
+                    let s = &ui.model().examples.tables;
                     div()
                         .flex()
                         .flex_col()
@@ -161,9 +166,10 @@ pub(super) fn column_manager(ui: &View, _: &mut Window, cx: &mut Context<View>) 
                         .child(grid::column_editor(&s.cols, cx))
                         .child(div().h(px(164.)).child(s.cols.clone()))
                         .child(
-                            ui.btn_small("reset-cols", "恢复默认", None, Tone::Plain)
+                            ui.btn_small("reset-cols", tr("恢复默认"), None, Tone::Plain)
                                 .on_click(cx.listener(|ui, _, _, cx| {
                                     ui.model()
+                                        .examples
                                         .tables
                                         .cols
                                         .update(cx, |g, cx| g.reset_columns(cx))
@@ -181,14 +187,14 @@ pub(super) fn column_manager(ui: &View, _: &mut Window, cx: &mut Context<View>) 
 pub(super) fn filters(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     ui.btn(
         "column-filter-trigger",
-        "筛选项目",
+        tr("筛选项目"),
         Some("FilterIcon"),
         Tone::Plain,
     )
     .on_click(cx.listener(|ui, _, win, cx| {
         ui.show_panel(
-            Panel::<super::Gallery>::new("筛选项目", |ui, _, cx| {
-                let s = &ui.model().tables;
+            Panel::<super::Gallery>::new(tr("筛选项目"), |ui, _, cx| {
+                let s = &ui.model().examples.tables;
                 let _ = cx;
                 div()
                     .flex()
@@ -196,8 +202,8 @@ pub(super) fn filters(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyE
                     .gap_3()
                     .child(
                         ui::component::SearchField::new(&s.query)
-                            .placeholder("筛选项目名称")
-                            .label("筛选项目"),
+                            .placeholder(tr("筛选项目名称"))
+                            .label(tr("筛选项目")),
                     )
                     .child(div().h(px(224.)).child(s.filter.clone()))
             })
@@ -210,17 +216,17 @@ pub(super) fn filters(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyE
 }
 
 pub(super) fn multiple(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    ui.btn("multi", "选择多行", Some("ListIcon"), Tone::Plain)
+    ui.btn("multi", tr("选择多行"), Some("ListIcon"), Tone::Plain)
         .on_click(cx.listener(|ui, _, win, cx| {
             ui.show_panel(
-                Panel::<super::Gallery>::new("选择多行", |ui, _, cx| {
-                    let s = &ui.model().tables;
+                Panel::<super::Gallery>::new(tr("选择多行"), |ui, _, cx| {
+                    let s = &ui.model().examples.tables;
                     let n = s.multi.read(cx).selected().len();
                     div()
                         .flex()
                         .flex_col()
                         .gap_3()
-                        .child(format!("已选择 {n} 项"))
+                        .child(local_fmt!("已选择 {n} 项", "Selected · {n}"))
                         .child(div().h(px(296.)).child(s.multi.clone()))
                 })
                 .width(px(514.)),
@@ -232,24 +238,30 @@ pub(super) fn multiple(ui: &View, _: &mut Window, cx: &mut Context<View>) -> Any
 }
 
 pub(super) fn export_rows(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    ui.btn("export", "复制表格", Some("CopyIcon"), Tone::Plain)
+    ui.btn("export", tr("复制表格"), Some("CopyIcon"), Tone::Plain)
         .on_click(cx.listener(|ui, _, win, cx| {
             ui.show_panel(
-                Panel::<super::Gallery>::new("复制表格", |ui, _, cx| {
-                    let s = &ui.model().tables;
+                Panel::<super::Gallery>::new(tr("复制表格"), |ui, _, cx| {
+                    let s = &ui.model().examples.tables;
                     div()
                         .flex()
                         .flex_col()
                         .gap_3()
                         .child(div().h(px(224.)).child(s.export.clone()))
                         .child(
-                            ui.btn("copy-rows", "复制全部行", Some("CopyIcon"), Tone::Accent)
-                                .on_click(cx.listener(|ui, _, _, cx| {
-                                    let text = ui.model().tables.export.read(cx).export_tsv(false);
-                                    cx.write_to_clipboard(ClipboardItem::new_string(text));
-                                    ui.notify_toast(ToastKind::Success, "已复制表格");
-                                    cx.notify();
-                                })),
+                            ui.btn(
+                                "copy-rows",
+                                tr("复制全部行"),
+                                Some("CopyIcon"),
+                                Tone::Accent,
+                            )
+                            .on_click(cx.listener(|ui, _, _, cx| {
+                                let text =
+                                    ui.model().examples.tables.export.read(cx).export_tsv(false);
+                                cx.write_to_clipboard(ClipboardItem::new_string(text));
+                                ui.notify_toast(ToastKind::Success, tr("已复制表格"));
+                                cx.notify();
+                            })),
                         )
                 })
                 .width(px(514.)),
@@ -261,5 +273,5 @@ pub(super) fn export_rows(ui: &View, _: &mut Window, cx: &mut Context<View>) -> 
 }
 
 pub(super) fn heat_cells(ui: &View, _: &mut Window, _: &mut Context<View>) -> AnyElement {
-    frame(ui, &ui.model().tables.heat)
+    frame(ui, &ui.model().examples.tables.heat)
 }

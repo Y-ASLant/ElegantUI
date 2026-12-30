@@ -1,5 +1,7 @@
 //! Independent examples for the navigation, layout and collection controls.
 use super::View;
+use super::locale::english as gallery_english;
+use super::locale::tr;
 use elegant_ui::prelude::*;
 use gpui_kit::{AnyElement, Pixels, ScrollStrategy, Size, size};
 use std::rc::Rc;
@@ -31,21 +33,21 @@ impl State {
         let list = cx.new(|cx| {
             List::state(
                 [
-                    ListItem::new("report", "季度报告")
+                    ListItem::new("report", tr("季度报告"))
                         .icon("DocumentIcon")
-                        .detail("文档"),
-                    ListItem::new("gallery", "组件画廊")
+                        .detail(tr("文档")),
+                    ListItem::new("gallery", tr("组件画廊"))
                         .icon("AppsIcon")
-                        .detail("项目"),
-                    ListItem::new("locked", "只读归档")
+                        .detail(tr("项目")),
+                    ListItem::new("locked", tr("只读归档"))
                         .icon("FolderIcon")
                         .disabled(true),
-                    ListItem::new("notes", "会议记录")
+                    ListItem::new("notes", tr("会议记录"))
                         .icon("DocumentIcon")
-                        .detail("文档"),
-                    ListItem::new("resources", "设计资源")
+                        .detail(tr("文档")),
+                    ListItem::new("resources", tr("设计资源"))
                         .icon("FolderIcon")
-                        .detail("文件夹"),
+                        .detail(tr("文件夹")),
                 ],
                 w,
                 cx,
@@ -54,11 +56,14 @@ impl State {
         });
         let tree = cx.new(|cx| {
             TreeState::new(cx).items(vec![
-                TreeItem::new("design", "设计资源")
+                TreeItem::new("design", tr("设计资源"))
                     .expanded(true)
-                    .child(TreeItem::new("layout", "布局规范"))
-                    .child(TreeItem::new("icons", "图标").child(TreeItem::new("logo", "标志.svg"))),
-                TreeItem::new("docs", "文档").child(TreeItem::new("guide", "入门指南")),
+                    .child(TreeItem::new("layout", tr("布局规范")))
+                    .child(
+                        TreeItem::new("icons", tr("图标"))
+                            .child(TreeItem::new("logo", tr("标志.svg"))),
+                    ),
+                TreeItem::new("docs", tr("文档")).child(TreeItem::new("guide", tr("入门指南"))),
             ])
         });
         Self {
@@ -90,19 +95,19 @@ pub(super) fn accordion(ui: &View, _: &mut Window, cx: &mut Context<View>) -> An
         .child(
             Accordion::new("sections")
                 .small()
-                .expanded(ui.model().controls.expanded.iter().cloned())
+                .expanded(ui.model().examples.controls.expanded.iter().cloned())
                 .item(AccordionItem::new(
                     "sync",
-                    "同步设置",
-                    div().text_color(p.muted).child("连接网络时同步更改"),
+                    tr("同步设置"),
+                    div().text_color(p.muted).child(tr("连接网络时同步更改")),
                 ))
                 .item(AccordionItem::new(
                     "backup",
-                    "本地备份",
-                    div().text_color(p.muted).child("每天保留一份副本"),
+                    tr("本地备份"),
+                    div().text_color(p.muted).child(tr("每天保留一份副本")),
                 ))
                 .on_change(cx.listener(|ui, keys: &[SharedString], _, cx| {
-                    ui.model_mut().controls.expanded = keys.to_vec();
+                    ui.model_mut().examples.controls.expanded = keys.to_vec();
                     cx.notify();
                 })),
         )
@@ -111,10 +116,10 @@ pub(super) fn accordion(ui: &View, _: &mut Window, cx: &mut Context<View>) -> An
 
 pub(super) fn avatar(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     let (name, status, note) = [
-        ("Lin Yu", Status::Success, "在线"),
-        ("陈雨", Status::Busy, "工作中"),
-        ("", Status::Neutral, "离线"),
-    ][ui.model().controls.person];
+        ("Lin Yu", Status::Success, tr("在线")),
+        (tr("陈雨"), Status::Busy, tr("工作中")),
+        ("", Status::Neutral, tr("离线")),
+    ][ui.model().examples.controls.person];
     div()
         .flex()
         .items_center()
@@ -125,7 +130,7 @@ pub(super) fn avatar(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEl
                 .name(name)
                 .status(status)
                 .on_click(cx.listener(|ui, _, _, cx| {
-                    let s = &mut ui.model_mut().controls;
+                    let s = &mut ui.model_mut().examples.controls;
                     s.person = (s.person + 1) % 3;
                     cx.notify();
                 })),
@@ -135,7 +140,7 @@ pub(super) fn avatar(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEl
                 .flex()
                 .flex_col()
                 .min_w(px(64.))
-                .child(if name.is_empty() { "访客" } else { name })
+                .child(if name.is_empty() { tr("访客") } else { name })
                 .child(
                     div()
                         .text_size(theme::font(12.))
@@ -147,7 +152,7 @@ pub(super) fn avatar(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEl
 }
 
 pub(super) fn pagination(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let page = ui.model().controls.page;
+    let page = ui.model().examples.controls.page;
     div()
         .flex()
         .flex_col()
@@ -164,7 +169,7 @@ pub(super) fn pagination(ui: &View, _: &mut Window, cx: &mut Context<View>) -> A
                     },
                 )
                 .on_change(cx.listener(|ui, n: &usize, _, cx| {
-                    ui.model_mut().controls.page = *n;
+                    ui.model_mut().examples.controls.page = *n;
                     cx.notify();
                 })),
         )
@@ -172,34 +177,42 @@ pub(super) fn pagination(ui: &View, _: &mut Window, cx: &mut Context<View>) -> A
             div()
                 .text_size(theme::font(12.))
                 .text_color(ui.palette().muted)
-                .child(format!("第 {}–{} 项，共 180 项", page * 10 - 9, page * 10)),
+                .child(local_fmt!(
+                    "第 {}–{} 项，共 180 项",
+                    "{}–{} of 180 items",
+                    page * 10 - 9,
+                    page * 10
+                )),
         )
         .into_any_element()
 }
 
 pub(super) fn dropdown_button(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let current = &ui.model().controls.format;
+    let current = &ui.model().examples.controls.format;
     DropdownButton::new("export")
-        .label(format!("导出为 {current}"))
+        .label(local_fmt!("导出为 {current}", "Export as {current}"))
         .variant(Tone::Accent)
         .items(
             ["PNG", "JPEG", "SVG"]
                 .map(|kind| MenuItem::new(kind, kind).checked(current.as_ref() == kind)),
         )
         .on_change(cx.listener(|ui, key: &SharedString, _, cx| {
-            ui.model_mut().controls.format = key.clone();
+            ui.model_mut().examples.controls.format = key.clone();
             cx.notify();
         }))
         .on_click(cx.listener(|ui, _, _, cx| {
-            let kind = ui.model().controls.format.clone();
-            ui.notify_toast(ToastKind::Success, format!("已选择 {kind} 格式"));
+            let kind = ui.model().examples.controls.format.clone();
+            ui.notify_toast(
+                ToastKind::Success,
+                local_fmt!("已选择 {kind} 格式", "Selected format · {kind}"),
+            );
             cx.notify();
         }))
         .into_any_element()
 }
 
 pub(super) fn time_field(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let s = &ui.model().controls;
+    let s = &ui.model().examples.controls;
     div()
         .flex()
         .items_center()
@@ -208,9 +221,13 @@ pub(super) fn time_field(ui: &View, _: &mut Window, cx: &mut Context<View>) -> A
         .child(
             Button::new("cycle")
                 .small()
-                .label(if s.twelve { "24 小时" } else { "12 小时" })
+                .label(if s.twelve {
+                    tr("24 小时")
+                } else {
+                    tr("12 小时")
+                })
                 .on_click(cx.listener(|ui, _, w, cx| {
-                    let s = &mut ui.model_mut().controls;
+                    let s = &mut ui.model_mut().examples.controls;
                     s.twelve = !s.twelve;
                     let cycle = if s.twelve {
                         HourCycle::H12
@@ -225,19 +242,19 @@ pub(super) fn time_field(ui: &View, _: &mut Window, cx: &mut Context<View>) -> A
 }
 
 pub(super) fn empty_state(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    if ui.model().controls.has_item {
+    if ui.model().examples.controls.has_item {
         return div()
             .flex()
             .items_center()
             .gap_2()
             .child(icon("DocumentIcon", ui.palette().accent))
-            .child("新文档")
+            .child(tr("新文档"))
             .child(
                 Button::new("delete")
                     .small()
-                    .label("移除")
+                    .label(tr("移除"))
                     .on_click(cx.listener(|ui, _, _, cx| {
-                        ui.model_mut().controls.has_item = false;
+                        ui.model_mut().examples.controls.has_item = false;
                         cx.notify();
                     })),
             )
@@ -245,14 +262,14 @@ pub(super) fn empty_state(ui: &View, _: &mut Window, cx: &mut Context<View>) -> 
     }
     Empty::new("empty-docs")
         .icon("FolderIcon")
-        .title("暂无文档")
+        .title(tr("暂无文档"))
         .action(
             Button::new("create")
                 .small()
                 .icon("PlusIcon")
-                .label("新建文档")
+                .label(tr("新建文档"))
                 .on_click(cx.listener(|ui, _, _, cx| {
-                    ui.model_mut().controls.has_item = true;
+                    ui.model_mut().examples.controls.has_item = true;
                     cx.notify();
                 })),
         )
@@ -260,7 +277,7 @@ pub(super) fn empty_state(ui: &View, _: &mut Window, cx: &mut Context<View>) -> 
 }
 
 pub(super) fn skeleton(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let loading = ui.model().controls.loading;
+    let loading = ui.model().examples.controls.loading;
     div()
         .flex()
         .flex_col()
@@ -284,7 +301,7 @@ pub(super) fn skeleton(ui: &View, _: &mut Window, cx: &mut Context<View>) -> Any
                                 div()
                                     .text_size(theme::font(12.))
                                     .text_color(ui.palette().muted)
-                                    .child("共享了设计规范"),
+                                    .child(tr("共享了设计规范")),
                             ),
                         ),
                 ),
@@ -293,12 +310,12 @@ pub(super) fn skeleton(ui: &View, _: &mut Window, cx: &mut Context<View>) -> Any
             Button::new("load")
                 .small()
                 .label(if loading {
-                    "完成加载"
+                    tr("完成加载")
                 } else {
-                    "重新加载"
+                    tr("重新加载")
                 })
                 .on_click(cx.listener(move |ui, _, _, cx| {
-                    ui.model_mut().controls.loading = !loading;
+                    ui.model_mut().examples.controls.loading = !loading;
                     cx.notify();
                 })),
         )
@@ -306,12 +323,12 @@ pub(super) fn skeleton(ui: &View, _: &mut Window, cx: &mut Context<View>) -> Any
 }
 
 pub(super) fn side_menu(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let s = &ui.model().controls;
+    let s = &ui.model().examples.controls;
     let title = match s.section.as_ref() {
-        "home" => "主页",
-        "docs" => "文档",
-        "images" => "图像",
-        _ => "项目",
+        "home" => tr("主页"),
+        "docs" => tr("文档"),
+        "images" => tr("图像"),
+        _ => tr("项目"),
     };
     div()
         .flex()
@@ -334,15 +351,15 @@ pub(super) fn side_menu(ui: &View, _: &mut Window, cx: &mut Context<View>) -> An
                 })
                 .selected(s.section.clone())
                 .collapsed(s.collapsed)
-                .item(SidebarItem::new("home", "主页").icon("AppsIcon"))
+                .item(SidebarItem::new("home", tr("主页")).icon("AppsIcon"))
                 .item(
-                    SidebarItem::new("project", "项目")
+                    SidebarItem::new("project", tr("项目"))
                         .icon("FolderIcon")
-                        .child(SidebarItem::new("docs", "文档"))
-                        .child(SidebarItem::new("images", "图像")),
+                        .child(SidebarItem::new("docs", tr("文档")))
+                        .child(SidebarItem::new("images", tr("图像"))),
                 )
                 .on_change(cx.listener(|ui, key: &SharedString, _, cx| {
-                    ui.model_mut().controls.section = key.clone();
+                    ui.model_mut().examples.controls.section = key.clone();
                     cx.notify();
                 })),
         )
@@ -357,9 +374,9 @@ pub(super) fn side_menu(ui: &View, _: &mut Window, cx: &mut Context<View>) -> An
                     Button::new("collapse")
                         .variant(Tone::Ghost)
                         .icon("MenuIcon")
-                        .accessibility_label("展开或折叠侧栏")
+                        .accessibility_label(tr("展开或折叠侧栏"))
                         .on_click(cx.listener(|ui, _, _, cx| {
-                            let s = &mut ui.model_mut().controls;
+                            let s = &mut ui.model_mut().examples.controls;
                             s.collapsed = !s.collapsed;
                             cx.notify();
                         })),
@@ -371,7 +388,7 @@ pub(super) fn side_menu(ui: &View, _: &mut Window, cx: &mut Context<View>) -> An
 
 pub(super) fn resizable(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     let p = ui.palette();
-    let state = &ui.model().controls.panels;
+    let state = &ui.model().examples.controls.panels;
     div()
         .w_full()
         .max_w(px(480.))
@@ -392,7 +409,7 @@ pub(super) fn resizable(ui: &View, _: &mut Window, cx: &mut Context<View>) -> An
                                 .justify_center()
                                 .rounded(elegant_ui::design::radius::control())
                                 .bg(p.accent.opacity(0.08))
-                                .child("目录"),
+                                .child(tr("目录")),
                         ),
                 )
                 .child(
@@ -402,9 +419,10 @@ pub(super) fn resizable(ui: &View, _: &mut Window, cx: &mut Context<View>) -> An
                             .flex()
                             .items_center()
                             .justify_center()
-                            .child(Button::new("restore").small().label("还原").on_click(
+                            .child(Button::new("restore").small().label(tr("还原")).on_click(
                                 cx.listener(|ui, _, w, cx| {
                                     ui.model()
+                                        .examples
                                         .controls
                                         .panels
                                         .update(cx, |s, cx| s.resize_panel(0, px(102.), w, cx));
@@ -423,7 +441,7 @@ pub(super) fn tree_view(ui: &View, _: &mut Window, _: &mut Context<View>) -> Any
         .max_w(design::layout::extent(240.))
         // Keep the first four rows stable as branches open and close.
         .h(design::control_height(ControlSize::Small) * 4.)
-        .child(Tree::new(&ui.model().controls.tree).small())
+        .child(Tree::new(&ui.model().examples.controls.tree).small())
         .into_any_element()
 }
 
@@ -435,17 +453,20 @@ pub(super) fn list_view(ui: &View, _: &mut Window, cx: &mut Context<View>) -> An
             * if ui.model().detail.is_some() { 6. } else { 5. }
             + design::space::HAIRLINE)
         .child(
-            List::new(&ui.model().controls.list)
+            List::new(&ui.model().examples.controls.list)
                 .small()
-                .search_placeholder("搜索项目或类型")
+                .search_placeholder(tr("搜索项目或类型"))
                 .on_confirm(cx.listener(|ui, key: &SharedString, _, cx| {
-                    let list = ui.model().controls.list.read(cx);
+                    let list = ui.model().examples.controls.list.read(cx);
                     let title = list
                         .selected_index()
                         .and_then(|ix| list.delegate().item(ix.row))
                         .map(ListItem::label)
                         .unwrap_or(key);
-                    ui.notify_toast(ToastKind::Info, format!("已选择 {title}"));
+                    ui.notify_toast(
+                        ToastKind::Info,
+                        local_fmt!("已选择 {title}", "Selected {title}"),
+                    );
                     cx.notify();
                 })),
         )
@@ -453,7 +474,7 @@ pub(super) fn list_view(ui: &View, _: &mut Window, cx: &mut Context<View>) -> An
 }
 
 pub(super) fn virtual_list(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let s = &ui.model().controls;
+    let s = &ui.model().examples.controls;
     let p = ui.palette();
     let small = design::control_height(ControlSize::Small);
     let large = design::control_height(ControlSize::Medium);
@@ -477,7 +498,7 @@ pub(super) fn virtual_list(ui: &View, w: &mut Window, cx: &mut Context<View>) ->
         .sum::<Pixels>();
     let gap = design::space::scaled(design::space::COMPACT);
     let rows = VirtualList::new("rows", cx.entity(), sizes.clone(), move |ui, i, _, cx| {
-        let c = &ui.model().controls;
+        let c = &ui.model().examples.controls;
         let active = c.selected_row == Some(i);
         kit::base::Button::new(("record", i))
             .h(sizes[i].height)
@@ -487,9 +508,9 @@ pub(super) fn virtual_list(ui: &View, w: &mut Window, cx: &mut Context<View>) ->
             .rounded(elegant_ui::design::radius::control())
             .selected(active)
             .map(|d| elegant_ui::widgets::row_highlight(d, p, active, None))
-            .child(format!("记录 {:05}", i + 1))
+            .child(local_fmt!("记录 {:05}", "Record {:05}", i + 1))
             .on_click(cx.listener(move |ui, _, _, cx| {
-                ui.model_mut().controls.selected_row = Some(i);
+                ui.model_mut().examples.controls.selected_row = Some(i);
                 cx.notify();
             }))
     })
@@ -506,17 +527,17 @@ pub(super) fn virtual_list(ui: &View, w: &mut Window, cx: &mut Context<View>) ->
                 .flex()
                 .justify_between()
                 .items_center()
-                .child("10,000 项")
+                .child(tr("10,000 项"))
                 .child(
                     Button::new("jump")
                         .small()
                         .label(if s.end {
-                            "回到开头"
+                            tr("回到开头")
                         } else {
-                            "跳到末尾"
+                            tr("跳到末尾")
                         })
                         .on_click(cx.listener(|ui, _, _, cx| {
-                            let s = &mut ui.model_mut().controls;
+                            let s = &mut ui.model_mut().examples.controls;
                             s.end = !s.end;
                             if s.end {
                                 s.scroll.scroll_to_bottom();

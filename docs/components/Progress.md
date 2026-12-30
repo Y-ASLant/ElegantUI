@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+初值零，限制在 0–100。逐步增加进度，或切换到不确定进度，观察扫动和减少动效时的表现。
+
 Values are clamped to 0 through 100. Indeterminate movement follows the motion preference.
 
-逐步增加进度，或切换到不确定进度，观察扫动和减少动效时的表现。
+Change the progress value and preview an indeterminate state.
 
-[Gallery · progress](../../examples/gallery/essentials.rs#L309) · [API](../../API.md) · [Index](README.md)
+[Gallery · progress](../../examples/gallery/essentials.rs#L329) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -37,6 +39,34 @@ pub fn sample() -> impl IntoElement {
     child
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample() -> impl IntoElement {
+    let text = "Progress bar";
+    let child = Progress::new("progress")
+        .label(text)
+        .value(60.0)
+        .indeterminate(false)
+        .variant(Status::Success)
+        .with_size(ControlSize::Medium);
+    let child = div()
+        .w_full()
+        .min_w_0()
+        .flex()
+        .flex_col()
+        .gap_2()
+        .child(div().truncate().child(text))
+        .child(child);
+    child
+}
+```
+
+</details>
 
 Traits · `Sizable`
 

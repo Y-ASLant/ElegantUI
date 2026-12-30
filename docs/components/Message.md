@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+消息正文由宿主提供，头像与页脚可选。切换发送者，头像、作者、正文和发送方向随之更新。
+
 Compose author, avatar, content and footer. The host owns message identity.
 
-切换发送者，头像、作者、正文和发送方向随之更新。
+Compose an author, avatar and body.
 
-[Gallery · message](../../examples/gallery/communication.rs#L129) · [API](../../API.md) · [Index](README.md)
+[Gallery · message](../../examples/gallery/communication.rs#L131) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -22,6 +24,21 @@ pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElem
     Message::new("latest").author("小雅").content("更新已保存")
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    Message::new("latest")
+        .author("Maya")
+        .content("Update saved")
+}
+```
+
+</details>
 
 ## 构造与属性 · Construction and properties
 

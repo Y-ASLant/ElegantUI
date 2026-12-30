@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+默认无选中值，空集合或全禁用时不可展开，自定义空视图除外。打开列表，用方向键移动、Enter 确认或 Esc 取消。
+
 The host commits stable keys. Set search_placeholder to filter by key or label. Empty lists are disabled unless an empty builder is supplied. The clear button needs on_clear. Use variable_item_height(true) for multiline options. The default virtual list uses one uniform row height.
 
-打开列表，用方向键移动、Enter 确认或 Esc 取消。
+Choose a format using the pointer or arrow keys. Escape cancels.
 
-[Gallery · select](../../examples/gallery/samples.rs#L1897) · [API](../../API.md) · [Index](README.md)
+[Gallery · select](../../examples/gallery/samples.rs#L1903) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -45,7 +47,42 @@ pub fn field(state: Entity<Option<SharedString>>, cx: &App) -> Select {
 }
 ```
 
-Traits · `Sizable` · `Disableable` · `OnChange`
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("format-value", cx, |_, _| Some(SharedString::from("jpeg")));
+    field(state, cx)
+}
+
+/// Reuse this picker with an entity owned by the surrounding form.
+pub fn field(state: Entity<Option<SharedString>>, cx: &App) -> Select {
+    let selected = state.read(cx).clone();
+    Select::new("format")
+        .label("Export format")
+        .placeholder("Choose a format")
+        .when_some(selected, |c, key| c.selected(key))
+        .item("png", "PNG image")
+        .item("jpeg", "JPEG image")
+        .item("svg", "SVG vector")
+        .item("pdf", "PDF document")
+        .variable_item_height(false)
+        .cleanable(false)
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+        .on_change(move |key, w, cx| {
+            state.update(cx, |value, _| *value = Some(key.clone()));
+            w.refresh();
+        })
+}
+```
+
+</details>
+
+Traits · `Sizable` · `Disableable` · `OnChange` · `BindValue` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 

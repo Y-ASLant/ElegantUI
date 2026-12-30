@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+最后一项代表当前页，祖先项可激活。点击工作区返回上一级，再进入草稿。选择事件返回稳定路径键。
+
 The final crumb denotes the current location. Ancestors request navigation by key.
 
-点击工作区返回上一级，再进入草稿。选择事件返回稳定路径键。
+Follow a path and return to a parent folder.
 
-[Gallery · breadcrumb](../../examples/gallery/general.rs#L23) · [API](../../API.md) · [Index](README.md)
+[Gallery · breadcrumb](../../examples/gallery/general.rs#L25) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -30,7 +32,27 @@ pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElem
 }
 ```
 
-Traits · `Sizable` · `Disableable` · `OnChange`
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    Breadcrumb::new("folder")
+        .item(BreadcrumbItem::new("root", "Workspace"))
+        .item(BreadcrumbItem::new("drafts", "Draft"))
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+        .on_change(|key, w, cx| {
+            Toast::new(key.to_string()).show(w, cx);
+        })
+}
+```
+
+</details>
+
+Traits · `Sizable` · `Disableable` · `OnChange` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 

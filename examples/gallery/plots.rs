@@ -1,4 +1,5 @@
 use super::View;
+use super::locale::tr;
 use super::models::{
     history,
     rate_scale::{self, RateScale},
@@ -63,8 +64,12 @@ pub(super) fn legend(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEl
         .child(
             gpui_kit::base::Button::new("legend-toggle")
                 .child(ui.legend(vec![
-                    ("原始".into(), p.memory, false),
-                    ("对照".into(), if hidden { p.faint } else { p.cpu }, true),
+                    (tr("原始").into(), p.memory, false),
+                    (
+                        tr("对照").into(),
+                        if hidden { p.faint } else { p.cpu },
+                        true,
+                    ),
                 ]))
                 .with_feedback()
                 .on_click(cx.listener(move |ui, _, _, cx| {
@@ -79,8 +84,8 @@ pub(super) fn readout(ui: &View, _: &mut Window, _: &mut Context<View>) -> AnyEl
     let p = ui.palette();
     frame(
         TimePlot::new("readings", 0.0..80., 65.)
-            .line(wave(p.cpu, 0.).named("读取"))
-            .line(wave(p.memory, 1.).named("写入"))
+            .line(wave(p.cpu, 0.).named(tr("读取")))
+            .line(wave(p.memory, 1.).named(tr("写入")))
             .readout(true),
     )
 }
@@ -96,8 +101,8 @@ pub(super) fn hatching(ui: &View, _: &mut Window, _: &mut Context<View>) -> AnyE
         .collect::<Vec<_>>();
     frame(
         TimePlot::new("gaps", 0.0..49., 40.)
-            .line(Series::new(ui.palette().cpu, data).named("读数"))
-            .gap(15.0..26.0, "暂停记录")
+            .line(Series::new(ui.palette().cpu, data).named(tr("读数")))
+            .gap(15.0..26.0, tr("暂停记录"))
             .readout(true),
     )
 }
@@ -113,7 +118,7 @@ pub(super) fn steps(ui: &View, _: &mut Window, _: &mut Context<View>) -> AnyElem
             .line(
                 Series::new(ui.palette().network, data)
                     .stepped()
-                    .named("数量"),
+                    .named(tr("数量")),
             )
             .readout(true),
     )
@@ -138,7 +143,11 @@ pub(super) fn rescale(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyE
         .child(
             ui.btn_small(
                 "range",
-                if high { "量程 160" } else { "量程 60" },
+                if high {
+                    tr("量程 160")
+                } else {
+                    tr("量程 60")
+                },
                 None,
                 Tone::Plain,
             )
@@ -222,7 +231,11 @@ pub(super) fn zoom(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElem
         .child(
             ui.btn_small(
                 "change",
-                if zoom { "查看全部" } else { "放大中心" },
+                if zoom {
+                    tr("查看全部")
+                } else {
+                    tr("放大中心")
+                },
                 None,
                 Tone::Plain,
             )
@@ -246,7 +259,11 @@ pub(super) fn rate(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElem
         .child(
             ui.btn_small(
                 "units",
-                if bits { "按字节" } else { "按比特" },
+                if bits {
+                    tr("按字节")
+                } else {
+                    tr("按比特")
+                },
                 None,
                 Tone::Plain,
             )
@@ -266,10 +283,10 @@ pub(super) fn vitals(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEl
         .max_w(px(390.))
         .child(ui::charts::vital(
             ui.palette(),
-            "完成率",
+            tr("完成率"),
             format!("{}", 52 + 5 * i),
             "%",
-            "点击切换批次",
+            tr("点击切换批次"),
             plot,
         ))
         .with_feedback()
@@ -301,9 +318,9 @@ pub(super) fn worker(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEl
         ui.btn_small(
             "generate",
             if s.worker.is_some() {
-                "计算中"
+                tr("计算中")
             } else {
-                "生成曲线"
+                tr("生成曲线")
             },
             Some("RefreshIcon"),
             Tone::Plain,

@@ -1,5 +1,7 @@
 //! Compositions built directly from the public prelude and delegate APIs.
 use super::View;
+use super::locale::english as gallery_english;
+use super::locale::tr;
 use elegant_ui::component::{plot, setting, table};
 use elegant_ui::{self as ui, prelude::*};
 use gpui_kit::{AnyElement, Bounds, Pixels, Task, fill, point, size};
@@ -31,8 +33,8 @@ impl State {
             notifications: 0,
             alternate: false,
             placement: 0,
-            tabs: vec!["首页", "文件", "动态"],
-            selected: "首页",
+            tabs: vec![tr("首页"), tr("文件"), tr("动态")],
+            selected: tr("首页"),
             bold: false,
             italic: false,
             hints: false,
@@ -42,24 +44,24 @@ impl State {
 }
 
 pub(super) fn calendar(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let state = ui.model().integrations.calendar.clone();
+    let state = ui.model().examples.integrations.calendar.clone();
     let date = state
         .read(cx)
         .date()
         .format("%Y-%m-%d")
-        .unwrap_or_else(|| "选择日期".into());
+        .unwrap_or_else(|| tr("选择日期").into());
     Button::new("monthly")
         .label(date)
         .icon("CalendarRangeIcon")
         .on_click(cx.listener(move |ui, _, w, cx| {
             let state = state.clone();
             ui.show_panel(
-                Panel::<super::Gallery>::new("日历", move |_, _, _| {
+                Panel::<super::Gallery>::new(tr("日历"), move |_, _, _| {
                     div().flex().justify_center().child(Calendar::new(&state))
                 })
                 .width(px(376.))
                 .footer(|ui, _, cx| {
-                    ui.btn("done", "完成", None, Tone::Accent)
+                    ui.btn("done", tr("完成"), None, Tone::Accent)
                         .on_click(cx.listener(|ui, _, w, cx| ui.dismiss_panel(w, cx)))
                 }),
                 w,
@@ -75,11 +77,11 @@ pub(super) fn collapsible(ui: &View, _: &mut Window, cx: &mut Context<View>) -> 
         .max_w(px(320.))
         .child(
             Collapsible::new("summary")
-                .label("更多信息")
-                .open(ui.model().integrations.expanded)
-                .content("此区域可以放置任意 GPUI 元素。")
+                .label(tr("更多信息"))
+                .open(ui.model().examples.integrations.expanded)
+                .content(tr("此区域可以放置任意 GPUI 元素。"))
                 .on_change(cx.listener(|ui, next: &bool, _, cx| {
-                    ui.model_mut().integrations.expanded = *next;
+                    ui.model_mut().examples.integrations.expanded = *next;
                     cx.notify();
                 })),
         )
@@ -87,14 +89,15 @@ pub(super) fn collapsible(ui: &View, _: &mut Window, cx: &mut Context<View>) -> 
 }
 
 pub(super) fn notification(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let next = ui.model().integrations.notifications + 1;
+    let next = ui.model().examples.integrations.notifications + 1;
     Button::new("notify-center")
         .icon("BellIcon")
-        .label("推送通知")
+        .label(tr("推送通知"))
         .on_click(cx.listener(move |ui, _, w, cx| {
-            ui.model_mut().integrations.notifications = next;
+            ui.model_mut().examples.integrations.notifications = next;
             w.push_notification(
-                Notification::success(format!("已完成第 {next} 次同步")).title("工作区"),
+                Notification::success(local_fmt!("已完成第 {next} 次同步", "Sync {next} complete"))
+                    .title(tr("工作区")),
                 cx,
             );
             cx.notify();
@@ -127,7 +130,7 @@ impl plot::Plot for SamplePlot {
     }
 }
 pub(super) fn plot_primitives(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let next = ui.model().integrations.alternate;
+    let next = ui.model().examples.integrations.alternate;
     let t = elegant_ui::motion::transition(
         "bars",
         f32::from(next),
@@ -148,26 +151,28 @@ pub(super) fn plot_primitives(ui: &View, w: &mut Window, cx: &mut Context<View>)
         .child(
             Button::new("new-bars")
                 .small()
-                .label("切换数据")
+                .label(tr("切换数据"))
                 .on_click(cx.listener(move |ui, _, _, cx| {
-                    ui.model_mut().integrations.alternate = !next;
+                    ui.model_mut().examples.integrations.alternate = !next;
                     cx.notify();
                 })),
         )
         .into_any_element()
 }
 
-const FOLDERS: [(&str, [&str; 3]); 2] = [
-    ("项目", ["交互设计", "组件开发", "文档校对"]),
-    ("文件", ["设计规范", "项目计划", "图标清单"]),
-];
+fn folders() -> [(&'static str, [&'static str; 3]); 2] {
+    [
+        (tr("项目"), [tr("交互设计"), tr("组件开发"), tr("文档校对")]),
+        (tr("文件"), [tr("设计规范"), tr("项目计划"), tr("图标清单")]),
+    ]
+}
 struct GroupedResults {
     sections: Vec<Vec<&'static str>>,
     selected: Option<IndexPath>,
 }
 impl GroupedResults {
     fn matches(query: &str) -> Vec<Vec<&'static str>> {
-        FOLDERS
+        folders()
             .iter()
             .map(|(group, items)| {
                 items
@@ -201,7 +206,7 @@ impl ListDelegate for GroupedResults {
                 .px_2()
                 .py_1()
                 .text_color(Palette::current(cx).muted)
-                .child(FOLDERS.get(section)?.0),
+                .child(folders().get(section)?.0),
         )
     }
     fn render_item(
@@ -237,14 +242,14 @@ impl ListDelegate for GroupedResults {
     }
     fn confirm(&mut self, _: bool, w: &mut Window, cx: &mut Context<SearchableListState<Self>>) {
         if let Some(text) = self.selected.and_then(|ix| self.label(ix)) {
-            Toast::new(format!("已选择{text}")).show(w, cx);
+            Toast::new(local_fmt!("已选择{text}", "Selected {text}")).show(w, cx);
         }
     }
 }
 pub(super) fn searchable_list(_: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     Button::new("group-search")
         .icon("SearchIcon")
-        .label("搜索项目")
+        .label(tr("搜索项目"))
         .on_click(cx.listener(|ui, _, w, cx| {
             let state = cx.new(|cx| {
                 SearchableListState::new(
@@ -258,10 +263,10 @@ pub(super) fn searchable_list(_: &View, _: &mut Window, cx: &mut Context<View>) 
                 .searchable(true)
             });
             ui.show_panel(
-                Panel::<super::Gallery>::new("分组搜索", move |_, _, _| {
+                Panel::<super::Gallery>::new(tr("分组搜索"), move |_, _, _| {
                     div()
                         .h(px(322.))
-                        .child(SearchableList::new(&state).search_placeholder("搜索项目或文件"))
+                        .child(SearchableList::new(&state).search_placeholder(tr("搜索项目或文件")))
                 }),
                 w,
                 cx,
@@ -271,24 +276,24 @@ pub(super) fn searchable_list(_: &View, _: &mut Window, cx: &mut Context<View>) 
 }
 
 pub(super) fn settings(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let options = ui.model().integrations.options.clone();
+    let options = ui.model().examples.integrations.options.clone();
     Button::new("preferences-page")
         .icon("SettingsIcon")
-        .label("打开设置")
+        .label(tr("打开设置"))
         .on_click(cx.listener(move |ui, _, w, cx| {
             let options = options.clone();
             let state = cx.new(|cx| SettingsState::new(w, cx));
             ui.show_panel(
-                Panel::<super::Gallery>::new("偏好设置", move |_, w, _| {
+                Panel::<super::Gallery>::new(tr("偏好设置"), move |_, w, _| {
                     let read = options.clone();
                     let write = options.clone();
                     let preview = options.clone();
                     let apply = options.clone();
                     let general = SettingGroup::new()
-                        .title("编辑")
+                        .title(tr("编辑"))
                         .item(
                             SettingItem::new(
-                                "自动保存",
+                                tr("自动保存"),
                                 setting::SettingField::switch(
                                     move |cx| read.read(cx).autosave,
                                     move |v, cx| {
@@ -303,7 +308,7 @@ pub(super) fn settings(ui: &View, _: &mut Window, cx: &mut Context<View>) -> Any
                         )
                         .item(
                             SettingItem::new(
-                                "显示预览",
+                                tr("显示预览"),
                                 setting::SettingField::checkbox(
                                     move |cx| preview.read(cx).preview,
                                     move |v, cx| {
@@ -323,7 +328,7 @@ pub(super) fn settings(ui: &View, _: &mut Window, cx: &mut Context<View>) -> Any
                                 .state(&state)
                                 .searchable(true)
                                 .sidebar_width(px(178.))
-                                .page(SettingPage::new("工作区").group(general)),
+                                .page(SettingPage::new(tr("工作区")).group(general)),
                         )
                 })
                 .width(px(706.)),
@@ -335,12 +340,12 @@ pub(super) fn settings(ui: &View, _: &mut Window, cx: &mut Context<View>) -> Any
 }
 
 pub(super) fn side_sheet(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let i = ui.model().integrations.placement;
+    let i = ui.model().examples.integrations.placement;
     let (side, label) = [
-        (Placement::Right, "右侧"),
-        (Placement::Bottom, "下方"),
-        (Placement::Left, "左侧"),
-        (Placement::Top, "上方"),
+        (Placement::Right, tr("右侧")),
+        (Placement::Bottom, tr("下方")),
+        (Placement::Left, tr("左侧")),
+        (Placement::Top, tr("上方")),
     ][i];
     div()
         .flex()
@@ -351,23 +356,23 @@ pub(super) fn side_sheet(ui: &View, _: &mut Window, cx: &mut Context<View>) -> A
                 .variant(Tone::Ghost)
                 .label(label)
                 .on_click(cx.listener(move |ui, _, _, cx| {
-                    ui.model_mut().integrations.placement = (i + 1) % 4;
+                    ui.model_mut().examples.integrations.placement = (i + 1) % 4;
                     cx.notify();
                 })),
         )
         .child(
             Button::new("show-sheet")
-                .label("打开抽屉")
+                .label(tr("打开抽屉"))
                 .on_click(move |_, w, cx| {
                     w.open_sheet_at(side, cx, move |sheet, _, _| {
                         sheet
-                            .title(format!("{label}抽屉"))
+                            .title(local_fmt!("{label}抽屉", "{label} sheet"))
                             .size(px(284.))
                             .resizable(true)
-                            .child(div().p_3().child("拖动边缘调整尺寸。"))
+                            .child(div().p_3().child(tr("拖动边缘调整尺寸。")))
                             .footer(
                                 Button::new("close-sheet")
-                                    .label("完成")
+                                    .label(tr("完成"))
                                     .on_click(|_, w, cx| w.close_sheet(cx)),
                             )
                     });
@@ -391,7 +396,7 @@ impl Render for MovingTab {
     }
 }
 pub(super) fn tab_bar(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let state = &ui.model().integrations;
+    let state = &ui.model().examples.integrations;
     let selected = state
         .tabs
         .iter()
@@ -409,7 +414,7 @@ pub(super) fn tab_bar(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyE
                 .on_drag(MovingTab(name), |item, _, _, cx| cx.new(|_| item.clone()))
                 .on_drop(move |drag: &MovingTab, _, cx| {
                     let _ = owner.update(cx, |ui, cx| {
-                        let tabs = &mut ui.model_mut().integrations.tabs;
+                        let tabs = &mut ui.model_mut().examples.integrations.tabs;
                         if let Some(from) = tabs.iter().position(|s| *s == drag.0)
                             && from != to
                             && to < tabs.len()
@@ -422,7 +427,7 @@ pub(super) fn tab_bar(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyE
                 })
         }))
         .on_change(cx.listener(|ui, index: &usize, _, cx| {
-            let state = &mut ui.model_mut().integrations;
+            let state = &mut ui.model_mut().examples.integrations;
             if let Some(name) = state.tabs.get(*index) {
                 state.selected = name;
                 cx.notify();
@@ -435,13 +440,15 @@ struct Documents {
     rows: Vec<(&'static str, usize)>,
     sort: Option<(usize, table::ColumnSort)>,
 }
-const FILES: [(&str, usize); 5] = [
-    ("项目简报", 24),
-    ("会议纪要", 12),
-    ("插画清单", 36),
-    ("设计稿", 82),
-    ("日程", 8),
-];
+fn files() -> [(&'static str, usize); 5] {
+    [
+        (tr("项目简报"), 24),
+        (tr("会议纪要"), 12),
+        (tr("插画清单"), 36),
+        (tr("设计稿"), 82),
+        (tr("日程"), 8),
+    ]
+}
 impl TableDelegate for Documents {
     fn row_key(&self, index: usize, _: &App) -> Option<kit::component::SelectionKey> {
         self.rows.get(index).map(|row| row.0.into())
@@ -455,9 +462,9 @@ impl TableDelegate for Documents {
     }
     fn column(&self, index: usize, _: &App) -> TableColumn {
         let (key, label, width) = if index == 0 {
-            ("title", "文件名", 244.)
+            ("title", tr("文件名"), 244.)
         } else {
-            ("size", "大小 (KB)", 152.)
+            ("size", tr("大小 (KB)"), 152.)
         };
         let order = self
             .sort
@@ -475,7 +482,7 @@ impl TableDelegate for Documents {
     ) {
         use table::ColumnSort;
         self.sort = Some((col, order));
-        self.rows = FILES.to_vec();
+        self.rows = files().to_vec();
         if order != ColumnSort::Default {
             self.rows.sort_by(|a, b| {
                 let compared = if col == 0 {
@@ -521,12 +528,12 @@ impl Documents {
 pub(super) fn data_table(_: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     Button::new("all-documents")
         .icon("ColumnsIcon")
-        .label("打开数据表")
+        .label(tr("打开数据表"))
         .on_click(cx.listener(|ui, _, w, cx| {
             let table = cx.new(|cx| {
                 TableState::new(
                     Documents {
-                        rows: FILES.to_vec(),
+                        rows: files().to_vec(),
                         sort: None,
                     },
                     w,
@@ -536,10 +543,10 @@ pub(super) fn data_table(_: &View, _: &mut Window, cx: &mut Context<View>) -> An
                 .multiple(true)
             });
             ui.show_panel(
-                Panel::<super::Gallery>::new("文件列表", move |_, _, _| {
+                Panel::<super::Gallery>::new(tr("文件列表"), move |_, _, _| {
                     div().h(px(240.)).child(
                         DataTable::new(&table)
-                            .accessibility_label("文件列表")
+                            .accessibility_label(tr("文件列表"))
                             .stripe(true)
                             .bordered(true),
                     )
@@ -553,29 +560,29 @@ pub(super) fn data_table(_: &View, _: &mut Window, cx: &mut Context<View>) -> An
 }
 
 pub(super) fn toolbar_group(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let state = &ui.model().integrations;
+    let state = &ui.model().examples.integrations;
     let tone = |active| if active { Tone::Accent } else { Tone::Ghost };
     Toolbar::new("formatting")
         .small()
         .child(
             ToolbarGroup::new("style")
-                .label("文字样式")
+                .label(tr("文字样式"))
                 .child(
                     Button::new("bold")
-                        .label("加粗")
+                        .label(tr("加粗"))
                         .variant(tone(state.bold))
                         .on_click(cx.listener(|ui, _, _, cx| {
-                            let s = &mut ui.model_mut().integrations;
+                            let s = &mut ui.model_mut().examples.integrations;
                             s.bold = !s.bold;
                             cx.notify();
                         })),
                 )
                 .child(
                     Button::new("italic")
-                        .label("斜体")
+                        .label(tr("斜体"))
                         .variant(tone(state.italic))
                         .on_click(cx.listener(|ui, _, _, cx| {
-                            let s = &mut ui.model_mut().integrations;
+                            let s = &mut ui.model_mut().examples.integrations;
                             s.italic = !s.italic;
                             cx.notify();
                         })),
@@ -584,9 +591,9 @@ pub(super) fn toolbar_group(ui: &View, _: &mut Window, cx: &mut Context<View>) -
         .child(
             Button::new("clear")
                 .icon("ResetIcon")
-                .accessibility_label("清除样式")
+                .accessibility_label(tr("清除样式"))
                 .on_click(cx.listener(|ui, _, _, cx| {
-                    let s = &mut ui.model_mut().integrations;
+                    let s = &mut ui.model_mut().examples.integrations;
                     s.bold = false;
                     s.italic = false;
                     cx.notify();
@@ -596,10 +603,14 @@ pub(super) fn toolbar_group(ui: &View, _: &mut Window, cx: &mut Context<View>) -
 }
 
 pub(super) fn rich_tooltip(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let show = ui.model().integrations.hints;
+    let show = ui.model().examples.integrations.hints;
     ui.btn(
         "explainer",
-        if show { "简短提示" } else { "详细提示" },
+        if show {
+            tr("简短提示")
+        } else {
+            tr("详细提示")
+        },
         Some("InfoIcon"),
         Tone::Plain,
     )
@@ -612,15 +623,15 @@ pub(super) fn rich_tooltip(ui: &View, _: &mut Window, cx: &mut Context<View>) ->
                 .items_center()
                 .child(ui::icon("InfoIcon", p.accent))
                 .child(if show {
-                    "只读预览，修改不会保存。"
+                    tr("只读预览，修改不会保存。")
                 } else {
-                    "只读预览"
+                    tr("只读预览")
                 })
         })
         .build(w, cx)
     })
     .on_click(cx.listener(move |ui, _, _, cx| {
-        ui.model_mut().integrations.hints = !show;
+        ui.model_mut().examples.integrations.hints = !show;
         cx.notify();
     }))
     .into_any_element()
@@ -641,7 +652,7 @@ fn document_table_copies_the_selected_rectangle() {
         Preview(cx.new(|cx| {
             TableState::new(
                 Documents {
-                    rows: FILES.to_vec(),
+                    rows: files().to_vec(),
                     sort: None,
                 },
                 w,

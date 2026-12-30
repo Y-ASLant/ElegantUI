@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+选择与搜索由列表状态维护，空结果可定制。搜索项目名称或类型，点击或按回车确认选中项。禁用项不可选择。
+
 Search is off by default in the helper. Disabled rows are skipped by keyboard navigation.
 
-搜索项目名称或类型，点击或按回车确认选中项。禁用项不可选择。
+Search by project or type and select a row.
 
-[Gallery · list_view](../../examples/gallery/controls.rs#L430) · [API](../../API.md) · [Index](README.md)
+[Gallery · list_view](../../examples/gallery/controls.rs#L448) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -37,7 +39,34 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
 }
 ```
 
-Traits · `Sizable` · `OnChange`
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("documents", cx, |w, cx| {
+        List::state(
+            [
+                ListItem::new("doc", "Quarterly report"),
+                ListItem::new("design", "Gallery"),
+            ],
+            w,
+            cx,
+        )
+    });
+    div().w_full().h(px(144.)).child(
+        List::new(&state)
+            .search_placeholder("Search documents")
+            .with_size(ControlSize::Medium),
+    )
+}
+```
+
+</details>
+
+Traits · `Sizable` · `OnChange` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 

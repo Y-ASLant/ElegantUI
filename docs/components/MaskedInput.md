@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+从状态读取掩码，未输入时显示格式提示。输入两位字母与四位数字，分隔符自动补全。
+
 Pass the input pattern to state once. Kit handles separators, selection and undo.
 
-输入两位字母与四位数字，分隔符自动补全。
+Enter a code that follows the displayed format.
 
-[Gallery · masked_input](../../examples/gallery/suite.rs#L228) · [API](../../API.md) · [Index](README.md)
+[Gallery · masked_input](../../examples/gallery/suite.rs#L235) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -27,7 +29,24 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
 }
 ```
 
-Traits · `Sizable` · `Disableable` · `OnChange`
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("mask", cx, |w, cx| MaskedInput::state("AA-9999", w, cx));
+    MaskedInput::new(&state)
+        .label("ID")
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+}
+```
+
+</details>
+
+Traits · `Sizable` · `Disableable` · `OnChange` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 

@@ -85,5 +85,7 @@
   "grid": "Grid view",
   "pause": "Pause",
   "play": "Play",
+  "splitter": "Resize panes",
+  "splitter_keys": "Use Left or Right to resize. Hold Shift for one pixel at a time.",
   "action": "Action"
 }

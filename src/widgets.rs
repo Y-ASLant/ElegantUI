@@ -40,6 +40,7 @@ pub(crate) struct Toast<T: 'static> {
 /// A drop-down list that is open, and where its button is.
 pub struct OpenSelect<T: 'static> {
     pub(crate) id: SharedString,
+    name: SharedString,
     /// The window it opened in, which alone draws it.
     pub(crate) window: WindowId,
     pub(crate) options: Vec<String>,
@@ -858,6 +859,7 @@ impl<T: 'static> Surface<T> {
         let id: SharedString = id.into();
         let p = self.nav.palette;
         let open = self.overlay.select.as_ref().is_some_and(|s| s.id == id);
+        let name = name.into();
         let focus = self.focus_for(&id, cx);
         let pick: Pick<T> = Rc::new(pick);
         let anchors = self.nav.anchors.clone();
@@ -866,6 +868,7 @@ impl<T: 'static> Surface<T> {
         let field = crate::design::space::scaled(crate::design::space::FIELD);
         let toggle: Handler<T> = {
             let id = id.clone();
+            let name = name.clone();
             let options = options.clone();
             Rc::new(move |this, window, cx| {
                 if this.overlay.select.as_ref().is_some_and(|s| s.id == id) {
@@ -879,6 +882,9 @@ impl<T: 'static> Surface<T> {
                         pick.clone(),
                         window,
                     );
+                    if let Some(open) = &mut this.overlay.select {
+                        open.name = name.clone();
+                    }
                     if let Some(opening) = &opening {
                         opening(this, window, cx);
                     }
@@ -905,8 +911,13 @@ impl<T: 'static> Surface<T> {
         gpui_kit::base::Button::new(ElementId::Name(id.clone()))
             .track_focus(&focus)
             .role(Role::ComboBox)
+            .debug_selector(|| format!("surface-select-{id}"))
+            .aria_expanded(open)
+            .when_some(selected.and_then(|i| options.get(i)), |b, value| {
+                b.aria_value(value.clone())
+            })
             .line_height(theme::line_height())
-            .accessibility_label(name.into())
+            .accessibility_label(name)
             .key_context("Combobox")
             .relative()
             .flex_shrink_0()
@@ -1088,6 +1099,7 @@ impl<T: 'static> Surface<T> {
             .unwrap_or_default();
         let mut open = OpenSelect {
             id,
+            name: labels().select.into(),
             window: window.window_handle().window_id(),
             options,
             selected,
@@ -1247,7 +1259,11 @@ impl<T: 'static> Surface<T> {
             .id("select-list")
             .debug_selector(|| "surface-select-list".into())
             .track_scroll(&open.scroll)
-            .when(interactive, |d| d.occlude())
+            .when(interactive, |d| {
+                d.occlude()
+                    .role(Role::ListBox)
+                    .aria_label(open.name.clone())
+            })
             .min_w(anchor.size.width)
             .max_h(px(max_height))
             .overflow_y_scroll()
@@ -1268,6 +1284,14 @@ impl<T: 'static> Surface<T> {
                 let selected = Some(index) == open.selected;
                 div()
                     .id(("select-option", index))
+                    .when(interactive, |d| {
+                        d.role(Role::ListBoxOption)
+                            .aria_label(option.clone())
+                            .aria_position_in_set(index)
+                            .aria_size_of_set(open.options.len())
+                            .aria_selected(selected)
+                            .when(index == open.active, |d| d.aria_active_descendant())
+                    })
                     .h(pitch)
                     .flex()
                     .items_center()
@@ -1334,7 +1358,26 @@ impl<T: 'static> Surface<T> {
                             window.refresh();
                             cx.notify();
                         }))
-                        .child(list),
+                        .child(list)
+                        // The trigger retains focus. Announce a candidate
+                        // without replacing the committed value on the button.
+                        .when(
+                            interactive && !open.listing && window.last_input_was_keyboard(),
+                            |d| {
+                                d.when_some(open.options.get(open.active), |d, value| {
+                                    d.child(
+                                        crate::component::LiveRegion::new(
+                                            "select-candidate",
+                                            value.clone(),
+                                        )
+                                        .absolute()
+                                        .size(px(1.))
+                                        .overflow_hidden()
+                                        .text_color(gpui_kit::transparent_black()),
+                                    )
+                                })
+                            },
+                        ),
                 ),
             )
             .with_priority(gpui_kit::base::POPUP_PRIORITY + 2)
@@ -1377,6 +1420,7 @@ mod select_tests {
         let mut open: OpenSelect<()> = OpenSelect {
             window: Default::default(),
             id: "select".into(),
+            name: "Options".into(),
             options: (0..9).map(|i| i.to_string()).collect(),
             selected: Some(8),
             active: 0,

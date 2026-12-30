@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+从布局实体读取区域与选中项。拖动卡片重新排列，拖右下角调整尺寸，或使用键盘移动。点击还原重置布局。
+
 The host applies changes to pane positions and dimensions. Respect minimum dimensions.
 
-拖动卡片重新排列，拖右下角调整尺寸，或使用键盘移动。点击还原重置布局。
+Move and resize tiles, then restore the initial arrangement.
 
-[Gallery · grid_layout](../../examples/gallery/advanced.rs#L382) · [API](../../API.md) · [Index](README.md)
+[Gallery · grid_layout](../../examples/gallery/advanced.rs#L395) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -39,7 +41,36 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
 }
 ```
 
-Traits · `OnChange`
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("tiles", cx, |_, cx| {
+        GridLayoutState::new(cx)
+            .cols(2)
+            .draggable(true)
+            .resizable(true)
+            .default_areas([
+                GridArea::new("a").col(0).row(0),
+                GridArea::new("b").col(1).row(0),
+            ])
+    });
+    div()
+        .w_full()
+        .h(px(156.))
+        .child(GridLayout::new("grid", &state).row_height(px(64.)).items([
+            GridItem::new("a").child("Project"),
+            GridItem::new("b").child("Progress"),
+        ]))
+}
+```
+
+</details>
+
+Traits · `OnChange` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 

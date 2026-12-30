@@ -5,11 +5,31 @@ use super::*;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
+pub(super) type Overrides = BTreeMap<&'static str, String>;
+
+pub(super) trait ConfigureItem: Sized {
+    fn nested(self, props: &Props, slot: usize) -> Self;
+}
+
+pub(super) fn strings(raw: &str) -> impl Iterator<Item = &str> {
+    raw.split(';').map(str::trim).filter(|s| !s.is_empty())
+}
+
+pub(super) fn swatch(raw: &str) -> Option<u32> {
+    let hex = raw.strip_prefix('#')?;
+    (hex.len() == 6 && hex.bytes().all(|b| b.is_ascii_hexdigit()))
+        .then(|| u32::from_str_radix(hex, 16).ok())
+        .flatten()
+}
+
 #[derive(Clone, Copy)]
 pub(super) struct Method {
     pub name: &'static str,
     pub kind: &'static str,
     pub signature: &'static str,
+    pub parameters: &'static str,
+    pub extension: &'static str,
+    pub template: &'static str,
 }
 
 pub(super) fn methods(name: &str) -> &'static [Method] {
@@ -17,12 +37,18 @@ pub(super) fn methods(name: &str) -> &'static [Method] {
     DATA.get_or_init(|| {
         let mut result = BTreeMap::<_, Vec<_>>::new();
         for line in include_str!("methods.tsv").lines() {
-            let mut cols = line.splitn(4, '\t');
+            let mut cols = line.splitn(7, '\t');
             let ty = cols.next().unwrap();
             result.entry(ty).or_default().push(Method {
                 name: cols.next().unwrap(),
                 kind: cols.next().unwrap(),
                 signature: cols.next().unwrap(),
+                parameters: cols.next().unwrap(),
+                extension: cols.next().unwrap(),
+                template: cols
+                    .next()
+                    .filter(|value| *value != "-")
+                    .unwrap_or_default(),
             });
         }
         result
@@ -35,13 +61,16 @@ impl Method {
     pub fn editable(self) -> bool {
         !matches!(
             self.kind,
-            "template" | "event" | "constructor" | "runtime" | "quick"
+            "template" | "event" | "constructor" | "runtime" | "quick" | "alias"
         )
     }
 
     pub fn choices(self) -> &'static [&'static str] {
         match self.kind {
             "bool" => &["false", "true"],
+            "axes" => &["Both", "Horizontal", "Vertical", "None"],
+            "button_role" => &["Button", "Tab", "Link"],
+            "check_role" => &["CheckBox", "RadioButton", "Switch"],
             "flag" => &["true"],
             "icon" => &ICONS[1..],
             "placement" => &["Top", "Right", "Bottom", "Left"],
@@ -51,7 +80,7 @@ impl Method {
             "toastkind" => &["Info", "Success", "Error"],
             "tone" => &["Plain", "Accent", "Danger", "Ghost"],
             "status" => &["Neutral", "Success", "Warning", "Error", "Busy"],
-            _ => &[],
+            other => enum_options(other).map_or(&[], |(_, values)| values),
         }
     }
 
@@ -61,20 +90,19 @@ impl Method {
             return choices.contains(&raw);
         }
         match self.kind {
-            "text" => true,
-            "color" => {
-                raw.len() == 7
-                    && raw.starts_with('#')
-                    && raw.as_bytes()[1..].iter().all(u8::is_ascii_hexdigit)
-            }
-            "fraction" => {
+            "text" | "slot2" | "slot3" => true,
+            "color" => swatch(raw).is_some(),
+            "swatches" => strings(raw).count() <= 32 && strings(raw).all(|s| swatch(s).is_some()),
+            "strings" => strings(raw).count() <= 128,
+            "rems" => raw.parse::<f32>().is_ok_and(|n| (0.5..=3.).contains(&n)),
+            "opacity" | "fraction" => {
                 let max = if self.name == "progress" { 100. } else { 1. };
                 raw.parse::<f32>().is_ok_and(|n| (0.0..=max).contains(&n))
             }
             "index" => raw
                 .parse::<isize>()
                 .is_ok_and(|i| (-1..=32767).contains(&i)),
-            "count" | "delay" | "px" => raw
+            "count" | "delay" | "px" | "timeout" => raw
                 .parse::<usize>()
                 .is_ok_and(|n| self.range().contains(&n)),
             _ => false,
@@ -84,7 +112,10 @@ impl Method {
     pub fn range(self) -> std::ops::RangeInclusive<usize> {
         match self.name {
             "number_of_months" => 1..=3,
-            "columns" => 1..=8,
+            "columns" | "col_span" => 1..=8,
+            "col_start" | "col_end" => 1..=9,
+            "step" => 1..=100,
+            "timeout" => 0..=10000,
             _ if self.kind == "delay" => 1..=10000,
             "icon_size" => 8..=64,
             "header_row_height" | "row_height" => 16..=256,
@@ -96,28 +127,23 @@ impl Method {
 
     pub fn hint(self) -> String {
         match self.kind {
-            "px" => format!("预览范围 {:?} px", self.range()),
-            "count" => format!("预览范围 {:?}", self.range()),
+            "px" => format!("{} {:?} px", tr("预览范围"), self.range()),
+            "count" => format!("{} {:?}", tr("预览范围"), self.range()),
             "delay" => "1–10000 ms".into(),
             "index" => "-1–32767".into(),
             "color" => "#RRGGBB".into(),
             "fraction" if self.name == "progress" => "0–100%".into(),
-            "fraction" => "0–1".into(),
+            "fraction" | "opacity" => "0–1".into(),
+            "timeout" => tr("0 表示不指定时长，范围 0–10000 ms").into(),
+            "strings" => tr("以分号分隔，最多 128 项").into(),
+            "swatches" => tr("用分号分隔 #RRGGBB，最多 32 色").into(),
+            "slot2" | "slot3" => tr("输入插槽文字。导出的闭包可替换为自定义视图。").into(),
+            "rems" => "0.5–3 rem".into(),
             "text" => tr("输入文本，留空可传入空字符串").into(),
-            "event" => match self.name {
-                "on_confirm" => tr("确认选项时触发，取消不执行"),
-                "on_change" => tr("值变更时回写宿主，命令面板仅报告高亮变化"),
-                "on_clear" => tr("清除时由宿主取消选择，不发送空键"),
-                "on_click" => tr("激活时触发，禁用时不执行"),
-                "on_release" => tr("结束拖动时提交最终值"),
-                "on_open_change" => tr("用户打开或关闭弹层时触发"),
-                _ => tr("回调由宿主注册，签名见上方"),
-            }
-            .into(),
             "template" => tr("通过代码传入实体、插槽、集合或自定义构建参数").into(),
             "runtime" => tr("运行时操作或查询，由宿主调用").into(),
             "constructor" => tr("在视图初始化或构造组件时提供").into(),
-            "quick" => tr("在常用属性中配置").into(),
+            "quick" | "alias" => tr("在常用属性中配置").into(),
             _ => tr("选择一个参数值").into(),
         }
     }
@@ -125,6 +151,39 @@ impl Method {
     fn argument(self, value: &str) -> String {
         match self.kind {
             "text" | "icon" => format!("{value:?}"),
+            "slot2" => format!("|_, _| div().child({value:?})"),
+            "slot3" => format!("|_, _, _| div().child({value:?})"),
+            "strings" => {
+                let words: Vec<_> = strings(value).collect();
+                if words.is_empty() {
+                    "Vec::<SharedString>::new()".to_string()
+                } else {
+                    format!("{words:?}")
+                }
+            }
+            "swatches" => format!(
+                "vec![{}]",
+                strings(value)
+                    .filter_map(swatch)
+                    .map(|c| format!("kit::Hsla::from(kit::rgb(0x{c:06x}))"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+            "opacity" => format!(
+                "|style| style.opacity({:?})",
+                value.parse::<f32>().unwrap_or(1.)
+            ),
+            "rems" => format!("rems({:?})", value.parse::<f32>().unwrap_or(1.)),
+            "timeout" => match value.parse::<u64>().unwrap_or_default() {
+                0 => "None".into(),
+                n => format!("Some(std::time::Duration::from_millis({n}))"),
+            },
+            "button_role" | "check_role" => format!("kit::Role::{value}"),
+            "axes" => format!(
+                "{}, {}",
+                matches!(value, "Both" | "Vertical"),
+                matches!(value, "Both" | "Horizontal")
+            ),
             "px" => format!("px({}.0)", value.parse::<usize>().unwrap()),
             "color" => format!("kit::Hsla::from(kit::rgb(0x{}))", &value[1..]),
             "fraction" => format!("{:?}", value.parse::<f32>().unwrap()),
@@ -142,7 +201,9 @@ impl Method {
             "flag" => String::new(),
             "count" | "index" => value.parse::<isize>().unwrap().to_string(),
             "bool" => value.to_string(),
-            _ => unreachable!(),
+            other => {
+                enum_options(other).map_or_else(String::new, |(path, _)| format!("{path}::{value}"))
+            }
         }
     }
 }
@@ -155,9 +216,18 @@ impl Props {
     }
 
     pub(super) fn edits(&self) -> String {
+        Self::emit_overrides(self.primary(), &self.extra)
+    }
+    pub(super) fn child_edits(&self, slot: usize) -> String {
+        match (types_for(self.id).get(1), self.items.get(slot)) {
+            (Some(ty), Some(values)) => Self::emit_overrides(ty, values),
+            _ => String::new(),
+        }
+    }
+    fn emit_overrides(ty: &str, values: &Overrides) -> String {
         let mut code = String::new();
-        for field in methods(self.primary()) {
-            if let Some(raw) = self.extra.get(field.name)
+        for field in methods(ty) {
+            if let Some(raw) = values.get(field.name)
                 && field.validate(raw)
             {
                 code.push_str(&format!(
@@ -190,20 +260,34 @@ impl Props {
         self.text = "引号 \"、路径 \\、换行\n🦀".into();
         self.size = 1;
         self.disabled = true;
-        self.button_state = 1;
+        self.simulation = Simulation::Hover;
         self.border = true;
         self.tinted = true;
         self.width = 2;
-        self.paint = 2;
+        self.paint = Some(0x13865A);
         self.choice.search = true;
         self.choice.clearable = true;
         self.choice.variable = true;
         self.choice.width = 260;
         self.choice.height = 180;
         self.choice.selected = None;
-        for method in methods(self.primary()).iter().filter(|m| m.editable()) {
+        Self::exercise_overrides(self.primary(), &mut self.extra);
+        if let Some(ty) = types_for(self.id).get(1) {
+            for item in &mut self.items {
+                Self::exercise_overrides(ty, item);
+            }
+        }
+    }
+
+    fn exercise_overrides(ty: &str, values: &mut Overrides) {
+        for method in methods(ty).iter().filter(|m| m.editable()) {
             let raw = match method.kind {
                 "color" => "#0067C0",
+                "swatches" => "#0067C0; #FFAA33",
+                "strings" => "first; second",
+                "slot2" | "slot3" => "a\\\"b 中文",
+                "timeout" => "1500",
+                "opacity" | "rems" => "0.75",
                 "text" => "a\") . \\ b\n中",
                 "fraction" if method.name == "progress" => "50",
                 "fraction" => "0.5",
@@ -217,128 +301,113 @@ impl Props {
                     .copied()
                     .expect("enumerated property"),
             };
-            assert!(method.validate(raw), "{} {}", self.primary(), method.name);
-            self.extra.insert(method.name, raw.to_string());
+            assert!(method.validate(raw), "{} {}", ty, method.name);
+            values.insert(method.name, raw.to_string());
         }
     }
 }
 
 impl Method {
-    pub fn label(self) -> &'static str {
-        match self.name {
-            "new" => tr("构造"),
-            "with_size" => tr("尺寸"),
-            "label" => tr("文字"),
-            "checked" => tr("选中"),
-            "items" => tr("选项列表"),
-            "item" => tr("添加选项"),
-            "item_disabled" => tr("禁用选项"),
-            "selected" => tr("默认选中键"),
-            "search_placeholder" => tr("搜索提示"),
-            "placeholder" => tr("占位提示"),
-            "menu_width" => tr("菜单宽度"),
-            "menu_max_h" => tr("菜单最大高度"),
-            "disabled" => tr("禁用"),
-            "cleanable" | "clearable" => tr("允许清除"),
-            "variable_item_height" => tr("动态行高"),
-            "appearance" => tr("显示外观"),
-            "highlight_matches" => tr("高亮匹配项"),
-            "scroll_bounce" => tr("滚动回弹"),
-            "compact" => tr("紧凑模式"),
-            "title_prefix" => tr("标题前缀"),
-            "icon" => tr("图标"),
-            "tooltip" => tr("悬停提示"),
-            "tooltip_show_delay" => tr("提示延迟"),
-            "tooltip_placement" => tr("提示位置"),
-            "accessibility_label" | "aria_label" => tr("读屏名称"),
-            "accessibility_id" => tr("无障碍标识"),
-            "tab_stop" => tr("参与 Tab 导航"),
-            "tab_index" => tr("焦点顺序"),
-            "loading" => tr("加载中"),
-            "loading_icon" => tr("加载图标"),
-            "outline" => tr("描边"),
-            "corner_radius" | "rounded" => tr("圆角"),
-            "accent" | "color" => tr("颜色"),
-            "variant" => tr("样式"),
-            "dropdown_caret" => tr("下拉箭头"),
-            "preview_state" => tr("模拟状态"),
-            "readonly" => tr("只读"),
-            "invalid" => tr("校验错误"),
-            "indeterminate" => tr("不确定状态"),
-            "active" => tr("按下样式"),
-            "on_change" => tr("值变化"),
-            "on_click" => tr("点击"),
-            "on_clear" => tr("清除"),
-            "on_confirm" => tr("确认"),
-            "on_hover" => tr("悬停"),
-            "on_open_change" => tr("展开变化"),
-            "on_submit" => tr("提交"),
-            "on_release" => tr("释放"),
-            "track_focus" => tr("外部焦点"),
-            "width" => tr("宽度"),
-            "height" => tr("高度"),
-            "gap" => tr("间距"),
-            "bordered" => tr("边框"),
-            "max" => tr("上限"),
-            "columns" => tr("列数"),
-            "icon_size" => tr("图标尺寸"),
-            "text" => tr("文本"),
-            "description" => tr("说明"),
-            "title" => tr("标题"),
-            "error" => tr("错误提示"),
-            "multiple" => tr("多选"),
-            "unit" => tr("单位"),
-            "value" => tr("值"),
-            "row_height" => tr("行高"),
-            "selected_index" => tr("选中索引"),
-            "current_page" => tr("当前页"),
-            "total_pages" => tr("总页数"),
-            "keyboard" => tr("键盘交互"),
-            "close_button" => tr("关闭按钮"),
-            "overlay_closable" => tr("点击遮罩关闭"),
-            "visible" => tr("显示"),
-            "default_open" => tr("默认展开"),
-            "placement" => tr("位置"),
-            "on_cancel" => tr("取消"),
-            "animate" => tr("动画"),
-            "searchable" => tr("可搜索"),
-            "label_side" => tr("标签方向"),
-            "selectable" => tr("允许选择"),
-            "show_label" => tr("显示标签"),
-            "layout" => tr("布局方向"),
-            "axis" => tr("方向"),
-            _ => self.name,
-        }
-    }
     pub fn caption(self) -> String {
-        if self.label() == self.name || super::super::locale::english() {
-            self.name.into()
+        let title = property_title(self.name, super::super::locale::english());
+        if title.eq_ignore_ascii_case(self.name) {
+            title.into()
         } else {
-            format!("{} · {}", self.label(), self.name)
+            format!("{title} · {}", self.name)
         }
     }
-    pub fn example(self, component: &str) -> String {
-        match (component, self.name) {
-            ("Select", "empty") => ".empty(|_, _| div().child(\"没有匹配项\"))",
-            ("Select", "on_change") => ".on_change(|key, _, _| println!(\"选中 {key}\"))",
-            ("Select", "on_clear") => ".on_clear(|_, _, _| println!(\"已清除\"))",
-            ("Select", "on_open_change") => {
-                ".on_open_change(|open, _, _| println!(\"展开 {open}\"))"
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ENTRIES, Props, Simulation, methods, types_for};
+
+    fn sample(id: &str) -> Props {
+        Props::initial(ENTRIES.iter().find(|e| e.id == id).unwrap())
+    }
+
+    #[test]
+    fn inspector_supported_simulations_are_excluded_from_copy() {
+        for entry in ENTRIES {
+            let mut settings = Props::initial(entry);
+            if !settings.standalone() {
+                continue;
             }
-            ("Button", "active") => ".active(|style| style.opacity(0.8))",
-            ("Button", "on_click") => {
-                ".on_click(|_, w, cx| { Toast::new(\"已保存\").show(w, cx); })"
+            let code = settings.component_source();
+            let program = settings.export(entry.id);
+            for mode in settings.simulations() {
+                settings.simulation = mode;
+                let effective = settings.simulated();
+                if mode == Simulation::Disabled {
+                    assert!(effective.disabled);
+                }
+                if mode == Simulation::Loading {
+                    assert!(effective.busy);
+                }
+                assert_eq!(settings.component_source(), code, "{} {mode:?}", entry.id);
+                assert_eq!(settings.export(entry.id), program, "{} {mode:?}", entry.id);
             }
-            ("Button", "on_hover") => ".on_hover(|over, _, _| println!(\"悬停 {over}\"))",
-            ("Button", "role") => ".role(kit::Role::Button)",
-            ("Button", "rounded") => ".rounded(px(6.))",
-            ("Command", "on_confirm") => ".on_confirm(|key, _, _| println!(\"执行 {key}\"))",
-            ("Form", "on_submit") => {
-                ".on_submit(\"保存\", |w, cx| { Toast::new(\"已保存\").show(w, cx); })"
-            }
-            (_, "track_focus") => ".track_focus(&focus)",
-            _ => return String::new(),
         }
-        .to_owned()
+        let mut field = sample("input");
+        field.simulation = Simulation::Error;
+        assert!(field.simulated().invalid && !field.invalid);
+        field.invalid = true;
+        field.simulation = Simulation::Natural;
+        assert!(field.component_source().contains(".invalid(true)"));
+    }
+
+    #[test]
+    fn inspector_all_child_slots_are_distinct_and_literals_are_never_reparsed() {
+        for entry in ENTRIES {
+            let mut props = Props::initial(entry);
+            let Some(ty) = types_for(entry.id).get(1) else {
+                continue;
+            };
+            assert!(!props.items.is_empty());
+            for slot in 0..props.items.len() {
+                let method = methods(ty).iter().find(|m| m.editable()).unwrap();
+                let raw = method
+                    .choices()
+                    .last()
+                    .copied()
+                    .unwrap_or("literal .configured(props) .nested(props, 0)");
+                assert!(method.validate(raw));
+                props.items[slot].insert(method.name, raw.into());
+                let code = props.component_source();
+                let chain = props.child_edits(slot);
+                assert!(!chain.is_empty());
+                assert_eq!(code.matches(&chain).count(), 1, "{} slot {slot}", entry.id);
+                props.items[slot].clear();
+                assert!(!props.component_source().contains(&chain));
+            }
+        }
+    }
+
+    #[test]
+    fn inspector_limits_reject_nonfinite_out_of_range_and_invalid_hex_input() {
+        for entry in ENTRIES {
+            for ty in types_for(entry.id) {
+                for &m in methods(ty) {
+                    if matches!(m.kind, "count" | "px" | "delay" | "timeout") {
+                        assert!(m.validate(&m.range().start().to_string()));
+                        assert!(m.validate(&m.range().end().to_string()));
+                        assert!(!m.validate(&(m.range().end() + 1).to_string()));
+                        assert!(!m.validate("-1"));
+                    } else if matches!(m.kind, "fraction" | "rems" | "opacity") {
+                        for bad in ["NaN", "inf", "-1", "1e9999", "101"] {
+                            assert!(!m.validate(bad), "{ty}.{} {bad}", m.name);
+                        }
+                    } else if m.kind == "color" {
+                        assert!(m.validate("#Aa00F1"));
+                        for bad in ["#00FF", "#ABCDEF00", "1234567", "猫0000"] {
+                            assert!(!m.validate(bad));
+                        }
+                    }
+                    if matches!(m.kind, "constructor" | "template" | "event") {
+                        assert!(m.integration().is_some(), "{ty}.{}", m.name);
+                    }
+                }
+            }
+        }
     }
 }

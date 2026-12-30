@@ -1,4 +1,6 @@
 use super::View;
+use super::locale::english as gallery_english;
+use super::locale::tr;
 use super::models::{featured, history, kernel_fade, value_format as fmt};
 use elegant_ui::ButtonExt as _;
 use elegant_ui::{
@@ -60,7 +62,7 @@ impl State {
             unit: 0,
             recent: Default::default(),
             seq: 0,
-            featured: featured::Featured::new(vec!["文档".into(), "设计".into()]),
+            featured: featured::Featured::new(vec![tr("文档").into(), tr("设计").into()]),
             keyword: cx.new(|cx| InputState::new(w, cx)),
             sticky: false,
             status: 0,
@@ -88,13 +90,13 @@ fn trace(color: Hsla, n: usize) -> Series {
 }
 
 pub(super) fn core_grid(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let count = ui.model().more.cores;
+    let count = ui.model().examples.more.cores;
     let tones = [ui.palette().cpu, ui.palette().cpu_e, ui.palette().cpu_lp];
     let cards = (0..count)
         .map(|i| {
             PlotCard::new(
                 format!("chart-{i}"),
-                format!("核心 {i}"),
+                local_fmt!("核心 {i}", "Core {i}"),
                 TimePlot::new(("cpu", i), 0.0..64., 65.)
                     .cursor(false)
                     .line(trace(tones[i % 3], i)),
@@ -114,18 +116,18 @@ pub(super) fn core_grid(ui: &View, _: &mut Window, cx: &mut Context<View>) -> An
         .child(PlotGrid::new("multi-plot", cards).captions(true))
         .with_feedback()
         .on_click(cx.listener(move |ui, _, _, cx| {
-            ui.model_mut().more.cores = if count == 4 { 6 } else { 4 };
+            ui.model_mut().examples.more.cores = if count == 4 { 6 } else { 4 };
             cx.notify();
         }))
         .into_any_element()
 }
 
 pub(super) fn captions(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let show = ui.model().more.captions;
+    let show = ui.model().examples.more.captions;
     let p = ui.palette();
     let card = PlotCard::new(
         "series",
-        "通道 1",
+        tr("通道 1"),
         TimePlot::new("panel-curve", 0.0..64., 60.).line(trace(p.cpu, 1)),
     )
     .detail("3.4 GHz");
@@ -136,14 +138,14 @@ pub(super) fn captions(ui: &View, _: &mut Window, cx: &mut Context<View>) -> Any
         .child(PlotGrid::new("caption-preview", vec![card]).captions(show))
         .with_feedback()
         .on_click(cx.listener(move |ui, _, _, cx| {
-            ui.model_mut().more.captions = !show;
+            ui.model_mut().examples.more.captions = !show;
             cx.notify();
         }))
         .into_any_element()
 }
 
 pub(super) fn kernel(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let show = ui.model().more.overlay;
+    let show = ui.model().examples.more.overlay;
     let alpha = elegant_ui::motion::transition(
         "kernel",
         if show { 1f32 } else { 0. },
@@ -164,7 +166,7 @@ pub(super) fn kernel(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyEl
         )
         .with_feedback()
         .on_click(cx.listener(move |ui, _, _, cx| {
-            ui.model_mut().more.overlay = !show;
+            ui.model_mut().examples.more.overlay = !show;
             cx.notify();
         }))
         .into_any_element()
@@ -181,16 +183,17 @@ pub(super) fn history_map(ui: &View, _: &mut Window, cx: &mut Context<View>) -> 
                 .collect()
         })
         .collect::<Vec<Vec<_>>>();
-    let active = ui.model().more.point;
+    let active = ui.model().examples.more.point;
     let label = active
         .map(|i| {
-            format!(
+            local_fmt!(
                 "第 {} 天 · {} 个样本",
+                "Day {} · {} samples",
                 i + 1,
                 days[i].iter().flatten().count()
             )
         })
-        .unwrap_or_else(|| "选择日期".into());
+        .unwrap_or_else(|| tr("选择日期").into());
     div()
         .flex()
         .flex_col()
@@ -204,7 +207,7 @@ pub(super) fn history_map(ui: &View, _: &mut Window, cx: &mut Context<View>) -> 
             ui.palette(),
             move |day, _, cx| {
                 let _ = owner.update(cx, |ui, cx| {
-                    ui.model_mut().more.point = Some(day);
+                    ui.model_mut().examples.more.point = Some(day);
                     cx.notify();
                 });
             },
@@ -214,7 +217,7 @@ pub(super) fn history_map(ui: &View, _: &mut Window, cx: &mut Context<View>) -> 
 }
 
 pub(super) fn clock(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let s = &ui.model().more;
+    let s = &ui.model().examples.more;
     let now = Instant::now();
     let playing = s
         .started
@@ -242,13 +245,13 @@ pub(super) fn clock(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyEle
         .child(
             ui.btn_small(
                 "run",
-                if playing { "暂停" } else { "播放" },
+                if playing { tr("暂停") } else { tr("播放") },
                 Some(if playing { "PauseIcon" } else { "PlayIcon" }),
                 Tone::Plain,
             )
             .disabled(!ui::motion::Preferences::charts_enabled(cx))
             .on_click(cx.listener(move |ui, _, _, cx| {
-                let s = &mut ui.model_mut().more;
+                let s = &mut ui.model_mut().examples.more;
                 if playing {
                     s.clock.set_paused(true);
                     s.started = Some(Instant::now() - Duration::from_secs(6));
@@ -262,7 +265,7 @@ pub(super) fn clock(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyEle
 }
 
 pub(super) fn reveal(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let reveal = ui.model().more.bucket;
+    let reveal = ui.model().examples.more.bucket;
     let end = if !ui::motion::Preferences::charts_enabled(cx) {
         reveal.to
     } else {
@@ -278,7 +281,7 @@ pub(super) fn reveal(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyEl
         .child(TimePlot::new("bucket", 0.0..end, 65.).line(trace(ui.palette().network, 1)))
         .with_feedback()
         .on_click(cx.listener(move |ui, _, _, cx| {
-            ui.model_mut().more.bucket = transition::Reveal::new(
+            ui.model_mut().examples.more.bucket = transition::Reveal::new(
                 end,
                 if reveal.to >= 60. {
                     10.
@@ -293,7 +296,7 @@ pub(super) fn reveal(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyEl
 }
 
 pub(super) fn recording(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let gaps = ui.model().more.recorded;
+    let gaps = ui.model().examples.more.recorded;
     let series = history::HistorySeries::regular(
         "sample",
         0,
@@ -318,20 +321,20 @@ pub(super) fn recording(ui: &View, _: &mut Window, cx: &mut Context<View>) -> An
                 .line(
                     Series::new(ui.palette().memory, data)
                         .stepped()
-                        .named("读数"),
+                        .named(tr("读数")),
                 )
                 .readout(true),
         )
         .with_feedback()
         .on_click(cx.listener(move |ui, _, _, cx| {
-            ui.model_mut().more.recorded = !gaps;
+            ui.model_mut().examples.more.recorded = !gaps;
             cx.notify();
         }))
         .into_any_element()
 }
 
 pub(super) fn units(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let i = ui.model().more.unit;
+    let i = ui.model().examples.more.unit;
     let unit = ByteUnit::ALL[i];
     div()
         .flex()
@@ -341,18 +344,18 @@ pub(super) fn units(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEle
         .child(unit.size_with(1_234_567_890., std::convert::identity))
         .child(ui.select(
             "unit",
-            "单位制",
-            vec!["IEC".into(), "SI".into(), "传统".into()],
+            tr("单位制"),
+            vec!["IEC".into(), "SI".into(), tr("传统").into()],
             Some(i),
             false,
-            |ui, i, _, _| ui.model_mut().more.unit = i,
+            |ui, i, _, _| ui.model_mut().examples.more.unit = i,
             cx,
         ))
         .into_any_element()
 }
 
 pub(super) fn format(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let i = ui.model().more.format;
+    let i = ui.model().examples.more.format;
     let format = match i {
         0 => fmt::ValueFormat::default(),
         1 => fmt::PRESETS[1].1,
@@ -371,21 +374,21 @@ pub(super) fn format(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEl
         .child(text)
         .child(ui.select(
             "numbers",
-            "数值格式",
-            vec!["标准".into(), "紧凑".into(), "一位小数".into()],
+            tr("数值格式"),
+            vec![tr("标准").into(), tr("紧凑").into(), tr("一位小数").into()],
             Some(i),
             false,
-            |ui, i, _, _| ui.model_mut().more.format = i,
+            |ui, i, _, _| ui.model_mut().examples.more.format = i,
             cx,
         ))
         .into_any_element()
 }
 
 pub(super) fn average(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let current = ui.model().more.recent.average("load", 3);
+    let current = ui.model().examples.more.recent.average("load", 3);
     let text = current
-        .map(|v| format!("平均值 {v:.1}%"))
-        .unwrap_or_else(|| "等待样本".into());
+        .map(|v| local_fmt!("平均值 {v:.1}%", "Average {v:.1}%"))
+        .unwrap_or_else(|| tr("等待样本").into());
     div()
         .flex()
         .flex_col()
@@ -393,9 +396,9 @@ pub(super) fn average(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyE
         .gap_2()
         .child(text)
         .child(
-            ui.btn_small("sample", "采样", Some("PulseIcon"), Tone::Plain)
+            ui.btn_small("sample", tr("采样"), Some("PulseIcon"), Tone::Plain)
                 .on_click(cx.listener(|ui, _, _, cx| {
-                    let s = &mut ui.model_mut().more;
+                    let s = &mut ui.model_mut().examples.more;
                     s.seq += 1;
                     s.recent
                         .keep(s.seq, [("load".into(), (s.seq * 37 % 101) as f64)]);
@@ -406,25 +409,25 @@ pub(super) fn average(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyE
 }
 
 pub(super) fn featured(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    ui.btn("featured", "管理关注", Some("StarIcon"), Tone::Plain)
+    ui.btn("featured", tr("管理关注"), Some("StarIcon"), Tone::Plain)
         .on_click(cx.listener(|ui, _, win, cx| {
             ui.show_panel(
-                Panel::<super::Gallery>::new("关注列表", |ui, _, cx| {
-                    let s = &ui.model().more;
+                Panel::<super::Gallery>::new(tr("关注列表"), |ui, _, cx| {
+                    let s = &ui.model().examples.more;
                     div()
                         .flex()
                         .flex_col()
                         .gap_2()
                         .child(
                             ui::component::TextField::new(&s.keyword)
-                                .label("新增关注名称")
-                                .placeholder("用逗号分隔多个名称")
+                                .label(tr("新增关注名称"))
+                                .placeholder(tr("用逗号分隔多个名称"))
                                 .clearable(true),
                         )
                         .child(
-                            ui.btn("add", "添加", Some("PlusIcon"), Tone::Accent)
+                            ui.btn("add", tr("添加"), Some("PlusIcon"), Tone::Accent)
                                 .on_click(cx.listener(|ui, _, win, cx| {
-                                    let s = &mut ui.model_mut().more;
+                                    let s = &mut ui.model_mut().examples.more;
                                     let names = featured::entries(&s.keyword.read(cx).value());
                                     if !names.is_empty() && s.featured.fits(&names) {
                                         for name in names {
@@ -433,7 +436,7 @@ pub(super) fn featured(ui: &View, _: &mut Window, cx: &mut Context<View>) -> Any
                                         s.keyword
                                             .update(cx, |field, cx| field.set_value("", win, cx));
                                     } else {
-                                        ui.notify_toast(ToastKind::Error, "请检查名称和数量");
+                                        ui.notify_toast(ToastKind::Error, tr("请检查名称和数量"));
                                     }
                                     cx.notify();
                                 })),
@@ -448,13 +451,13 @@ pub(super) fn featured(ui: &View, _: &mut Window, cx: &mut Context<View>) -> Any
                                 .child(
                                     ui.btn_small(
                                         format!("remove-{key}"),
-                                        "移除",
+                                        tr("移除"),
                                         None,
                                         Tone::Plain,
                                     )
                                     .on_click(cx.listener(
                                         move |ui, _, _, cx| {
-                                            ui.model_mut().more.featured.remove(&key);
+                                            ui.model_mut().examples.more.featured.remove(&key);
                                             cx.notify();
                                         },
                                     )),
@@ -469,26 +472,31 @@ pub(super) fn featured(ui: &View, _: &mut Window, cx: &mut Context<View>) -> Any
 }
 
 pub(super) fn order_hold(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let held = ui.model().more.sticky;
-    let mut rows = vec!["新文档", "封面", "插图", "目录"];
+    let held = ui.model().examples.more.sticky;
+    let mut rows = vec![tr("新文档"), tr("封面"), tr("插图"), tr("目录")];
     if held {
-        ui::held_order::keep_places(&mut rows, &["目录", "封面", "插图"], |s| *s);
+        ui::held_order::keep_places(&mut rows, &[tr("目录"), tr("封面"), tr("插图")], |s| *s);
     }
     div()
         .flex()
         .flex_col()
         .items_center()
         .gap_2()
-        .child(rows.join("  ·  "))
+        .w_full()
+        .child(div().w_full().text_center().child(rows.join("  ·  ")))
         .child(
             ui.btn_small(
                 "hold",
-                if held { "恢复排序" } else { "保持位置" },
+                if held {
+                    tr("恢复排序")
+                } else {
+                    tr("保持位置")
+                },
                 Some("LockIcon"),
                 Tone::Plain,
             )
             .on_click(cx.listener(move |ui, _, _, cx| {
-                ui.model_mut().more.sticky = !held;
+                ui.model_mut().examples.more.sticky = !held;
                 cx.notify();
             })),
         )
@@ -496,12 +504,12 @@ pub(super) fn order_hold(ui: &View, _: &mut Window, cx: &mut Context<View>) -> A
 }
 
 pub(super) fn watch(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let i = ui.model().more.status;
+    let i = ui.model().examples.more.status;
     let (label, tone, action) = [
-        ("等待", "off", "开始"),
-        ("记录中", "ok", "暂停"),
-        ("暂停", "warn", "结束"),
-        ("已结束", "off", "重置"),
+        (tr("等待"), "off", tr("开始")),
+        (tr("记录中"), "ok", tr("暂停")),
+        (tr("暂停"), "warn", tr("结束")),
+        (tr("已结束"), "off", tr("重置")),
     ][i];
     div()
         .flex()
@@ -511,7 +519,7 @@ pub(super) fn watch(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEle
         .child(
             ui.btn_small("watch", action, None, Tone::Plain)
                 .on_click(cx.listener(move |ui, _, _, cx| {
-                    ui.model_mut().more.status = (i + 1) % 4;
+                    ui.model_mut().examples.more.status = (i + 1) % 4;
                     cx.notify();
                 })),
         )
@@ -521,7 +529,7 @@ pub(super) fn watch(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEle
 pub(super) fn theme_accent(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElement {
     ui.toggle(
         "os-color",
-        "跟随强调色",
+        tr("跟随强调色"),
         ui::accent::enabled(cx),
         !cfg!(windows),
         super::preferences::accent,
@@ -531,7 +539,7 @@ pub(super) fn theme_accent(ui: &View, w: &mut Window, cx: &mut Context<View>) ->
 }
 
 pub(super) fn scaled(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let i = ui.model().more.scale;
+    let i = ui.model().examples.more.scale;
     let scale = elegant_ui::motion::transition(
         "type-scale",
         [1., 1.15, 1.3][i],
@@ -552,18 +560,22 @@ pub(super) fn scaled(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyEl
             div()
                 .text_size(theme::font(13. * scale))
                 .text_color(ui.palette().muted)
-                .child(format!("文字缩放 {:.0}%", scale * 100.)),
+                .child(local_fmt!(
+                    "文字缩放 {:.0}%",
+                    "Text scale {:.0}%",
+                    scale * 100.
+                )),
         )
         .with_feedback()
         .on_click(cx.listener(move |ui, _, _, cx| {
-            ui.model_mut().more.scale = (i + 1) % 3;
+            ui.model_mut().examples.more.scale = (i + 1) % 3;
             cx.notify();
         }))
         .into_any_element()
 }
 
 pub(super) fn change_range(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let i = ui.model().more.span;
+    let i = ui.model().examples.more.span;
     let span = [
         5 * history::MINUTE,
         history::HOUR,
@@ -579,19 +591,20 @@ pub(super) fn change_range(ui: &View, _: &mut Window, cx: &mut Context<View>) ->
         .gap_2()
         .child(ui.select_compact(
             "duration",
-            "窗口",
+            tr("窗口"),
             vec![
-                "5 分钟".into(),
-                "1 小时".into(),
-                "1 天".into(),
-                "7 天".into(),
+                tr("5 分钟").into(),
+                tr("1 小时").into(),
+                tr("1 天").into(),
+                tr("7 天").into(),
             ],
             Some(i),
-            |ui, i, _, _| ui.model_mut().more.span = i,
+            |ui, i, _, _| ui.model_mut().examples.more.span = i,
             cx,
         ))
-        .child(format!(
+        .child(local_fmt!(
             "分桶 {} 秒 · 刻度 {} 秒",
+            "Bucket {} s · Tick {} s",
             bucket / 1000,
             step / 1000
         ))
@@ -599,7 +612,7 @@ pub(super) fn change_range(ui: &View, _: &mut Window, cx: &mut Context<View>) ->
 }
 
 pub(super) fn crossfade(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let show = ui.model().more.visible;
+    let show = ui.model().examples.more.visible;
     let t = elegant_ui::motion::transition(
         "fade-time",
         if show { 1f32 } else { 0. },
@@ -630,24 +643,32 @@ pub(super) fn crossfade(ui: &View, w: &mut Window, cx: &mut Context<View>) -> An
         )
         .with_feedback()
         .on_click(cx.listener(move |ui, _, _, cx| {
-            ui.model_mut().more.visible = !show;
+            ui.model_mut().examples.more.visible = !show;
             cx.notify();
         }))
         .into_any_element()
 }
 
 pub(super) fn facts(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    ui.btn("facts", "查看属性", Some("InfoIcon"), Tone::Plain)
+    ui.btn("facts", tr("查看属性"), Some("InfoIcon"), Tone::Plain)
         .on_click(cx.listener(|ui, _, win, cx| {
             ui.show_panel(
-                Panel::<super::Gallery>::new("文档属性", |ui, win, cx| {
-                    let i = ui.model().more.group;
+                Panel::<super::Gallery>::new(tr("文档属性"), |ui, win, cx| {
+                    let i = ui.model().examples.more.group;
                     let p = ui.palette();
                     let owner = cx.weak_entity();
                     let fields = if i == 0 {
-                        [("名称", "使用指南"), ("类型", "文档"), ("页数", "12")]
+                        [
+                            (tr("名称"), tr("使用指南")),
+                            (tr("类型"), tr("文档")),
+                            (tr("页数"), "12"),
+                        ]
                     } else {
-                        [("作者", "示例用户"), ("来源", "本地示例"), ("版本", "1.0")]
+                        [
+                            (tr("作者"), tr("示例用户")),
+                            (tr("来源"), tr("本地示例")),
+                            (tr("版本"), "1.0"),
+                        ]
                     };
                     div()
                         .flex()
@@ -655,14 +676,17 @@ pub(super) fn facts(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEle
                         .gap_3()
                         .child(layout::navigation(
                             "info-tabs",
-                            &[("meta", "属性", "InfoIcon"), ("author", "来源", "UserIcon")],
+                            &[
+                                ("meta", tr("属性"), "InfoIcon"),
+                                ("author", tr("来源"), "UserIcon"),
+                            ],
                             i,
                             layout::Placement::Top,
                             win,
                             cx,
                             move |i, _, cx| {
                                 let _ = owner.update(cx, |ui, cx| {
-                                    ui.model_mut().more.group = i;
+                                    ui.model_mut().examples.more.group = i;
                                     cx.notify();
                                 });
                             },
@@ -678,13 +702,13 @@ pub(super) fn facts(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEle
                                 .child(text)
                         }))
                         .child(
-                            ui.btn("copy", "复制", Some("CopyIcon"), Tone::Plain)
+                            ui.btn("copy", tr("复制"), Some("CopyIcon"), Tone::Plain)
                                 .on_click(cx.listener(move |ui, _, _, cx| {
                                     let text = fields
                                         .map(|(name, value)| format!("{name}  {value}"))
                                         .join("\n");
                                     cx.write_to_clipboard(ClipboardItem::new_string(text));
-                                    ui.notify_toast(ToastKind::Success, "已复制属性");
+                                    ui.notify_toast(ToastKind::Success, tr("已复制属性"));
                                     cx.notify();
                                 })),
                         )
@@ -698,7 +722,7 @@ pub(super) fn facts(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEle
 }
 
 pub(super) fn report(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let hide = ui.model().more.mask;
+    let hide = ui.model().examples.more.mask;
     div()
         .flex()
         .flex_col()
@@ -708,23 +732,27 @@ pub(super) fn report(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEl
             ui.palette(),
             "ShieldIcon",
             ui.palette().accent,
-            "示例设备",
+            tr("示例设备"),
             if hide {
                 "••••••••"
             } else {
                 "DEMO-123"
             },
-            "报告预览",
+            tr("报告预览"),
         ))
         .child(
             ui.btn_small(
                 "mask",
-                if hide { "显示标识" } else { "隐藏标识" },
+                if hide {
+                    tr("显示标识")
+                } else {
+                    tr("隐藏标识")
+                },
                 None,
                 Tone::Plain,
             )
             .on_click(cx.listener(move |ui, _, _, cx| {
-                ui.model_mut().more.mask = !hide;
+                ui.model_mut().examples.more.mask = !hide;
                 cx.notify();
             })),
         )
@@ -732,10 +760,10 @@ pub(super) fn report(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEl
 }
 
 pub(super) fn release(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    ui.btn("release", "阅读更新", Some("ReleaseIcon"), Tone::Plain)
+    ui.btn("release", tr("阅读更新"), Some("ReleaseIcon"), Tone::Plain)
         .on_click(cx.listener(|ui, _, win, cx| {
-            ui.model_mut().more.changes_open = false;
-            let panel = Panel::<super::Gallery>::new("更新说明", |ui, win, cx| {
+            ui.model_mut().examples.more.changes_open = false;
+            let panel = Panel::<super::Gallery>::new(tr("更新说明"), |ui, win, cx| {
                 let p = ui.palette();
                 let gap = ui::design::space::SECTION;
                 let changes = div()
@@ -745,14 +773,14 @@ pub(super) fn release(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyE
                     .child(dialogs::note(
                         p,
                         "ColumnsIcon",
-                        "数据表格",
-                        "可拖动调整列宽，也可以一次选择多行。",
+                        tr("数据表格"),
+                        tr("可拖动调整列宽，也可以一次选择多行。"),
                     ))
                     .child(dialogs::note(
                         p,
                         "ChartLineIcon",
-                        "图表",
-                        "可拖选时间范围，缺失数据的区间以断线显示。",
+                        tr("图表"),
+                        tr("可拖选时间范围，缺失数据的区间以断线显示。"),
                     ));
                 div()
                     .flex()
@@ -761,12 +789,12 @@ pub(super) fn release(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyE
                     .child(dialogs::note(
                         p,
                         "ComponentsIcon",
-                        "组件画廊",
-                        "可单独预览组件、查看 Rust 源码和收藏常用组件。",
+                        tr("组件画廊"),
+                        tr("可单独预览组件、查看 Rust 源码和收藏常用组件。"),
                     ))
                     .children(ui::settings::folding(
                         "changes".into(),
-                        ui.model().more.changes_open,
+                        ui.model().examples.more.changes_open,
                         0,
                         f32::from(gap),
                         changes.into_any_element(),
@@ -775,11 +803,15 @@ pub(super) fn release(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyE
                     ))
             })
             .footer(|ui, _, cx| {
-                let open = ui.model().more.changes_open;
-                let label = if open { "收起更新" } else { "更多更新" };
+                let open = ui.model().examples.more.changes_open;
+                let label = if open {
+                    tr("收起更新")
+                } else {
+                    tr("更多更新")
+                };
                 let toggle = dialogs::details_toggle(ui, "more", label, open).on_click(
                     cx.listener(move |ui, _, _, cx| {
-                        ui.model_mut().more.changes_open = !open;
+                        ui.model_mut().examples.more.changes_open = !open;
                         cx.notify();
                     }),
                 );
@@ -792,40 +824,38 @@ pub(super) fn release(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyE
 }
 
 pub(super) fn outcomes(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    ui.btn("outcomes", "查看结果", Some("ListIcon"), Tone::Plain)
+    ui.btn("outcomes", tr("查看结果"), Some("ListIcon"), Tone::Plain)
         .on_click(cx.listener(|ui, _, win, cx| {
             ui.show_panel(
-                Panel::<super::Gallery>::new("处理结果", |ui, _, _| {
-                    let done = ui.model().more.retried;
-                    div()
-                        .flex()
-                        .flex_col()
-                        .gap_3()
-                        .children(["文档", "插图", "封面"].map(|name| {
-                            let ok = done || name != "封面";
+                Panel::<super::Gallery>::new(tr("处理结果"), |ui, _, _| {
+                    let done = ui.model().examples.more.retried;
+                    div().flex().flex_col().gap_3().children(
+                        [tr("文档"), tr("插图"), tr("封面")].map(|name| {
+                            let ok = done || name != tr("封面");
                             div()
                                 .flex()
                                 .justify_between()
                                 .items_center()
                                 .child(name)
                                 .child(ui.state_pill(
-                                    if ok { "完成" } else { "等待重试" }.into(),
+                                    if ok { tr("完成") } else { tr("等待重试") }.into(),
                                     if ok { "ok" } else { "warn" },
                                 ))
-                        }))
+                        }),
+                    )
                 })
                 .footer(|ui, _, cx| {
-                    let done = ui.model().more.retried;
+                    let done = ui.model().examples.more.retried;
                     let label = if done {
-                        "重置示例"
+                        tr("重置示例")
                     } else {
-                        "重试未完成项"
+                        tr("重试未完成项")
                     };
                     let glyph = if done { "ResetIcon" } else { "RefreshIcon" };
                     let retry =
                         ui.btn("again", label, Some(glyph), Tone::Plain)
                             .on_click(cx.listener(move |ui, _, _, cx| {
-                                ui.model_mut().more.retried = !done;
+                                ui.model_mut().examples.more.retried = !done;
                                 cx.notify();
                             }));
                     dialogs::info_actions(ui, retry, cx)

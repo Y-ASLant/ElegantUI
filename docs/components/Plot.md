@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+由宿主定义数据及图形元素。切换数据序列，对比使用刻度和绘图原语绘制的结果。
+
 Implement drawing through Kit plot primitives when a custom chart needs its own scales.
 
-切换数据序列，对比使用刻度和绘图原语绘制的结果。
+Draw a custom series and change its data.
 
-[Gallery · plot_primitives](../../examples/gallery/integrations.rs#L129) · [API](../../API.md) · [Index](README.md)
+[Gallery · plot_primitives](../../examples/gallery/integrations.rs#L132) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

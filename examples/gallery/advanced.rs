@@ -1,5 +1,6 @@
 //! Advanced components with local, editable demo data. No files are executed or written.
 use super::View;
+use super::locale::tr;
 use elegant_ui::{panel::Panel, prelude::*};
 use gpui_kit::{AnyElement, FontWeight, Pixels};
 
@@ -78,24 +79,24 @@ impl Workspace {
         let panes = [
             (
                 "outline",
-                "大纲",
-                "章节",
+                tr("大纲"),
+                tr("章节"),
                 "DocumentIcon",
-                ["概述", "设计原则", "交互规范"],
+                [tr("概述"), tr("设计原则"), tr("交互规范")],
             ),
             (
                 "assets",
-                "资源",
-                "项目文件",
+                tr("资源"),
+                tr("项目文件"),
                 "FolderIcon",
-                ["配色方案", "图标资源", "布局示例"],
+                [tr("配色方案"), tr("图标资源"), tr("布局示例")],
             ),
             (
                 "inspector",
-                "属性",
-                "当前文档",
+                tr("属性"),
+                tr("当前文档"),
                 "InfoIcon",
-                ["类型   设计稿", "状态   草稿", "版本   3"],
+                [tr("类型   设计稿"), tr("状态   草稿"), tr("版本   3")],
             ),
         ]
         .map(|(key, title, heading, glyph, rows)| {
@@ -129,24 +130,24 @@ impl Workspace {
 pub(super) fn dock(_: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     Button::new("workspace")
         .icon("NavSideIcon")
-        .label("打开工作区")
+        .label(tr("打开工作区"))
         .on_click(cx.listener(|ui, _, w, cx| {
-            let s = &mut ui.model_mut().advanced;
+            let s = &mut ui.model_mut().examples.advanced;
             let state = s
                 .dock
                 .get_or_insert_with(|| Workspace::new(w, cx))
                 .dock
                 .clone();
             ui.show_panel(
-                Panel::<super::Gallery>::new("停靠面板", move |_, w, _| {
+                Panel::<super::Gallery>::new(tr("停靠面板"), move |_, w, _| {
                     div().h(body_height(w)).child(Dock::new(&state))
                 })
                 .width(px(872.))
                 .footer(|ui, _, cx| {
-                    ui.btn("reset-dock", "还原布局", Some("ResetIcon"), Tone::Plain)
+                    ui.btn("reset-dock", tr("还原布局"), Some("ResetIcon"), Tone::Plain)
                         .debug_selector(|| "reset-dock".into())
                         .on_click(cx.listener(|ui, _, w, cx| {
-                            if let Some(workspace) = &ui.model().advanced.dock {
+                            if let Some(workspace) = &ui.model().examples.advanced.dock {
                                 let layout = Workspace::layout(&workspace.panes, cx);
                                 workspace
                                     .dock
@@ -166,10 +167,11 @@ pub(super) fn dock(_: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEleme
 pub(super) fn editor(_: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     Button::new("edit-code")
         .icon("MonoFontIcon")
-        .label("编辑 Rust 示例")
+        .label(tr("编辑 Rust 示例"))
         .on_click(cx.listener(|ui, _, w, cx| {
             let editor = ui
                 .model_mut()
+                .examples
                 .advanced
                 .editor
                 .get_or_insert_with(|| {
@@ -179,41 +181,48 @@ pub(super) fn editor(_: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEle
                             .line_number(true)
                             .searchable(true)
                             .soft_wrap(false)
-                            .default_value(SOURCE)
+                            .default_value(tr(SOURCE))
                     })
                 })
                 .clone();
             let reset = editor.clone();
             ui.show_panel(
-                Panel::<super::Gallery>::new("代码编辑器", move |ui, w, _| {
-                    let s = &ui.model().advanced;
-                    div()
-                        .h(body_height(w))
-                        .child(Editor::new(&editor).label("Rust 示例").readonly(s.readonly))
+                Panel::<super::Gallery>::new(tr("代码编辑器"), move |ui, w, _| {
+                    let s = &ui.model().examples.advanced;
+                    div().h(body_height(w)).child(
+                        Editor::new(&editor)
+                            .label(tr("Rust 示例"))
+                            .readonly(s.readonly),
+                    )
                 })
                 .width(px(760.))
                 .footer(move |ui, w, cx| {
                     let reset = reset.clone();
-                    let readonly = ui.model().advanced.readonly;
+                    let readonly = ui.model().examples.advanced.readonly;
                     div()
                         .flex()
                         .items_center()
                         .gap_3()
-                        .child("只读")
+                        .child(tr("只读"))
                         .child(ui.switch(
                             "read-only",
-                            "只读",
+                            tr("只读"),
                             readonly,
                             false,
-                            |ui, value, _, _| ui.model_mut().advanced.readonly = value,
+                            |ui, value, _, _| ui.model_mut().examples.advanced.readonly = value,
                             w,
                             cx,
                         ))
                         .child(
-                            ui.btn("reset-source", "还原示例", Some("ResetIcon"), Tone::Plain)
-                                .on_click(move |_, w, cx| {
-                                    reset.update(cx, |s, cx| s.set_value(SOURCE, w, cx))
-                                }),
+                            ui.btn(
+                                "reset-source",
+                                tr("还原示例"),
+                                Some("ResetIcon"),
+                                Tone::Plain,
+                            )
+                            .on_click(move |_, w, cx| {
+                                reset.update(cx, |s, cx| s.set_value(tr(SOURCE), w, cx))
+                            }),
                         )
                 }),
                 w,
@@ -226,12 +235,12 @@ pub(super) fn editor(_: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEle
 pub(super) fn diff(_: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     Button::new("compare")
         .icon("ColumnsIcon")
-        .label("查看改动")
+        .label(tr("查看改动"))
         .on_click(cx.listener(|ui, _, w, cx| {
             ui.show_panel(
-                Panel::<super::Gallery>::new("代码差异", |ui, w, _| {
+                Panel::<super::Gallery>::new(tr("代码差异"), |ui, w, _| {
                     div().h(body_height(w)).child(
-                        Diff::new(&ui.model().advanced.diff)
+                        Diff::new(&ui.model().examples.advanced.diff)
                             .line_number(true)
                             .syntax_highlight(true)
                             .sticky_header(true),
@@ -239,14 +248,16 @@ pub(super) fn diff(_: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEleme
                 })
                 .width(px(920.))
                 .footer(|ui, _, cx| {
-                    let split = ui.model().advanced.diff.read(cx).mode() == DiffMode::Split;
+                    let split =
+                        ui.model().examples.advanced.diff.read(cx).mode() == DiffMode::Split;
                     div()
                         .flex()
                         .gap_2()
                         .child(
-                            ui.btn("next", "下一处改动", Some("ChevronDown"), Tone::Plain)
+                            ui.btn("next", tr("下一处改动"), Some("ChevronDown"), Tone::Plain)
                                 .on_click(cx.listener(|ui, _, _, cx| {
                                     ui.model()
+                                        .examples
                                         .advanced
                                         .diff
                                         .update(cx, |s, cx| s.next_change(cx))
@@ -256,16 +267,16 @@ pub(super) fn diff(_: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEleme
                             ui.btn(
                                 "mode",
                                 if split {
-                                    "统一视图"
+                                    tr("统一视图")
                                 } else {
-                                    "左右分栏"
+                                    tr("左右分栏")
                                 },
                                 Some("ColumnsIcon"),
                                 Tone::Accent,
                             )
                             .on_click(cx.listener(
                                 move |ui, _, _, cx| {
-                                    ui.model().advanced.diff.update(cx, |s, cx| {
+                                    ui.model().examples.advanced.diff.update(cx, |s, cx| {
                                         s.set_mode(
                                             if split {
                                                 DiffMode::Unified
@@ -290,20 +301,21 @@ pub(super) fn diff(_: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEleme
 pub(super) fn command(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     let label = ui
         .model()
+        .examples
         .advanced
         .last_command
         .clone()
-        .unwrap_or_else(|| "搜索命令".into());
+        .unwrap_or_else(|| tr("搜索命令").into());
     Button::new("palette")
         .label(label)
         .icon("SearchIcon")
         .on_click(cx.listener(|ui, _, w, cx| {
-            let state = ui.model().advanced.command.clone();
+            let state = ui.model().examples.advanced.command.clone();
             state.update(cx, |s, cx| s.set_query("", w, cx));
             ui.show_panel(
-                Panel::<super::Gallery>::new("命令面板", |ui, _, cx| {
-                    Command::new(&ui.model().advanced.command)
-                        .placeholder("输入命令或英文关键词")
+                Panel::<super::Gallery>::new(tr("命令面板"), |ui, _, cx| {
+                    Command::new(&ui.model().examples.advanced.command)
+                        .placeholder(tr("输入命令或英文关键词"))
                         .height(px(202.))
                         .highlight_matches(true)
                         .footer(|_, _, cx| {
@@ -312,43 +324,44 @@ pub(super) fn command(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyE
                                 .py_1()
                                 .text_sm()
                                 .text_color(Palette::current(cx).muted)
-                                .child("↑ ↓ 选择    Enter 执行    Esc 取消")
+                                .child(tr("↑ ↓ 选择    Enter 执行    Esc 取消"))
                         })
                         .item(
-                            CommandItem::new("theme", "切换明暗主题")
+                            CommandItem::new("theme", tr("切换明暗主题"))
                                 .icon("ThemeIcon")
                                 .keywords(["theme"]),
                         )
                         .item(
-                            CommandItem::new("motion", "切换减少动效")
+                            CommandItem::new("motion", tr("切换减少动效"))
                                 .icon("MotionIcon")
                                 .keywords(["motion"]),
                         )
                         .item(
-                            CommandItem::new("layout", "切换网格与列表")
+                            CommandItem::new("layout", tr("切换网格与列表"))
                                 .icon("ListIcon")
                                 .keywords(["layout"]),
                         )
                         .separator()
-                        .item(CommandItem::new("save", "保存到云端").disabled(true))
+                        .item(CommandItem::new("save", tr("保存到云端")).disabled(true))
                         .on_confirm(cx.listener(|ui, key: &SharedString, w, cx| {
                             ui.dismiss_panel(w, cx);
                             let message = match key.as_ref() {
                                 "theme" => {
                                     super::preferences::toggle_theme(ui, w, cx);
-                                    "已切换主题"
+                                    tr("已切换主题")
                                 }
                                 "motion" => {
                                     super::preferences::animations(ui, cx.reduce_motion(), w, cx);
-                                    "已切换动效偏好"
+                                    tr("已切换动效偏好")
                                 }
                                 "layout" => {
                                     super::set_list(ui, !ui.model().list);
-                                    "已切换布局"
+                                    tr("已切换布局")
                                 }
                                 _ => return,
                             };
-                            ui.model_mut().advanced.last_command = Some("再次搜索命令".into());
+                            ui.model_mut().examples.advanced.last_command =
+                                Some(tr("再次搜索命令").into());
                             ui.notify_toast(ToastKind::Success, message);
                             cx.notify();
                         }))
@@ -382,16 +395,16 @@ fn areas() -> [GridArea; 4] {
 pub(super) fn grid_layout(_: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     Button::new("arrange")
         .icon("AppsIcon")
-        .label("编辑网格")
+        .label(tr("编辑网格"))
         .on_click(cx.listener(|ui, _, w, cx| {
             ui.show_panel(
-                Panel::<super::Gallery>::new("自由网格", |ui, w, _| {
+                Panel::<super::Gallery>::new(tr("自由网格"), |ui, w, _| {
                     let p = ui.palette();
                     let items = [
-                        ("docs", "文档", "28", p.accent),
-                        ("review", "待审核", "6", p.io),
-                        ("ideas", "灵感", "14", p.memory),
-                        ("active", "进行中", "3", p.network),
+                        ("docs", tr("文档"), "28", p.accent),
+                        ("review", tr("待审核"), "6", p.io),
+                        ("ideas", tr("灵感"), "14", p.memory),
+                        ("active", tr("进行中"), "3", p.network),
                     ];
                     div()
                         .id("grid-viewport")
@@ -399,7 +412,7 @@ pub(super) fn grid_layout(_: &View, _: &mut Window, cx: &mut Context<View>) -> A
                         .overflow_y_scroll()
                         .p_1()
                         .child(
-                            GridLayout::new("dashboard", &ui.model().advanced.grid)
+                            GridLayout::new("dashboard", &ui.model().examples.advanced.grid)
                                 .row_height(px(48.))
                                 .gap(px(8.))
                                 .items(items.map(|(key, label, value, color)| {
@@ -426,14 +439,20 @@ pub(super) fn grid_layout(_: &View, _: &mut Window, cx: &mut Context<View>) -> A
                 })
                 .width(px(710.))
                 .footer(|ui, _, cx| {
-                    ui.btn("reset-layout", "还原布局", Some("ResetIcon"), Tone::Plain)
-                        .debug_selector(|| "reset-layout".into())
-                        .on_click(cx.listener(|ui, _, _, cx| {
-                            ui.model()
-                                .advanced
-                                .grid
-                                .update(cx, |s, cx| s.set_areas(areas(), cx))
-                        }))
+                    ui.btn(
+                        "reset-layout",
+                        tr("还原布局"),
+                        Some("ResetIcon"),
+                        Tone::Plain,
+                    )
+                    .debug_selector(|| "reset-layout".into())
+                    .on_click(cx.listener(|ui, _, _, cx| {
+                        ui.model()
+                            .examples
+                            .advanced
+                            .grid
+                            .update(cx, |s, cx| s.set_areas(areas(), cx))
+                    }))
                 }),
                 w,
                 cx,
@@ -443,14 +462,14 @@ pub(super) fn grid_layout(_: &View, _: &mut Window, cx: &mut Context<View>) -> A
 }
 
 pub(super) fn text_view(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let html = ui.model().advanced.html;
+    let html = ui.model().examples.advanced.html;
     let text = if html {
         TextView::html(
             "html-sample",
-            "<p><strong>界面规范</strong></p><p>使用 <em>强调色</em> 标记主操作。</p>",
+            tr("<p><strong>界面规范</strong></p><p>使用 <em>强调色</em> 标记主操作。</p>"),
         )
     } else {
-        TextView::markdown("md-sample", "**交互规范**\n\n按 `Esc` 返回目录。")
+        TextView::markdown("md-sample", tr("**交互规范**\n\n按 `Esc` 返回目录。"))
     };
     div()
         .w_full()
@@ -464,12 +483,12 @@ pub(super) fn text_view(ui: &View, _: &mut Window, cx: &mut Context<View>) -> An
                 Button::new("mode")
                     .small()
                     .label(if html {
-                        "切换 Markdown"
+                        tr("切换 Markdown")
                     } else {
-                        "切换 HTML"
+                        tr("切换 HTML")
                     })
                     .on_click(cx.listener(move |ui, _, _, cx| {
-                        ui.model_mut().advanced.html = !html;
+                        ui.model_mut().examples.advanced.html = !html;
                         cx.notify();
                     })),
             ),
@@ -478,39 +497,39 @@ pub(super) fn text_view(ui: &View, _: &mut Window, cx: &mut Context<View>) -> An
 }
 
 pub(super) fn chart(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let i = ui.model().advanced.chart;
+    let i = ui.model().examples.advanced.chart;
     let names = [
-        "柱状图",
-        "折线图",
-        "面积图",
-        "环形图",
-        "雷达图",
-        "蜡烛图",
-        "桑基图",
-        "散点图",
-        "径向条形图",
+        tr("柱状图"),
+        tr("折线图"),
+        tr("面积图"),
+        tr("环形图"),
+        tr("雷达图"),
+        tr("蜡烛图"),
+        tr("桑基图"),
+        tr("散点图"),
+        tr("径向条形图"),
     ];
     let data = [
-        ("周一", 18.),
-        ("周二", 36.),
-        ("周三", 24.),
-        ("周四", 42.),
-        ("周五", 30.),
+        (tr("周一"), 18.),
+        (tr("周二"), 36.),
+        (tr("周三"), 24.),
+        (tr("周四"), 42.),
+        (tr("周五"), 30.),
     ];
     let graph = match i {
         5 => Chart::candlesticks(
             "bars",
             [
-                Candle::new("一", 12., 23., 10., 19.),
-                Candle::new("二", 19., 21., 13., 15.),
-                Candle::new("三", 15., 28., 14., 24.),
-                Candle::new("四", 24., 26., 15., 19.),
-                Candle::new("五", 19., 27., 16., 23.),
+                Candle::new(tr("一"), 12., 23., 10., 19.),
+                Candle::new(tr("二"), 19., 21., 13., 15.),
+                Candle::new(tr("三"), 15., 28., 14., 24.),
+                Candle::new(tr("四"), 24., 26., 15., 19.),
+                Candle::new(tr("五"), 19., 27., 16., 23.),
             ],
         ),
         6 => Chart::sankey(
             "flow",
-            ["草稿", "评审", "完成", "待改"],
+            [tr("草稿"), tr("评审"), tr("完成"), tr("待改")],
             [
                 SankeyLink::new(0, 1, 12.),
                 SankeyLink::new(1, 2, 9.),
@@ -521,12 +540,12 @@ pub(super) fn chart(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEle
             "points",
             [(1., 18.), (2., 36.), (3., 24.), (4., 42.), (5., 30.)],
         )
-        .label("工作日与处理量")
-        .unit("件")
+        .label(tr("工作日与处理量"))
+        .unit(tr("件"))
         .legend(ui.model().detail.is_some()),
         8 => Chart::radial_bars("rings", data, 50.)
-            .label("每周处理量")
-            .unit("件")
+            .label(tr("每周处理量"))
+            .unit(tr("件"))
             .legend(ui.model().detail.is_some()),
         _ => Chart::new("series")
             .variant(
@@ -539,7 +558,7 @@ pub(super) fn chart(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEle
                 ][i],
             )
             .data(data)
-            .unit("件")
+            .unit(tr("件"))
             .legend(ui.model().detail.is_some()),
     };
     let step = |forward: bool| {
@@ -552,12 +571,12 @@ pub(super) fn chart(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEle
                 "ChevronLeft"
             })
             .accessibility_label(if forward {
-                "下一种图表"
+                tr("下一种图表")
             } else {
-                "上一种图表"
+                tr("上一种图表")
             })
             .on_click(cx.listener(move |ui, _, _, cx| {
-                ui.model_mut().advanced.chart =
+                ui.model_mut().examples.advanced.chart =
                     (i + if forward { 1 } else { names.len() - 1 }) % names.len();
                 cx.notify();
             }))
@@ -594,9 +613,9 @@ pub(super) fn chart(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyEle
 pub(super) fn carousel(ui: &View, _: &mut Window, _: &mut Context<View>) -> AnyElement {
     let p = ui.palette();
     let cards = [
-        ("DocumentIcon", "整理文档", "01", p.accent),
-        ("GuideIcon", "阅读指南", "02", p.memory),
-        ("CheckIcon", "完成审核", "03", p.network),
+        ("DocumentIcon", tr("整理文档"), "01", p.accent),
+        ("GuideIcon", tr("阅读指南"), "02", p.memory),
+        ("CheckIcon", tr("完成审核"), "03", p.network),
     ];
     div()
         .w_full()
@@ -607,8 +626,8 @@ pub(super) fn carousel(ui: &View, _: &mut Window, _: &mut Context<View>) -> AnyE
             110.
         }))
         .child(
-            Carousel::new("slides", &ui.model().advanced.carousel)
-                .label("工作步骤")
+            Carousel::new("slides", &ui.model().examples.advanced.carousel)
+                .label(tr("工作步骤"))
                 .children(cards.map(|(glyph, title, index, color)| {
                     div()
                         .size_full()

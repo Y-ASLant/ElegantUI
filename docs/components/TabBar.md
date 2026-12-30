@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+默认未指定选中索引，由宿主维护选项。切换或拖动标签调整顺序，当前选中项随同移动。
+
 Keep a stable selected tab key even when dragging tabs into a different order.
 
-切换或拖动标签调整顺序，当前选中项随同移动。
+Select, close and rearrange tabs.
 
-[Gallery · tab_bar](../../examples/gallery/integrations.rs#L393) · [API](../../API.md) · [Index](README.md)
+[Gallery · tab_bar](../../examples/gallery/integrations.rs#L398) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -33,7 +35,30 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
 }
 ```
 
-Traits · `Sizable` · `OnChange`
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("active", cx, |_, _| 0usize);
+    let at = *state.read(cx);
+    TabBar::new("tabs")
+        .child(Tab::new().label("Project"))
+        .child(Tab::new().label("History"))
+        .selected_index(at)
+        .with_size(ControlSize::Medium)
+        .on_change(move |v, w, cx| {
+            state.update(cx, |s, _| *s = *v);
+            w.refresh();
+        })
+}
+```
+
+</details>
+
+Traits · `Sizable` · `OnChange` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 

@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+宿主给定时间范围和上限，缺失值断开曲线。平滑曲线与虚线叠加。移动指针可对比两组数据的同一时刻。
+
 The domain is a time range and ceiling. Missing samples split the line. Reuse Series handles between frames.
 
-平滑曲线与虚线叠加。移动指针可对比两组数据的同一时刻。
+Inspect a time series and compare values under the pointer.
 
-[Gallery · plot](../../examples/gallery/samples.rs#L1859) · [API](../../API.md) · [Index](README.md)
+[Gallery · plot](../../examples/gallery/samples.rs#L1865) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+子项提供选中值，默认单选，组内按钮可单独设置尺寸。切换左对齐、居中和右对齐。组内只保留一个选中项。
+
 Use GroupButton children and the Selectable trait. Selection is exclusive by default. Enable multiple(true) for independent choices. OnChange reports a slice of selected indices.
 
-切换左对齐、居中和右对齐。组内只保留一个选中项。
+Choose a text alignment.
 
-[Gallery · button_group](../../examples/gallery/families.rs#L110) · [API](../../API.md) · [Index](README.md)
+[Gallery · button_group](../../examples/gallery/families.rs#L112) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -42,6 +44,39 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
         })
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("align", cx, |_, _| vec![0usize]);
+    let selected = state.read(cx).clone();
+    ButtonGroup::new("align-buttons")
+        .outline()
+        .children(
+            ["Align left", "Center", "Align right"]
+                .into_iter()
+                .enumerate()
+                .map(|(i, text)| {
+                    GroupButton::new(i)
+                        .label(text)
+                        .selected(selected.contains(&i))
+                        .aria_selected(selected.contains(&i))
+                }),
+        )
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+        .on_change(move |keys, w, cx| {
+            state.update(cx, |s, _| *s = keys.to_vec());
+            w.refresh();
+        })
+}
+```
+
+</details>
 
 Traits · `Sizable` · `Disableable` · `OnChange`
 

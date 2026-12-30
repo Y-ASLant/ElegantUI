@@ -102,6 +102,8 @@ pub(crate) struct Labels<'a> {
     pub play: &'a str,
     pub action: &'a str,
     pub no_settings: &'a str,
+    pub splitter: &'a str,
+    pub splitter_keys: &'a str,
 }
 
 fn for_locale(locale: &str) -> &'static Labels<'static> {

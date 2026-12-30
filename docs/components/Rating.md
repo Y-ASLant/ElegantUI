@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+初值为零，未选中星标。移入星星预览分值，单击或使用键盘更改评分。
+
 Starts at zero out of five. The maximum is at least one. Store the requested rating in the host and pass it back through value.
 
-移入星星预览分值，单击或使用键盘更改评分。
+Preview a rating on hover and confirm with the keyboard or pointer.
 
-[Gallery · rating](../../examples/gallery/general.rs#L285) · [API](../../API.md) · [Index](README.md)
+[Gallery · rating](../../examples/gallery/general.rs#L298) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -31,7 +33,7 @@ pub fn sample(
 }
 ```
 
-Traits · `Sizable` · `Disableable` · `OnChange`
+Traits · `Sizable` · `Disableable` · `OnChange` · `BindValue` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 

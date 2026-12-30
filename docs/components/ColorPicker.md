@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+已提交颜色可为空，未选时使用占位。点击色块选择调色板颜色或输入十六进制颜色。
+
 The committed color can be absent. Supply featured colors to match the active theme.
 
-点击色块选择调色板颜色或输入十六进制颜色。
+Select a color and preview the new swatch.
 
-[Gallery · color](../../examples/gallery/patterns.rs#L193) · [API](../../API.md) · [Index](README.md)
+[Gallery · color](../../examples/gallery/patterns.rs#L206) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -26,6 +28,23 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
         .disabled(false)
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("paint", cx, ColorPickerState::new);
+    ColorPicker::new(&state)
+        .label("Accent")
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+}
+```
+
+</details>
 
 Traits · `Sizable` · `Disableable` · `OnChange`
 

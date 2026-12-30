@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+未按下，宿主写回 checked。点击置顶，再次点击取消。也可用空格键切换。
+
 A controlled pressed button. Pass checked and store the next bool from OnChange. Keep the label stable as the state changes.
 
-点击置顶，再次点击取消。也可用空格键切换。
+Pin or unpin an item.
 
-[Gallery · toggle_button](../../examples/gallery/families.rs#L144) · [API](../../API.md) · [Index](README.md)
+[Gallery · toggle_button](../../examples/gallery/families.rs#L150) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -34,7 +36,31 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
 }
 ```
 
-Traits · `Sizable` · `Disableable` · `OnChange`
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("pinned", cx, |_, _| false);
+    let checked = *state.read(cx);
+    Toggle::new("pin")
+        .label("Pin")
+        .outline()
+        .checked(checked)
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+        .on_change(move |v, w, cx| {
+            state.update(cx, |s, _| *s = *v);
+            w.refresh();
+        })
+}
+```
+
+</details>
+
+Traits · `Sizable` · `Disableable` · `OnChange` · `BindValue` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 

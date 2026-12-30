@@ -1,5 +1,7 @@
 # GPUI Kit 标准组件接入
 
+[English](kit-guide.en.md) · [使用画廊](gallery-guide.md) · [桌面无障碍验证](accessibility.md)
+
 [标准组件清单](kit-catalog.tsv)按官方主题记录原生路径、常用路径、文档和示例。导入路径前加 `elegant_ui::`。示例列中的短名称为 [Gallery](../GALLERY.md) 示例 ID，文件路径指向可单独运行的示例。
 
 ## 检查导入内容

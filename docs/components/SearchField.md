@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+初始查询由宿主提供，空闲且无文本时可显示快捷键。输入名称筛选示例。点开详情后按 Ctrl+F 聚焦此框，输入后可点击清除按钮。
+
 The shortcut hint is only visible while the field is empty and unfocused.
 
-输入名称筛选示例。点开详情后按 Ctrl+F 聚焦此框，输入后可点击清除按钮。
+Filter files as you type and clear the query to show every result.
 
-[Gallery · search_field](../../examples/gallery/api.rs#L317) · [API](../../API.md) · [Index](README.md)
+[Gallery · search_field](../../examples/gallery/api.rs#L322) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -28,7 +30,25 @@ pub fn sample(input: &Entity<InputState>) -> impl IntoElement {
 }
 ```
 
-Traits · `Sizable` · `Disableable` · `OnChange`
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample(input: &Entity<InputState>) -> impl IntoElement {
+    let text = "Search files";
+    let child = SearchField::new(input)
+        .placeholder(text)
+        .with_size(ControlSize::Medium)
+        .disabled(false);
+    child
+}
+```
+
+</details>
+
+Traits · `Sizable` · `Disableable` · `OnChange` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 

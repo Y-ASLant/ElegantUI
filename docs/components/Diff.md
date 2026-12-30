@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+从 DiffState 读取补丁，只读展示。对照修改前后的文本，切换统一视图与左右分栏，点击行号选择代码。
+
 Read-only patch comparison with optional sticky headers, line annotations and gutter markers. Text click handlers return whether they consumed the event.
 
-对照修改前后的文本，切换统一视图与左右分栏，点击行号选择代码。
+Review added and removed lines in a patch.
 
-[Gallery · diff](../../examples/gallery/advanced.rs#L226) · [API](../../API.md) · [Index](README.md)
+[Gallery · diff](../../examples/gallery/advanced.rs#L235) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

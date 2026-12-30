@@ -1,5 +1,6 @@
 //! Each function renders the same working example in the catalog and the detail pane.
 //! Keep the demos self-contained. The source viewer reads these functions at compile time.
+use super::locale::{english as gallery_english, tr};
 use super::models::monitor::{self, Gauge};
 use super::{Category, Entry, View};
 use elegant_ui::ButtonExt as _;
@@ -1763,18 +1764,22 @@ fn button(_: &View, _: &mut Window, _: &mut Context<View>) -> AnyElement {
         .gap_2()
         .child(
             Button::new("new")
-                .label("新建")
+                .label(tr("新建"))
                 .icon("PlusIcon")
                 .variant(Tone::Accent)
                 .on_click(|_, w, cx| {
-                    Toast::new("已触发新建操作")
+                    Toast::new(tr("已触发新建操作"))
                         .variant(ToastKind::Success)
                         .show(w, cx);
                 }),
         )
-        .child(Button::new("cancel").label("取消").on_click(|_, w, cx| {
-            Toast::new("已取消").show(w, cx);
-        }))
+        .child(
+            Button::new("cancel")
+                .label(tr("取消"))
+                .on_click(|_, w, cx| {
+                    Toast::new(tr("已取消")).show(w, cx);
+                }),
+        )
         .into_any_element()
 }
 
@@ -1784,9 +1789,9 @@ fn switch(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
         .gap_4()
         .children(
             [
-                ("notify", "消息提醒"),
-                ("save", "自动保存"),
-                ("locked", "已禁用"),
+                ("notify", tr("消息提醒")),
+                ("save", tr("自动保存")),
+                ("locked", tr("已禁用")),
             ]
             .into_iter()
             .enumerate()
@@ -1807,10 +1812,10 @@ fn switch(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
 fn segments(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     Segments::new("period")
         .selected(ui.model().period.clone())
-        .item(Segment::new("day", "日"))
-        .item(Segment::new("week", "周"))
-        .item(Segment::new("month", "月"))
-        .item(Segment::new("year", "年"))
+        .item(Segment::new("day", tr("日")))
+        .item(Segment::new("week", tr("周")))
+        .item(Segment::new("month", tr("月")))
+        .item(Segment::new("year", tr("年")))
         .on_change(cx.listener(|ui, key: &SharedString, _, cx| {
             ui.model_mut().period = key.clone();
             cx.notify();
@@ -1824,8 +1829,8 @@ fn input(ui: &View, _: &mut Window, _: &mut Context<View>) -> AnyElement {
         .max_w(px(240.))
         .child(
             TextField::new(&ui.model().text)
-                .label("项目名称")
-                .placeholder("输入项目名称")
+                .label(tr("项目名称"))
+                .placeholder(tr("输入项目名称"))
                 .clearable(true),
         )
         .into_any_element()
@@ -1839,9 +1844,9 @@ fn pill(_: &View, _: &mut Window, _: &mut Context<View>) -> AnyElement {
         .gap_2()
         .children(
             [
-                ("normal", "正常", Status::Success),
-                ("warn", "警告", Status::Warning),
-                ("offline", "离线", Status::Neutral),
+                ("normal", tr("正常"), Status::Success),
+                ("warn", tr("警告"), Status::Warning),
+                ("offline", tr("离线"), Status::Neutral),
             ]
             .map(|(key, label, status)| {
                 StatusPill::new(label)
@@ -1849,7 +1854,8 @@ fn pill(_: &View, _: &mut Window, _: &mut Context<View>) -> AnyElement {
                     .button(key)
                     .debug_selector(move || format!("pill-{key}"))
                     .on_click(move |_, w, cx| {
-                        Toast::new(format!("当前状态 · {label}")).show(w, cx);
+                        Toast::new(local_fmt!("当前状态 · {label}", "Current status · {label}"))
+                            .show(w, cx);
                     })
             }),
         )
@@ -1896,12 +1902,12 @@ fn plot(ui: &View, _: &mut Window, _: &mut Context<View>) -> AnyElement {
 
 fn select(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     Select::new("format")
-        .label("导出格式")
+        .label(tr("导出格式"))
         .selected(ui.model().format.clone())
-        .item("png", "PNG 图像")
-        .item("jpeg", "JPEG 图像")
-        .item("svg", "SVG 矢量图")
-        .item("pdf", "PDF 文档")
+        .item("png", tr("PNG 图像"))
+        .item("jpeg", tr("JPEG 图像"))
+        .item("svg", tr("SVG 矢量图"))
+        .item("pdf", tr("PDF 文档"))
         .on_change(cx.listener(|ui, key: &SharedString, _, cx| {
             ui.model_mut().format = key.clone();
             cx.notify();
@@ -1911,10 +1917,10 @@ fn select(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
 
 fn icon_buttons(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     let buttons = [
-        ("StarIcon", "星标"),
-        ("BellIcon", "提醒"),
-        ("EyeIcon", "显示"),
-        ("PinIcon", "置顶"),
+        ("StarIcon", tr("星标")),
+        ("BellIcon", tr("提醒")),
+        ("EyeIcon", tr("显示")),
+        ("PinIcon", tr("置顶")),
     ];
     div()
         .flex()
@@ -1944,7 +1950,7 @@ fn icon_buttons(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement
 
 fn keycaps(_: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     gpui_kit::base::Button::new("find")
-        .accessibility_label("聚焦搜索框")
+        .accessibility_label(tr("聚焦搜索框"))
         .child(Keycaps::new(["Ctrl", "K"]))
         .with_feedback()
         .on_click(cx.listener(|ui, _, w, cx| {
@@ -1962,9 +1968,14 @@ fn toast(_: &View, _: &mut Window, _: &mut Context<View>) -> AnyElement {
         .gap_2()
         .children(
             [
-                ("success", "成功", ToastKind::Success, "保存成功"),
-                ("notice", "提示", ToastKind::Info, "有新的消息"),
-                ("error", "错误", ToastKind::Error, "无法保存示例文件"),
+                ("success", tr("成功"), ToastKind::Success, tr("保存成功")),
+                ("notice", tr("提示"), ToastKind::Info, tr("有新的消息")),
+                (
+                    "error",
+                    tr("错误"),
+                    ToastKind::Error,
+                    tr("无法保存示例文件"),
+                ),
             ]
             .map(|(id, label, kind, message)| {
                 Button::new(id).label(label).on_click(move |_, w, cx| {
@@ -1976,18 +1987,18 @@ fn toast(_: &View, _: &mut Window, _: &mut Context<View>) -> AnyElement {
 }
 
 fn dialog(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    ui.btn("open", "打开对话框", Some("LayersIcon"), Tone::Plain)
+    ui.btn("open", tr("打开对话框"), Some("LayersIcon"), Tone::Plain)
         .on_click(cx.listener(|_, _, w, cx| {
             let owner = cx.weak_entity();
             layout::confirm(
-                "确认发布？".into(),
-                "这次演示不会发送任何内容。".into(),
-                "确认".into(),
+                tr("确认发布？").into(),
+                tr("这次演示不会发送任何内容。").into(),
+                tr("确认").into(),
                 w,
                 cx,
                 move |_, cx| {
                     let _ = owner.update(cx, |ui, cx| {
-                        ui.notify_toast(ToastKind::Success, "已确认");
+                        ui.notify_toast(ToastKind::Success, tr("已确认"));
                         cx.notify();
                     });
                 },
@@ -1997,8 +2008,8 @@ fn dialog(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
 }
 
 fn tooltip(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let hint = "点击组件名称可查看示例源码";
-    ui.btn("help", "使用帮助", Some("InfoIcon"), Tone::Ghost)
+    let hint = tr("点击组件名称可查看示例源码");
+    ui.btn("help", tr("使用帮助"), Some("InfoIcon"), Tone::Ghost)
         .on_click(cx.listener(move |ui, _, _, cx| {
             ui.notify_toast(ToastKind::Info, hint);
             cx.notify();
@@ -2012,9 +2023,9 @@ fn tabs(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElement {
     layout::navigation(
         "documents",
         &[
-            ("latest", "最近", "HistoryIcon"),
-            ("shared", "共享", "UsersIcon"),
-            ("files", "文件", "FolderIcon"),
+            ("latest", tr("最近"), "HistoryIcon"),
+            ("shared", tr("共享"), "UsersIcon"),
+            ("files", tr("文件"), "FolderIcon"),
         ],
         ui.model().tab,
         Placement::Top,
@@ -2035,11 +2046,11 @@ fn keys_inline(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement 
         .child(ui.keycaps(&["Enter".into()], false, 0.))
         .with_feedback()
         .on_click(cx.listener(|ui, _, _, cx| {
-            ui.notify_toast(ToastKind::Info, "已确认选择");
+            ui.notify_toast(ToastKind::Info, tr("已确认选择"));
             cx.notify();
         }));
     inline_text(
-        "按下 # 确认选择",
+        tr("按下 # 确认选择"),
         vec![part('#', key, px(3.), Align::Middle)],
     )
     .into_any_element()
@@ -2051,7 +2062,7 @@ fn loading(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
         return ui
             .btn(
                 "play-spinner",
-                "预览加载效果",
+                tr("预览加载效果"),
                 Some("PlayIcon"),
                 Tone::Plain,
             )
@@ -2071,7 +2082,7 @@ fn loading(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     }
     let p = ui.palette();
     if cx.reduce_motion() {
-        return StatusPill::new("加载中")
+        return StatusPill::new(tr("加载中"))
             .variant(Status::Busy)
             .into_any_element();
     }
@@ -2087,7 +2098,7 @@ fn loading(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
 
 fn setting(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     let toggle = Switch::new("sync")
-        .label("自动同步")
+        .label(tr("自动同步"))
         .checked(ui.model().sync)
         .on_change(cx.listener(|ui, value: &bool, _, cx| {
             ui.model_mut().sync = *value;
@@ -2097,9 +2108,9 @@ fn setting(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
         .w_full()
         .max_w(px(420.))
         .child(
-            SettingCard::new("sync-settings", "自动同步")
+            SettingCard::new("sync-settings", tr("自动同步"))
                 .icon("RefreshIcon")
-                .description("同步文档更改")
+                .description(tr("同步文档更改"))
                 .control(toggle),
         )
         .into_any_element()
@@ -2108,7 +2119,7 @@ fn setting(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
 fn compact(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     ui.select_compact(
         "zoom",
-        "缩放比例",
+        tr("缩放比例"),
         vec!["75%".into(), "100%".into(), "125%".into(), "150%".into()],
         Some(ui.model().zoom),
         |ui, i, _, _| ui.model_mut().zoom = i,
@@ -2125,7 +2136,11 @@ fn fold(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElement {
         .child(
             ui.btn(
                 "expand",
-                if open { "收起说明" } else { "展开说明" },
+                if open {
+                    tr("收起说明")
+                } else {
+                    tr("展开说明")
+                },
                 Some(if open { "ChevronUp" } else { "ChevronDown" }),
                 Tone::Plain,
             )
@@ -2142,7 +2157,7 @@ fn fold(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElement {
             8.,
             div()
                 .text_color(ui.palette().muted)
-                .child("这里是折叠内容")
+                .child(tr("这里是折叠内容"))
                 .into_any_element(),
             w,
             cx,
@@ -2162,12 +2177,12 @@ fn gauge(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElement {
         cx,
     );
     gpui_kit::base::Button::new("change-gauge")
-        .accessibility_label("切换完成度")
+        .accessibility_label(tr("切换完成度"))
         .child(monitor::tiles(
             p,
             208.,
             vec![
-                Gauge::new("完成度", format!("{value:.0} %"), p.network)
+                Gauge::new(tr("完成度"), format!("{value:.0} %"), p.network)
                     .fraction(f64::from(value) / 100.),
             ],
         ))
@@ -2180,8 +2195,8 @@ fn gauge(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElement {
 }
 
 fn tiles(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let items =
-        [("设计", 45.), ("开发", 32.), ("测试", 23.)].map(|(key, weight)| Item::new(key, weight));
+    let items = [(tr("设计"), 45.), (tr("开发"), 32.), (tr("测试"), 23.)]
+        .map(|(key, weight)| Item::new(key, weight));
     let owner = cx.weak_entity();
     div()
         .w_full()
@@ -2207,7 +2222,13 @@ fn tiles(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
 }
 
 fn table(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
-    let mut rows = [("插图", 12), ("封面", 3), ("海报", 8), ("图标", 45)].map(|(name, n)| {
+    let mut rows = [
+        (tr("插图"), 12),
+        (tr("封面"), 3),
+        (tr("海报"), 8),
+        (tr("图标"), 45),
+    ]
+    .map(|(name, n)| {
         Row::new(name, name)
             .icon("FolderIcon")
             .cell(CellValue::new(n.to_string(), n as f64))
@@ -2217,8 +2238,8 @@ fn table(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     let sort = cx.weak_entity();
     let select = cx.weak_entity();
     let columns = vec![
-        Column::new("name", "文件夹", px(0.)),
-        Column::new("count", "数量", px(74.)),
+        Column::new("name", tr("文件夹"), px(0.)),
+        Column::new("count", tr("数量"), px(74.)),
     ];
     let table = MetricTable::new("folders", columns, Vec::from(rows), &state.rows)
         .sorting(state.sort, move |column, _, cx| {

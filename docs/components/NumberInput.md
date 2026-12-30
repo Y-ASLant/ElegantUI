@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+由实体决定范围、精度和初值，清空时报告 None。范围 0 到 120，步长 0.25，可编辑两位小数。
+
 Pass inclusive bounds, step and precision to state. An empty edit is reported as None.
 
-范围 0 到 120，步长 0.25，可编辑两位小数。
+Use arrows or type a bounded decimal value.
 
-[Gallery · number_input](../../examples/gallery/suite.rs#L276) · [API](../../API.md) · [Index](README.md)
+[Gallery · number_input](../../examples/gallery/suite.rs#L283) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -30,7 +32,27 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
 }
 ```
 
-Traits · `Sizable` · `Disableable` · `OnChange`
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("amount", cx, |w, cx| {
+        NumberInput::state(0.0..=120., 0.25, 2, w, cx).default_value("12.50")
+    });
+    NumberInput::new(&state)
+        .unit("px")
+        .label("Gap")
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+}
+```
+
+</details>
+
+Traits · `Sizable` · `Disableable` · `OnChange` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 

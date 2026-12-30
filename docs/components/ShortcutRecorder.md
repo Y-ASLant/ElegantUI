@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+调用方给定原始组合键，等待用户启动录制。点击后按组合键，松开主键提交。Esc 取消，退格键清空。只在示例内生效。
+
 The application owns shortcut registration. Recording and validation do not install system hotkeys.
 
-点击后按组合键，松开主键提交。Esc 取消，退格键清空。只在示例内生效。
+Record a key combination and clear it.
 
-[Gallery · recorder](../../examples/gallery/inputs.rs#L147) · [API](../../API.md) · [Index](README.md)
+[Gallery · recorder](../../examples/gallery/inputs.rs#L173) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -21,6 +23,8 @@ use elegant_ui::prelude::*;
 pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
     w.use_keyed_state("shortcut", cx, |_, cx| {
         ShortcutRecorder::new("Ctrl+Shift+P", cx)
+            .with_size(ControlSize::Medium)
+            .disabled(false)
     })
 }
 ```

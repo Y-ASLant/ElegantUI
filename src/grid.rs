@@ -620,7 +620,9 @@ impl Grid {
                                 };
                                 if phase != Phase::Move {
                                     grid.resizing = None;
-                                    cx.emit(GridEvent::ColumnsChanged);
+                                    if phase == Phase::End && grid.columns[i].width != width {
+                                        cx.emit(GridEvent::ColumnsChanged);
+                                    }
                                 }
                             }
                         }

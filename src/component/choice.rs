@@ -321,11 +321,22 @@ impl List {
         if self.state.read(cx).opened.is_none() {
             return;
         }
+        // A platform can forward the candidate key before committing preedit.
+        // Never turn that same key into a list action or a parent form submit.
+        let key = event.keystroke.key.as_str();
+        if matches!(key, "enter" | "escape" | "home" | "end" | "up" | "down")
+            && self
+                .input
+                .as_ref()
+                .is_some_and(|input| input.read(cx).is_composing())
+        {
+            cx.stop_propagation();
+            return;
+        }
         let i = self.active(cx);
         let enabled = |index: &usize| !self.items[*index].disabled;
         let n = self.items.len();
-        let key = event.keystroke.key.as_str();
-        if self.input.is_some() && key == "enter" {
+        if key == "enter" {
             self.choose(i, w, cx);
             cx.stop_propagation();
             return;
@@ -382,6 +393,7 @@ impl List {
         p: Palette,
         row: Pixels,
         label_width: Pixels,
+        name: &SharedString,
     ) -> Option<AnyElement> {
         let state = self.state.read(cx);
         let interactive = state.opened.is_some();
@@ -475,9 +487,14 @@ impl List {
                 .w_full()
                 .role(Role::ListBoxOption)
                 .aria_label(choice.label.clone())
-                .aria_position_in_set(i + 1)
+                // AccessKit stores a zero-based index. The platform adapter
+                // converts it to a human-readable position.
+                .aria_position_in_set(i)
                 .aria_size_of_set(list.items.len())
                 .aria_selected(selected)
+                .when(interactive && i == active && !choice.disabled, |row| {
+                    row.aria_active_descendant()
+                })
                 .when_else(
                     variable,
                     |d| d.py((layout.pitch - row) / 2.),
@@ -575,6 +592,7 @@ impl List {
         };
         let rows = if let Some(input) = &self.input {
             let popup = self.state.clone();
+            let search = input.clone();
             div()
                 .flex()
                 .flex_col()
@@ -585,6 +603,18 @@ impl List {
                         .w_full()
                         .flex_shrink_0()
                         .debug_selector(|| "choice-search".into())
+                        // GPUI dispatches actions before raw key events. If
+                        // Escape reaches us during composition, cancel only
+                        // the marked range and keep the committed query.
+                        .capture_action(move |_: &base::input::Escape, w, cx| {
+                            if search.read(cx).is_composing() {
+                                use gpui_kit::EntityInputHandler;
+                                search.update(cx, |input, cx| {
+                                    input.replace_and_mark_text_in_range(None, "", None, w, cx);
+                                });
+                                cx.stop_propagation();
+                            }
+                        })
                         .child(
                             SearchField::new(input)
                                 .placeholder(self.search.placeholder.clone().unwrap_or_default())
@@ -602,12 +632,48 @@ impl List {
                                 }),
                         ),
                 )
-                .child(div().relative().min_h_0().flex_1().w_full().child(rows))
+                .child(
+                    div()
+                        .id("filtered-options")
+                        .relative()
+                        .min_h_0()
+                        .flex_1()
+                        .w_full()
+                        .when(interactive, |d| {
+                            d.role(Role::ListBox).aria_label(name.clone())
+                        })
+                        .child(rows),
+                )
+                // The search field must retain text and IME focus. Announce
+                // movement separately without treating it as a selection.
+                .when(interactive && w.last_input_was_keyboard(), |d| {
+                    let current = self
+                        .items
+                        .get(active)
+                        .filter(|item| !item.disabled)
+                        .map(|item| item.label.clone())
+                        .unwrap_or_default();
+                    d.child(
+                        LiveRegion::new("active-option", current)
+                            .absolute()
+                            .size(px(1.))
+                            .overflow_hidden()
+                            .text_color(transparent_black()),
+                    )
+                })
                 .into_any_element()
         } else {
             rows
         };
+        // The deferred layer is a separate accessibility subtree. Transfer
+        // keyboard focus to the list itself, never the window-sized backdrop.
         let body = div()
+            .id("choice-options")
+            .when(interactive && self.input.is_none(), |d| {
+                d.role(Role::ListBox)
+                    .aria_label(name.clone())
+                    .track_focus(&state.focus)
+            })
             .debug_selector(|| "choice-body".into())
             .absolute()
             .left(left)
@@ -757,10 +823,15 @@ impl RenderOnce for Select {
             p.control_hover,
             if open { 1. } else { response.hover },
         );
+        let name = if self.label.is_empty() {
+            text.clone()
+        } else {
+            self.label
+        };
         let popup = if disabled {
             None
         } else {
-            list.flyout(w, cx, p, height(self.size), label_width)
+            list.flyout(w, cx, p, height(self.size), label_width, &name)
         };
         let rtl = base::LayoutDirection::global(cx).is_rtl();
         let trigger = list.clone();
@@ -768,11 +839,8 @@ impl RenderOnce for Select {
         let confirm = list.clone();
         let clear_list = list.clone();
         let focus = state.read(cx).focus.clone();
-        let name = if self.label.is_empty() {
-            text.clone()
-        } else {
-            self.label
-        };
+        let keyboard_focus = !disabled && focus.is_focused(w) && w.last_input_was_keyboard();
+        let focus_trigger = !open || input.is_some();
         div()
             .id((self.id.clone(), "select-shell"))
             .capture_key_down(move |ev, w, cx| keyboard.key(ev, w, cx))
@@ -781,7 +849,7 @@ impl RenderOnce for Select {
                     .when_some(input, |d, input| {
                         d.content_focus_handle(&input.focus_handle(cx))
                     })
-                    .focus_handle(&focus)
+                    .when(focus_trigger, |d| d.focus_handle(&focus))
                     .open(open)
                     .disabled(disabled)
                     .accessibility_label(name)
@@ -834,6 +902,7 @@ impl RenderOnce for Select {
                                 },
                             )
                             .when(self.plain, |d| d.bg(transparent_black()).border_0())
+                            .when(keyboard_focus, |d| d.shadow(widgets::keyboard_outline(p)))
                             .when(disabled, |d| d.opacity(design::opacity::DISABLED))
                             .when(!disabled, |d| {
                                 d.active(move |s| s.text_color(p.muted)).on_mouse_down(

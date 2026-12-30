@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+由宿主提供文本，静止时保留文字。点击开始播放文字流光，完成后停止。开启减少动效可查看静态显示。
+
 Use for transient loading or emphasis. Avoid continuously animating offscreen content.
 
-点击开始播放文字流光，完成后停止。开启减少动效可查看静态显示。
+Play an animated highlight across a line of text.
 
-[Gallery · shimmer_text](../../examples/gallery/general.rs#L336) · [API](../../API.md) · [Index](README.md)
+[Gallery · shimmer_text](../../examples/gallery/general.rs#L353) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -22,6 +24,19 @@ pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElem
     ShimmerText::new("正在载入工作区")
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    ShimmerText::new("Loading workspace")
+}
+```
+
+</details>
 
 ## 构造与属性 · Construction and properties
 

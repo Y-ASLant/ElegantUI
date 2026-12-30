@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+构造时传入行与列，选择依赖稳定行键。点击打开数据，拖动滚动条或点击表头排序。评分列使用自定义热力规则。
+
 The first column remains pinned. Use background scheduling for large data and retain row keys.
 
-点击打开数据，拖动滚动条或点击表头排序。评分列使用自定义热力规则。
+Scroll and sort a grid with twenty thousand records.
 
-[Gallery · large_grid](../../examples/gallery/api.rs#L286) · [API](../../API.md) · [Index](README.md)
+[Gallery · large_grid](../../examples/gallery/api.rs#L288) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -31,6 +33,28 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
     div().w_full().h(px(170.)).child(grid)
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let grid = w.use_keyed_state("large", cx, |_, cx| {
+        Grid::new(
+            vec![Column::new("title", "Documents", px(200.))],
+            (0..20_000)
+                .map(|i| Row::new(format!("file-{i}"), format!("Document {i}")))
+                .collect(),
+            cx,
+        )
+    });
+    div().w_full().h(px(170.)).child(grid)
+}
+```
+
+</details>
 
 Traits · `Focusable`
 

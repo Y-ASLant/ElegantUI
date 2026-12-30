@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+默认没有选中叶，分支初始展开。展开工作区，搜索并勾选分支或叶子。父级显示部分选中。
+
 Branches start expanded. Multi-select reports leaf keys and skips disabled descendants.
 
-展开工作区，搜索并勾选分支或叶子。父级显示部分选中。
+Expand the hierarchy and choose a node.
 
-[Gallery · tree_select](../../examples/gallery/suite.rs#L99) · [API](../../API.md) · [Index](README.md)
+[Gallery · tree_select](../../examples/gallery/suite.rs#L105) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -35,6 +37,32 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
         })
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("choices", cx, |_, _| Vec::<SharedString>::new());
+    let keys = state.read(cx).clone();
+    TreeSelect::new("selection")
+        .item(ChoiceNode::new("project", "Project").children([
+            ChoiceNode::new("a", "Documents"),
+            ChoiceNode::new("b", "Icon"),
+        ]))
+        .selected(keys)
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+        .on_change(move |v, w, cx| {
+            state.update(cx, |s, _| *s = v.to_vec());
+            w.refresh();
+        })
+}
+```
+
+</details>
 
 Traits · `Sizable` · `Disableable` · `OnChange`
 

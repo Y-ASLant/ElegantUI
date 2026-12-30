@@ -130,7 +130,7 @@ async fn run(view: &Entity<View>, cx: &mut AsyncWindowContext) -> Result<()> {
                 view.update(cx, |ui, cx| {
                     ui.model_mut().loading_preview = (id == "loading").then(|| Task::ready(()));
                     if id == "clock" {
-                        ui.model_mut().more.play_clock();
+                        ui.model_mut().examples.more.play_clock();
                     }
                     open(ui, entry, w, cx);
                 });

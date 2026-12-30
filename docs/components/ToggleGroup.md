@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+初值由各子项提供，单选和分段布局需要显式启用。分别切换粗体、斜体和下划线，可以同时启用多项。
+
 The host owns a bool per Toggle. OnChange reports all flags in child order. Use segmented() for joined edges or single() to allow at most one checked child.
 
-分别切换粗体、斜体和下划线，可以同时启用多项。
+Choose any combination of text styles.
 
-[Gallery · toggle_group](../../examples/gallery/families.rs#L159) · [API](../../API.md) · [Index](README.md)
+[Gallery · toggle_group](../../examples/gallery/families.rs#L165) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -39,6 +41,36 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
         })
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("styles", cx, |_, _| vec![true, false, false]);
+    let checks = state.read(cx).clone();
+    ToggleGroup::new("format")
+        .accessibility_label("Format")
+        .outline()
+        .segmented()
+        .children(
+            ["Bold", "Italic", "Underline"]
+                .into_iter()
+                .enumerate()
+                .map(|(i, name)| Toggle::new(i).label(name).checked(checks[i])),
+        )
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+        .on_change(move |v, w, cx| {
+            state.update(cx, |s, _| *s = v.to_vec());
+            w.refresh();
+        })
+}
+```
+
+</details>
 
 Traits · `Sizable` · `Disableable` · `OnChange`
 

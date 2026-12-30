@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+页面与查询由 SettingsState 保存。打开设置页，搜索设置、切换字段并查看分组。仅保留当前示例的状态。
+
 Use SettingsState to hold pages, query and selection.
 
-打开设置页，搜索设置、切换字段并查看分组。仅保留当前示例的状态。
+Search settings and update a switch or checkbox.
 
-[Gallery · settings](../../examples/gallery/integrations.rs#L273) · [API](../../API.md) · [Index](README.md)
+[Gallery · settings](../../examples/gallery/integrations.rs#L278) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -42,6 +44,39 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
     )
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("settings", cx, SettingsState::new);
+    let saved = w.use_keyed_state("save", cx, |_, _| true);
+    let read = saved.clone();
+    let toggle = SettingField::switch(
+        move |cx| *read.read(cx),
+        move |v, cx| {
+            saved.update(cx, |current, cx| {
+                *current = v;
+                cx.notify();
+            })
+        },
+    );
+    let group = SettingGroup::new()
+        .title("General")
+        .item(SettingItem::new("Auto save", toggle).id("auto"));
+    div().w_full().h(px(230.)).child(
+        Settings::new("page")
+            .state(&state)
+            .page(SettingPage::new("Workspace").group(group))
+            .with_size(ControlSize::Medium),
+    )
+}
+```
+
+</details>
 
 Traits · `Sizable`
 

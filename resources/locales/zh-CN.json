@@ -85,5 +85,7 @@
   "grid": "网格视图",
   "pause": "暂停",
   "play": "播放",
+  "splitter": "调整窗格大小",
+  "splitter_keys": "使用左右方向键调整宽度，按住 Shift 可逐像素调整。",
   "action": "操作"
 }

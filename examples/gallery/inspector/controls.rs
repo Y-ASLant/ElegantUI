@@ -108,22 +108,31 @@ impl Inspector {
                     |p, i| p.tone = i,
                     cx,
                 ))
-                .child(select(
-                    "icon",
-                    tr("图标"),
-                    &[tr("无"), tr("勾选"), tr("设置"), tr("刷新"), tr("收藏")],
-                    s.icon,
-                    |p, i| p.icon = i,
-                    cx,
-                ))
-                .child(select(
-                    "state",
-                    tr("预览状态"),
-                    &[tr("自然"), tr("悬停"), tr("按下"), tr("焦点"), tr("禁用")],
-                    s.button_state,
-                    |p, i| p.button_state = i,
-                    cx,
-                ));
+                .child(property(tr("图标"), "icon", self.icon_editor(None, cx)));
+        }
+        let modes = s.simulations();
+        if modes.len() > 1 {
+            let id = if s.kind == Button {
+                "state"
+            } else {
+                "preview-mode"
+            };
+            let options: Vec<_> = modes.iter().map(|mode| mode.title()).collect();
+            grid = grid.child(select(
+                id,
+                tr("预览状态"),
+                &options,
+                modes
+                    .iter()
+                    .position(|mode| *mode == s.simulation)
+                    .unwrap_or(0),
+                |p, i| {
+                    if let Some(mode) = p.simulations().get(i) {
+                        p.simulation = *mode;
+                    }
+                },
+                cx,
+            ));
         }
         if s.kind.status() {
             grid = grid.child(select(
@@ -161,21 +170,19 @@ impl Inspector {
                     |p, i| p.radius = i,
                     cx,
                 ))
-                .child(select(
-                    "color",
+                .child(property(
                     tr("配色"),
-                    &[
-                        tr("主题"),
-                        tr("海蓝"),
-                        tr("竹绿"),
-                        tr("紫罗兰"),
-                        tr("赤陶"),
-                        tr("琥珀"),
-                    ],
-                    s.paint,
-                    |p, i| p.paint = i,
-                    cx,
-                ));
+                    "color",
+                    self.color_editor(None, w, cx),
+                ))
+                .when(s.paint.is_some(), |d| {
+                    d.child(
+                        ui.btn_small("reset-accent", tr("主题"), Some("ResetIcon"), Tone::Ghost)
+                            .on_click(
+                                cx.listener(|ui, _, _, cx| update(ui, cx, |s| s.paint = None)),
+                            ),
+                    )
+                });
         }
         let mut check =
             |key: &'static str, label: &'static str, value: bool, set: fn(&mut Props, bool)| {
@@ -298,5 +305,115 @@ impl Inspector {
             ));
         }
         grid
+    }
+}
+
+impl Inspector {
+    pub(super) fn icon_editor(
+        &self,
+        key: Option<&'static str>,
+        cx: &mut Context<View>,
+    ) -> impl IntoElement + use<> {
+        let current = match key {
+            Some(key) => self.entry_text(key),
+            None => ICONS[self.props.icon].to_owned(),
+        };
+        let first = usize::from(key.is_some());
+        let mut picker = c::Select::new("inspector-icon-list")
+            .label(tr("图标"))
+            .placeholder(tr("选择图标"))
+            .search_placeholder(tr("搜索图标名称"))
+            .menu_width(px(236.))
+            .menu_max_h(px(248.));
+        for (index, name) in ICONS.iter().enumerate().skip(first) {
+            let label = if index == 0 { tr("无") } else { *name };
+            let id = if index == 0 { "none" } else { *name };
+            picker = picker.item(id, label);
+            if *name == current {
+                picker = picker.selected(id);
+            }
+        }
+        picker.on_change(
+            cx.listener(move |ui: &mut View, selected: &SharedString, _, cx| {
+                if let Some(key) = key {
+                    if let Some(lab) = ui.model_mut().inspector.as_mut() {
+                        lab.apply_entry(key, selected.as_ref());
+                        cx.notify();
+                    }
+                } else if let Some(index) = ICONS.iter().position(|name| {
+                    *name == selected.as_ref() || (name.is_empty() && selected.as_ref() == "none")
+                }) {
+                    update(ui, cx, |s| s.icon = index);
+                }
+            }),
+        )
+    }
+
+    pub(super) fn color_editor(
+        &self,
+        key: Option<&'static str>,
+        w: &mut Window,
+        cx: &mut Context<View>,
+    ) -> impl IntoElement + use<> {
+        let current = match key {
+            None => self.props.paint,
+            Some(name) => schema::swatch(&self.entry_text(name)),
+        }
+        .map(|v| Hsla::from(rgb(v)));
+        let id = key.unwrap_or("button-accent");
+        let picker = w.use_keyed_state((ElementId::from("inspector-color"), id), cx, |w, cx| {
+            let state = c::ColorPickerState::new(w, cx);
+            if let Some(color) = current {
+                state.default_value(color)
+            } else {
+                state
+            }
+        });
+        if !picker.read(cx).is_open() && picker.read(cx).value() != current {
+            picker.update(cx, |state, cx| match current {
+                Some(value) => state.set_value(value, w, cx),
+                None => state.clear_value(w, cx),
+            });
+        }
+        c::ColorPicker::new(&picker)
+            .label(tr("颜色"))
+            .placeholder(if key.is_some() {
+                tr("默认")
+            } else {
+                tr("主题")
+            })
+            .featured_colors(
+                PAINTS
+                    .into_iter()
+                    .map(|color| Hsla::from(rgb(color)))
+                    .collect(),
+            )
+            .on_change(
+                cx.listener(move |ui: &mut View, event: &c::ColorPickerEvent, w, cx| {
+                    let c::ColorPickerEvent::Change(value) = event;
+                    let color = value.map(|color| {
+                        let rgba = Rgba::from(color);
+                        let channel = |value: f32| (value * 255.).round() as u32;
+                        (channel(rgba.r) << 16) | (channel(rgba.g) << 8) | channel(rgba.b)
+                    });
+                    if let Some(key) = key {
+                        if let Some(lab) = ui.model_mut().inspector.as_mut()
+                            && lab.method == Some(key)
+                        {
+                            if let Some(color) = color {
+                                let value = format!("#{color:06X}");
+                                lab.apply_entry(key, &value);
+                                lab.field
+                                    .update(cx, |input, cx| input.set_value(value, w, cx));
+                            } else {
+                                lab.reset_property(key, w, cx);
+                            }
+                            cx.notify();
+                        }
+                    } else {
+                        update(ui, cx, |s| s.paint = color);
+                    }
+                }),
+            )
     }
 }

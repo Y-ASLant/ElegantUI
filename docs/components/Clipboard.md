@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+复制值由宿主提供，成功后暂时显示反馈。点击将 elegant-ui 写入剪贴板，复制成功后显示反馈。
+
 Set a fixed value or compute it on demand. Activation changes the system clipboard.
 
-点击将 elegant-ui 写入剪贴板，复制成功后显示反馈。
+Copy a value to the system clipboard.
 
-[Gallery · clipboard](../../examples/gallery/general.rs#L188) · [API](../../API.md) · [Index](README.md)
+[Gallery · clipboard](../../examples/gallery/general.rs#L190) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -25,6 +27,22 @@ pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElem
         .with_size(ControlSize::Medium)
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    Clipboard::new("copy")
+        .value("ElegantUI")
+        .label("Copy name")
+        .with_size(ControlSize::Medium)
+}
+```
+
+</details>
 
 Traits · `Sizable`
 

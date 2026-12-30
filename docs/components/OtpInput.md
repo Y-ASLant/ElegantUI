@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+位数和掩码由 OtpState 提供，未输入时保留空格轮廓。输入六位示例数字，填满后显示提示。退格可修改，示例不会发送数据。
+
 Create OtpState with a fixed digit count. Keyboard entry emits on_change then on_complete at capacity. Programmatic updates are silent. Masking only affects display.
 
-输入六位示例数字，填满后显示提示。退格可修改，示例不会发送数据。
+Enter digits into grouped fields.
 
-[Gallery · otp_input](../../examples/gallery/families.rs#L220) · [API](../../API.md) · [Index](README.md)
+[Gallery · otp_input](../../examples/gallery/families.rs#L226) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -30,7 +32,27 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
 }
 ```
 
-Traits · `Sizable` · `Disableable` · `OnChange`
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("otp", cx, |w, cx| OtpState::new(6, w, cx));
+    OtpInput::new(&state)
+        .groups(2)
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+        .on_complete(|_, w, cx| {
+            Toast::new("All six digits entered").show(w, cx);
+        })
+}
+```
+
+</details>
+
+Traits · `Sizable` · `Disableable` · `OnChange` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 

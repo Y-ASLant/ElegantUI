@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+默认运行，减少动效时保留静态提示。点击预览三种尺寸的加载动画，3 秒后自动停止。减少动效时显示静态标签。
+
 Use running to pause rotation. Customize the icon or easing curve. Reduced motion shows a static indicator.
 
-点击预览三种尺寸的加载动画，3 秒后自动停止。减少动效时显示静态标签。
+Compare running and paused activity indicators.
 
-[Gallery · loading](../../examples/gallery/samples.rs#L2048) · [API](../../API.md) · [Index](README.md)
+[Gallery · loading](../../examples/gallery/samples.rs#L2059) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

@@ -8,20 +8,20 @@ pub(in super::super) fn combobox(
     let city = w.use_keyed_state("city", cx, |w, cx| {
         Combobox::state(
             [
-                ComboItem::new("bj", "北京"),
-                ComboItem::new("sh", "上海"),
-                ComboItem::new("cd", "成都"),
+                ComboItem::new("bj", sample_text!("北京", "Beijing")),
+                ComboItem::new("sh", sample_text!("上海", "Shanghai")),
+                ComboItem::new("cd", sample_text!("成都", "Chengdu")),
             ],
             w,
             cx,
         )
     });
     Combobox::new(&city)
-        .placeholder("选择城市")
-        .search_placeholder("搜索城市")
+        .placeholder(sample_text!("选择城市", "Choose a city"))
+        .search_placeholder(sample_text!("搜索城市", "Search cities"))
         .clearable(true)
         .configured(props)
-        .on_change(|keys, _, _| println!("已选择 {keys:?}"))
+        .on_change(|keys, _, _| println!("{}", local_fmt!("已选择 {keys:?}", "Selected {keys:?}")))
 }
 
 pub(in super::super) fn textarea(
@@ -32,7 +32,7 @@ pub(in super::super) fn textarea(
     let notes = w.use_keyed_state("notes", cx, TextareaState::new);
     div().w_full().h(px(108.)).child(
         Textarea::new(&notes)
-            .placeholder("填写说明")
+            .placeholder(sample_text!("填写说明", "Enter a description"))
             .configured(props),
     )
 }
@@ -47,22 +47,25 @@ pub(in super::super) fn form(
     let submitted = w.use_keyed_state("submitted", cx, |_, _| false);
     let error = invalid && *submitted.read(cx);
     let field = FormField::new()
-        .label("项目名称")
+        .label(sample_text!("项目名称", "Project name"))
         .required(true)
-        .when(error, |f| f.error("请输入项目名称"))
+        .nested(props, 0)
+        .when(error, |f| {
+            f.error(sample_text!("请输入项目名称", "Enter a project name"))
+        })
         .child(
             TextField::new(&name)
-                .label("项目名称")
+                .label(sample_text!("项目名称", "Project name"))
                 .invalid(error)
                 .on_change(|_, w, _| w.refresh()),
         );
     Form::new("project")
         .child(field)
         .configured(props)
-        .on_submit("保存", move |w, cx| {
+        .on_submit(sample_text!("保存", "Save"), move |w, cx| {
             submitted.update(cx, |flag, _| *flag = true);
             if !name.read(cx).value().trim().is_empty() {
-                Toast::new("已保存").show(w, cx);
+                Toast::new(sample_text!("已保存", "Saved")).show(w, cx);
             }
             w.refresh();
         })
@@ -73,15 +76,17 @@ pub(in super::super) fn window_dialog(
     _cx: &mut Context<View>,
     props: &Props,
 ) -> impl IntoElement {
-    Dialog::new("保存更改", |_, _| "确认保存当前文档？")
-        .width(px(360.))
-        .configured(props)
-        .on_ok(|_, w, cx| {
-            Toast::new("已保存").show(w, cx);
-            true
-        })
-        .on_cancel(|_, _, _| true)
-        .trigger(Button::new("open").label("保存文档"))
+    Dialog::new(sample_text!("保存更改", "Save changes"), |_, _| {
+        sample_text!("确认保存当前文档？", "Save the current document?")
+    })
+    .width(px(360.))
+    .configured(props)
+    .on_ok(|_, w, cx| {
+        Toast::new(sample_text!("已保存", "Saved")).show(w, cx);
+        true
+    })
+    .on_cancel(|_, _, _| true)
+    .trigger(Button::new("open").label(sample_text!("保存文档", "Save document")))
 }
 
 pub(in super::super) fn virtual_list(
@@ -103,7 +108,11 @@ pub(in super::super) fn virtual_list(
         "records",
         cx.entity(),
         sizes.clone(),
-        move |_, i, _, _| div().h(sizes[i].height).child(format!("记录 {:05}", i + 1)),
+        move |_, i, _, _| {
+            div()
+                .h(sizes[i].height)
+                .child(local_fmt!("记录 {:05}", "Record {:05}", i + 1))
+        },
     ))
 }
 
@@ -116,8 +125,22 @@ pub(in super::super) fn accordion(
     let expanded = state.read(cx).clone();
     Accordion::new("settings")
         .expanded(expanded)
-        .item(AccordionItem::new("general", "常规", "应用语言与启动选项"))
-        .item(AccordionItem::new("advanced", "高级", "渲染设备与缓存"))
+        .item(
+            AccordionItem::new(
+                "general",
+                sample_text!("常规", "General"),
+                sample_text!("应用语言与启动选项", "App language and startup options"),
+            )
+            .nested(props, 0),
+        )
+        .item(
+            AccordionItem::new(
+                "advanced",
+                sample_text!("高级", "Advanced"),
+                sample_text!("渲染设备与缓存", "Renderer and cache"),
+            )
+            .nested(props, 1),
+        )
         .configured(props)
         .on_change(move |keys, w, cx| {
             state.update(cx, |s, _| *s = keys.to_vec());
@@ -139,9 +162,9 @@ pub(in super::super) fn slider(
     });
     div().w_full().child(
         Slider::new(&volume)
-            .label("音量")
+            .label(sample_text!("音量", "Volume"))
             .configured(props)
-            .on_release(|v, _, _| println!("音量 {v}")),
+            .on_release(|v, _, _| println!("{}", local_fmt!("音量 {v}", "Volume {v}"))),
     )
 }
 
@@ -151,8 +174,8 @@ pub(in super::super) fn popover(
     props: &Props,
 ) -> impl IntoElement {
     Popover::new("details")
-        .label("查看提示")
-        .child("按 Esc 关闭")
+        .label(sample_text!("查看提示", "View tip"))
+        .child(sample_text!("按 Esc 关闭", "Press Esc to close"))
         .configured(props)
 }
 
@@ -163,9 +186,13 @@ pub(in super::super) fn toast(
 ) -> impl IntoElement {
     let configure = props.configurator::<Toast>();
     Button::new("notify")
-        .label("发送通知")
+        .label(sample_text!("发送通知", "Send notification"))
         .on_click(move |_, w, cx| {
-            configure(Toast::new("文档已保存").title("提示")).show(w, cx);
+            configure(
+                Toast::new(sample_text!("文档已保存", "Document saved"))
+                    .title(sample_text!("提示", "Tip")),
+            )
+            .show(w, cx);
         })
 }
 
@@ -177,8 +204,8 @@ pub(in super::super) fn collapsible(
     let state = w.use_keyed_state("visibility", cx, |_, _| false);
     let open = *state.read(cx);
     Collapsible::new("details")
-        .label("更多信息")
-        .content("文档大小 12 KB")
+        .label(sample_text!("更多信息", "More information"))
+        .content(sample_text!("文档大小 12 KB", "File size 12 KB"))
         .open(open)
         .configured(props)
         .on_change(move |v, w, cx| {
@@ -196,9 +223,9 @@ pub(in super::super) fn segments(
     let selected = state.read(cx).clone();
     Segments::new("scope")
         .items([
-            Segment::new("day", "日"),
-            Segment::new("week", "周"),
-            Segment::new("month", "月"),
+            Segment::new("day", sample_text!("日", "Day")),
+            Segment::new("week", sample_text!("周", "Week")),
+            Segment::new("month", sample_text!("月", "Month")),
         ])
         .selected(selected)
         .configured(props)
@@ -230,7 +257,7 @@ pub(in super::super) fn date(
 ) -> impl IntoElement {
     let state = w.use_keyed_state("date", cx, DatePickerState::new);
     DatePicker::new(&state)
-        .placeholder("选择日期")
+        .placeholder(sample_text!("选择日期", "Choose date"))
         .configured(props)
 }
 pub(in super::super) fn date_range(
@@ -240,7 +267,7 @@ pub(in super::super) fn date_range(
 ) -> impl IntoElement {
     let state = w.use_keyed_state("period", cx, DatePickerState::range);
     DatePicker::new(&state)
-        .placeholder("开始与结束日期")
+        .placeholder(sample_text!("开始与结束日期", "Start and end dates"))
         .configured(props)
 }
 pub(in super::super) fn color(
@@ -249,7 +276,9 @@ pub(in super::super) fn color(
     props: &Props,
 ) -> impl IntoElement {
     let state = w.use_keyed_state("paint", cx, ColorPickerState::new);
-    ColorPicker::new(&state).label("强调色").configured(props)
+    ColorPicker::new(&state)
+        .label(sample_text!("强调色", "Accent"))
+        .configured(props)
 }
 pub(in super::super) fn time_field(
     w: &mut Window,
@@ -266,13 +295,13 @@ pub(in super::super) fn command(
 ) -> impl IntoElement {
     let state = w.use_keyed_state("commands", cx, CommandState::new);
     Command::new(&state)
-        .placeholder("搜索命令")
-        .item(CommandItem::new("new", "新建文件"))
-        .item(CommandItem::new("save", "保存文档"))
+        .placeholder(sample_text!("搜索命令", "Find a command"))
+        .item(CommandItem::new("new", sample_text!("新建文件", "New file")).nested(props, 0))
+        .item(CommandItem::new("save", sample_text!("保存文档", "Save document")).nested(props, 1))
         .height(px(132.))
         .configured(props)
         .on_confirm(|key, w, cx| {
-            Toast::new(format!("执行 {key}")).show(w, cx);
+            Toast::new(local_fmt!("执行 {key}", "Run {key}")).show(w, cx);
         })
 }
 pub(in super::super) fn list_view(
@@ -283,8 +312,8 @@ pub(in super::super) fn list_view(
     let state = w.use_keyed_state("documents", cx, |w, cx| {
         List::state(
             [
-                ListItem::new("doc", "季度报告"),
-                ListItem::new("design", "组件画廊"),
+                ListItem::new("doc", sample_text!("季度报告", "Quarterly report")).nested(props, 0),
+                ListItem::new("design", sample_text!("组件画廊", "Gallery")).nested(props, 1),
             ],
             w,
             cx,
@@ -292,7 +321,7 @@ pub(in super::super) fn list_view(
     });
     div().w_full().h(px(144.)).child(
         List::new(&state)
-            .search_placeholder("搜索文档")
+            .search_placeholder(sample_text!("搜索文档", "Search documents"))
             .configured(props),
     )
 }
@@ -304,24 +333,27 @@ pub(in super::super) fn editor(
     let state = w.use_keyed_state("editor", cx, |w, cx| {
         EditorState::new(w, cx).default_value("fn main() {}")
     });
-    div()
-        .w_full()
-        .h(px(136.))
-        .child(Editor::new(&state).label("编辑源码").configured(props))
+    div().w_full().h(px(136.)).child(
+        Editor::new(&state)
+            .label(sample_text!("编辑源码", "Edit source"))
+            .configured(props),
+    )
 }
 pub(in super::super) fn stepper(
     w: &mut Window,
     cx: &mut Context<View>,
-    _props: &Props,
+    props: &Props,
 ) -> impl IntoElement {
-    w.use_keyed_state("quantity", cx, |_, cx| Stepper::new(5, 1..=100, cx))
+    w.use_keyed_state("quantity", cx, |_, cx| {
+        Stepper::new(5, 1..=100, cx).configured(props)
+    })
 }
 pub(in super::super) fn recorder(
     w: &mut Window,
     cx: &mut Context<View>,
-    _props: &Props,
+    props: &Props,
 ) -> impl IntoElement {
     w.use_keyed_state("shortcut", cx, |_, cx| {
-        ShortcutRecorder::new("Ctrl+Shift+P", cx)
+        ShortcutRecorder::new("Ctrl+Shift+P", cx).configured(props)
     })
 }

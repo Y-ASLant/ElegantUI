@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+范围、步进和当前值来自 SliderState。拖动滑块或按方向键调整音量，右侧同步显示百分比。
+
 Keep SliderState in the host. Set bounds and step on the state. A vertical slider needs a parent height. Reverse only changes the fill of a single-value slider. Use on_release for the final value.
 
-拖动滑块或按方向键调整音量，右侧同步显示百分比。
+Drag the thumb or use the keyboard to change volume.
 
-[Gallery · slider](../../examples/gallery/essentials.rs#L124) · [API](../../API.md) · [Index](README.md)
+[Gallery · slider](../../examples/gallery/essentials.rs#L137) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -31,12 +33,38 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
             .label("音量")
             .with_size(ControlSize::Medium)
             .disabled(false)
-            .on_release(|v, _, _| println!("音量 {v}")),
+            .on_release(|v, _, _| println!("{}", format!("音量 {v}"))),
     )
 }
 ```
 
-Traits · `Sizable` · `Disableable` · `OnChange`
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let volume = w.use_keyed_state("volume", cx, |_, _| {
+        SliderState::new()
+            .min(0.)
+            .max(100.)
+            .step(1.)
+            .default_value(50.)
+    });
+    div().w_full().child(
+        Slider::new(&volume)
+            .label("Volume")
+            .with_size(ControlSize::Medium)
+            .disabled(false)
+            .on_release(|v, _, _| println!("{}", format!("Volume {v}"))),
+    )
+}
+```
+
+</details>
+
+Traits · `Sizable` · `Disableable` · `OnChange` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 

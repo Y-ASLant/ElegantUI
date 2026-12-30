@@ -1,3 +1,4 @@
+use super::super::locale::english as gallery_english;
 use super::super::locale::tr;
 use super::*;
 
@@ -353,7 +354,7 @@ impl Inspector {
                                 }
                                 s.choice.options.push(OptionRow {
                                     key: format!("item{i}"),
-                                    label: format!("选项 {i}"),
+                                    label: local_fmt!("选项 {i}", "Option {i}"),
                                     disabled: false,
                                 });
                             })

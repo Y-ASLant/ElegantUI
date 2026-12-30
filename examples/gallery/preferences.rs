@@ -1,4 +1,5 @@
 //! User preferences for the Gallery host. Library consumers own their own storage.
+use super::locale::english as gallery_english;
 use super::locale::tr;
 use super::{Gallery, Section, View, theme, ui};
 use gpui_kit::{
@@ -249,7 +250,10 @@ impl Profile {
             Some(Ok(options)) => (options, None),
             Some(Err(error)) => (
                 Options::default(),
-                Some(format!("无法读取已保存的设置，已使用默认值。{error}")),
+                Some(local_fmt!(
+                    "无法读取已保存的设置，已使用默认值。{error}",
+                    "Could not load saved settings. Using defaults. {error}"
+                )),
             ),
             None => (
                 Options::default(),
@@ -472,16 +476,23 @@ fn change(ui: &mut View, w: &mut Window, cx: &mut Context<View>, edit: impl FnOn
         cx.refresh_windows();
     }
     if let Some(path) = &profile.path {
-        profile.error = next
-            .save(path)
-            .err()
-            .map(|err| format!("无法保存设置，本次更改仅在当前运行期间生效。{err}"));
+        profile.error = next.save(path).err().map(|err| {
+            local_fmt!(
+                "无法保存设置，本次更改仅在当前运行期间生效。{err}",
+                "Could not save settings. Changes apply to this session only. {err}"
+            )
+        });
     }
+    let language_changed = next.english != previous.english;
     if next.developer_mode != previous.developer_mode {
         let enabled = next.developer_mode;
         if let Some(inspector) = ui.model_mut().inspector.as_mut() {
             inspector.set_developer_mode(enabled);
         }
+    }
+    if language_changed {
+        ui.close_select();
+        ui.model_mut().switch_language(previous.english, w, cx);
     }
     cx.notify();
 }

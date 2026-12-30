@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+行高由宿主给定，按视口构造行。滚动浏览一万行不同高度的记录。可直接跳到开头或末尾，点击行选中。
+
 Supply row sizes and render only the requested index range.
 
-滚动浏览一万行不同高度的记录。可直接跳到开头或末尾，点击行选中。
+Scroll 10,000 rows or jump to either end of the list.
 
-[Gallery · virtual_list](../../examples/gallery/controls.rs#L455) · [API](../../API.md) · [Index](README.md)
+[Gallery · virtual_list](../../examples/gallery/controls.rs#L476) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -37,6 +39,38 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
     ))
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let sizes = w
+        .use_keyed_state("sizes", cx, |_, _| {
+            std::rc::Rc::new(
+                (0..10_000)
+                    .map(|i| kit::size(px(0.), px(if i % 5 == 0 { 32. } else { 24. })))
+                    .collect::<Vec<_>>(),
+            )
+        })
+        .read(cx)
+        .clone();
+    div().w_full().h(px(140.)).child(VirtualList::new(
+        "records",
+        cx.entity(),
+        sizes.clone(),
+        move |_, i, _, _| {
+            div()
+                .h(sizes[i].height)
+                .child(format!("Record {:05}", i + 1))
+        },
+    ))
+}
+```
+
+</details>
 
 ## 构造与属性 · Construction and properties
 

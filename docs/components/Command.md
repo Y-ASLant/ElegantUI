@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+初始没有条目，高亮与确认分离。按名称或关键词筛选命令，用上下键选择、回车执行。Esc 清空搜索或关闭面板。
+
 Use header, footer and empty for custom slots. on_change reports the highlighted key. Only on_confirm executes a command.
 
-按名称或关键词筛选命令，用上下键选择、回车执行。Esc 清空搜索或关闭面板。
+Filter commands. Move the highlight and press Enter to run one.
 
-[Gallery · command](../../examples/gallery/advanced.rs#L290) · [API](../../API.md) · [Index](README.md)
+[Gallery · command](../../examples/gallery/advanced.rs#L301) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -32,7 +34,29 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
 }
 ```
 
-Traits · `Sizable` · `OnChange`
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("commands", cx, CommandState::new);
+    Command::new(&state)
+        .placeholder("Find a command")
+        .item(CommandItem::new("new", "New file"))
+        .item(CommandItem::new("save", "Save document"))
+        .height(px(132.))
+        .with_size(ControlSize::Medium)
+        .on_confirm(|key, w, cx| {
+            Toast::new(format!("Run {key}")).show(w, cx);
+        })
+}
+```
+
+</details>
+
+Traits · `Sizable` · `OnChange` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 

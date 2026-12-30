@@ -669,7 +669,7 @@ async fn capture_windows(view: Entity<View>, cx: &mut gpui_kit::AsyncWindowConte
         cx.update(|w, cx| view.update(cx, |ui, cx| super::open(ui, color, w, cx)))?;
         let mut capture_mode = |index| -> Result<RgbaImage> {
             cx.update(|_, cx| {
-                let picker = view.read(cx).model().patterns.color.clone();
+                let picker = view.read(cx).model().examples.patterns.color.clone();
                 picker.update(cx, |state, cx| {
                     state.set_open(true, cx);
                     state.set_active_tab(index, cx);
@@ -686,7 +686,7 @@ async fn capture_windows(view: Entity<View>, cx: &mut gpui_kit::AsyncWindowConte
         channels.save(dir.join(format!("{name}-color-hsla.png")))?;
         cx.update(|w, cx| {
             view.update(cx, |ui, cx| {
-                ui.model().patterns.color.update(cx, |state, cx| {
+                ui.model().examples.patterns.color.update(cx, |state, cx| {
                     state.set_open(false, cx);
                     state.set_active_tab(0, cx);
                 });
@@ -701,7 +701,11 @@ async fn capture_windows(view: Entity<View>, cx: &mut gpui_kit::AsyncWindowConte
 /// Exercise property editing on a real platform window without clicking
 /// external actions. Verify changes to both the emitted code and the scene.
 async fn inspect(view: Entity<View>, cx: &mut gpui_kit::AsyncWindowContext) -> Result<()> {
-    let dir = repository().join("target/visual/inspector");
+    let dir = repository().join(if super::locale::english() {
+        "target/visual/inspector-en"
+    } else {
+        "target/visual/inspector"
+    });
     std::fs::create_dir_all(&dir)?;
     let mut report = String::new();
     for entry in ENTRIES {
@@ -743,11 +747,51 @@ async fn inspect(view: Entity<View>, cx: &mut gpui_kit::AsyncWindowContext) -> R
                 entry.id
             );
             std::fs::write(&file, code.as_bytes())?;
-            if matches!(entry.id, "button" | "switch" | "dock" | "progress") {
+            if matches!(
+                entry.id,
+                "button"
+                    | "switch"
+                    | "dock"
+                    | "progress"
+                    | "select"
+                    | "form"
+                    | "input_group"
+                    | "command"
+                    | "accordion"
+                    | "shell"
+                    | "status_bar"
+            ) {
                 w.render_to_image()?.save(file.with_extension("png"))?;
             }
             Ok(())
         })??;
+        let api = match entry.id {
+            "button" => Some(("Button", "on_click")),
+            "select" => Some(("Select", "menu_width")),
+            "form" => Some(("FormField", "required")),
+            "command" => Some(("CommandItem", "keywords")),
+            "list_view" => Some(("ListItem", "suffix")),
+            "virtual_list" => Some(("VirtualList", "new")),
+            "diff" => Some(("Diff", "on_text_click")),
+            _ => None,
+        };
+        if let Some((ty, key)) = api {
+            cx.update(|w, cx| -> Result<()> {
+                let available = view.update(cx, |ui, cx| {
+                    ui.model_mut()
+                        .inspector
+                        .as_mut()
+                        .is_some_and(|lab| lab.show_method(ty, key, w, cx))
+                });
+                ensure!(available, "Cannot inspect {ty}.{key}");
+                w.refresh();
+                w.draw(cx).clear(cx);
+                w.draw(cx).clear(cx);
+                w.render_to_image()?
+                    .save(dir.join(format!("{ty}-{key}.png")))?;
+                Ok(())
+            })??;
+        }
         report.push_str(entry.id);
         report.push('\n');
         cx.background_executor()

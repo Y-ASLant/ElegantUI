@@ -164,7 +164,7 @@ fn motion_sweep() {
             }),
             "pagination" => {
                 assert_ne!(before, hover, "pagination missing hover feedback");
-                cx.update(|_, cx| assert_eq!(root.read(cx).model().controls.page, 2));
+                cx.update(|_, cx| assert_eq!(root.read(cx).model().examples.controls.page, 2));
             }
             "link" => cx.update(|_, cx| assert_eq!(root.read(cx).model().general.link_visits, 1)),
             "rating" => {

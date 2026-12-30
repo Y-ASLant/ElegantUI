@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+调用 show 或触发器打开，基础面板默认宽 456 px。在普通 GPUI 视图的窗口层确认，关闭后显示通知。
+
 Basic panels use the Fluent host. Modal options such as on_ok and on_cancel select the Kit dialog stack. Return false to keep the dialog open. Provide footer buttons explicitly.
 
-在普通 GPUI 视图的窗口层确认，关闭后显示通知。
+Confirm or cancel an action in the current window.
 
-[Gallery · window_dialog](../../examples/gallery/api.rs#L185) · [API](../../API.md) · [Index](README.md)
+[Gallery · window_dialog](../../examples/gallery/api.rs#L187) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -29,6 +31,26 @@ pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElem
         .trigger(Button::new("open").label("保存文档"))
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    Dialog::new("Save changes", |_, _| "Save the current document?")
+        .width(px(360.))
+        .on_ok(|_, w, cx| {
+            Toast::new("Saved").show(w, cx);
+            true
+        })
+        .on_cancel(|_, _, _| true)
+        .trigger(Button::new("open").label("Save document"))
+}
+```
+
+</details>
 
 ## 构造与属性 · Construction and properties
 

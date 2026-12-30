@@ -249,6 +249,108 @@ mod ui {
     }
 
     #[test]
+    fn searchable_select_announces_keyboard_movement_without_stealing_input_focus() {
+        let mut app = TestAppContext::single();
+        let (model, cx) = setup(&mut app);
+        cx.simulate_accessibility_activation();
+        cx.update(|_, cx| {
+            model.update(cx, |demo, cx| {
+                demo.extensions = true;
+                cx.notify();
+            })
+        });
+        draw(cx);
+        click(cx, "select-trigger");
+        cx.simulate_keystrokes("down");
+        draw(cx);
+        cx.update(|w, cx| {
+            let tree: serde_json::Value =
+                serde_json::from_str(&w.debug_a11y_tree_json().unwrap()).unwrap();
+            let nodes = tree["nodes"].as_object().unwrap();
+            assert!(
+                nodes
+                    .values()
+                    .any(|n| n["aria"]["role"] == "Status" && n["aria"]["label"] == "SVG")
+            );
+            assert_eq!(model.read(cx).picks, 0);
+        });
+        cx.simulate_input("Web");
+        draw(cx);
+        cx.simulate_keystrokes("enter");
+        draw(cx);
+        cx.update(|_, cx| {
+            assert_eq!(model.read(cx).selected.as_ref(), "webp");
+            assert_eq!(model.read(cx).picks, 1);
+        });
+    }
+
+    #[test]
+    fn confirming_ime_preedit_does_not_also_confirm_a_filtered_option() {
+        use kit::EntityInputHandler;
+        use std::{cell::RefCell, rc::Rc};
+
+        let mut app = TestAppContext::single();
+        let (model, cx) = setup(&mut app);
+        let inputs = Rc::new(RefCell::new(Vec::new()));
+        let observed = inputs.clone();
+        let _subscription = cx.update(|_, cx| {
+            cx.observe_new::<InputState>(move |_, _, cx| {
+                observed.borrow_mut().push(cx.weak_entity());
+            })
+        });
+        model.update(cx, |demo, cx| {
+            demo.extensions = true;
+            cx.notify();
+        });
+        draw(cx);
+        click(cx, "select-trigger");
+        cx.simulate_input("W");
+        draw(cx);
+        let input = cx.update(|w, cx| {
+            let input = inputs
+                .borrow()
+                .iter()
+                .filter_map(|item| item.upgrade())
+                .find(|item| item.read(cx).focus_handle(cx).is_focused(w))
+                .expect("the search field owns keyboard focus");
+            input.update(cx, |state, cx| {
+                state.replace_and_mark_text_in_range(None, "中文", Some(2..2), w, cx);
+            });
+            input
+        });
+        draw(cx);
+        cx.simulate_keystrokes("escape");
+        draw(cx);
+        assert!(cx.debug_bounds("choice-search").is_some());
+        cx.update(|w, cx| {
+            assert_eq!(input.read(cx).value().as_ref(), "W");
+            assert!(!input.read(cx).is_composing());
+            input.update(cx, |state, cx| {
+                state.replace_and_mark_text_in_range(None, "eb", Some(2..2), w, cx);
+            });
+        });
+        draw(cx);
+        for key in ["down", "enter"] {
+            cx.update(|_, cx| assert!(input.read(cx).is_composing(), "preedit ended before {key}"));
+            cx.simulate_keystrokes(key);
+            draw(cx);
+            assert!(cx.debug_bounds("choice-search").is_some(), "{key}");
+        }
+        cx.update(|w, cx| {
+            assert_eq!(model.read(cx).picks, 0);
+            assert!(input.read(cx).focus_handle(cx).is_focused(w));
+            input.update(cx, |state, cx| state.unmark_text(w, cx));
+        });
+        draw(cx);
+        cx.simulate_keystrokes("enter");
+        draw(cx);
+        cx.update(|_, cx| {
+            assert_eq!(model.read(cx).selected.as_ref(), "webp");
+            assert_eq!(model.read(cx).picks, 1);
+        });
+    }
+
+    #[test]
     fn filtered_select_handles_empty_disabled_and_reopen_without_committing_twice() {
         let mut app = TestAppContext::single();
         let (model, cx) = setup(&mut app);

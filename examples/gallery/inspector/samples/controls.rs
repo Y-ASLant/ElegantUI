@@ -17,9 +17,9 @@ pub(in super::super) fn interval_input(
         .gap_1()
         .child(
             TextField::new(&state)
-                .label("刷新间隔")
-                .prefix("每")
-                .suffix("分钟")
+                .label(sample_text!("刷新间隔", "Refresh interval"))
+                .prefix(sample_text!("每", "Every"))
+                .suffix(sample_text!("分钟", "minutes"))
                 .placeholder("1–60")
                 .invalid(error)
                 .configured(props)
@@ -29,7 +29,10 @@ pub(in super::super) fn interval_input(
             d.child(
                 div()
                     .text_color(Palette::current(cx).danger)
-                    .child("请输入 1–60 的整数"),
+                    .child(sample_text!(
+                        "请输入 1–60 的整数",
+                        "Enter an integer from 1 to 60"
+                    )),
             )
         })
 }
@@ -41,7 +44,7 @@ pub(in super::super) fn sync_switch(
     let value = w.use_keyed_state("sync", cx, |_, _| false);
     let checked = *value.read(cx);
     Switch::new("sync-switch")
-        .label("自动同步")
+        .label(sample_text!("自动同步", "Auto sync"))
         .label_side(Side::Right)
         .checked(checked)
         .color(Palette::current(cx).success)
@@ -57,11 +60,14 @@ pub(in super::super) fn review_popover(
     props: &Props,
 ) -> impl IntoElement {
     Popover::new("review")
-        .label("查看导出说明")
+        .label(sample_text!("查看导出说明", "Export details"))
         .icon("InfoIcon")
         .offset(design::space::RELATED)
         .overlay_closable(false)
-        .child("导出会保留原图。按 Esc 关闭说明。")
+        .child(sample_text!(
+            "导出会保留原图。按 Esc 关闭说明。",
+            "Export keeps the original. Press Esc to close."
+        ))
         .configured(props)
 }
 pub(in super::super) fn button_group(
@@ -74,15 +80,19 @@ pub(in super::super) fn button_group(
     ButtonGroup::new("align-buttons")
         .outline()
         .children(
-            ["左对齐", "居中", "右对齐"]
-                .into_iter()
-                .enumerate()
-                .map(|(i, text)| {
-                    GroupButton::new(i)
-                        .label(text)
-                        .selected(selected.contains(&i))
-                        .aria_selected(selected.contains(&i))
-                }),
+            [
+                sample_text!("左对齐", "Align left"),
+                sample_text!("居中", "Center"),
+                sample_text!("右对齐", "Align right"),
+            ]
+            .into_iter()
+            .enumerate()
+            .map(|(i, text)| {
+                GroupButton::new(i)
+                    .label(text)
+                    .selected(selected.contains(&i))
+                    .aria_selected(selected.contains(&i))
+            }),
         )
         .configured(props)
         .on_change(move |keys, w, cx| {
@@ -98,7 +108,7 @@ pub(in super::super) fn toggle_button(
     let state = w.use_keyed_state("pinned", cx, |_, _| false);
     let checked = *state.read(cx);
     Toggle::new("pin")
-        .label("置顶")
+        .label(sample_text!("置顶", "Pin"))
         .outline()
         .checked(checked)
         .configured(props)
@@ -115,14 +125,18 @@ pub(in super::super) fn toggle_group(
     let state = w.use_keyed_state("styles", cx, |_, _| vec![true, false, false]);
     let checks = state.read(cx).clone();
     ToggleGroup::new("format")
-        .accessibility_label("格式")
+        .accessibility_label(sample_text!("格式", "Format"))
         .outline()
         .segmented()
         .children(
-            ["粗体", "斜体", "下划线"]
-                .into_iter()
-                .enumerate()
-                .map(|(i, name)| Toggle::new(i).label(name).checked(checks[i])),
+            [
+                sample_text!("粗体", "Bold"),
+                sample_text!("斜体", "Italic"),
+                sample_text!("下划线", "Underline"),
+            ]
+            .into_iter()
+            .enumerate()
+            .map(|(i, name)| Toggle::new(i).label(name).checked(checks[i])),
         )
         .configured(props)
         .on_change(move |v, w, cx| {
@@ -139,7 +153,7 @@ pub(in super::super) fn input_group(
         InputState::new(w, cx).default_value("example.org")
     });
     InputGroup::new("url")
-        .aria_label("域名")
+        .aria_label(sample_text!("域名", "Domain"))
         .input(InputGroupInput::new(&state).text_left())
         .addon(InputGroupAddon::new("protocol").child(InputGroupText::new().child("https://")))
         .addon(
@@ -147,7 +161,7 @@ pub(in super::super) fn input_group(
                 .align(InputGroupAddonAlignment::InlineEnd)
                 .child(
                     InputGroupButton::new("clear")
-                        .label("清空")
+                        .label(sample_text!("清空", "Clear"))
                         .on_click(move |_, w, cx| {
                             state.update(cx, |s, cx| {
                                 s.set_value("", w, cx);
@@ -168,7 +182,7 @@ pub(in super::super) fn otp_input(
         .groups(2)
         .configured(props)
         .on_complete(|_, w, cx| {
-            Toast::new("已填满六位数字").show(w, cx);
+            Toast::new(sample_text!("已填满六位数字", "All six digits entered")).show(w, cx);
         })
 }
 pub(in super::super) fn vertical_slider(
@@ -185,7 +199,7 @@ pub(in super::super) fn vertical_slider(
     });
     div().h(px(112.)).child(
         Slider::new(&volume)
-            .label("音量")
+            .label(sample_text!("音量", "Volume"))
             .vertical()
             .reverse()
             .configured(props),
@@ -197,7 +211,18 @@ pub(in super::super) fn data_grid(
     props: &Props,
 ) -> impl IntoElement {
     let state = w.use_keyed_state("cells", cx, |w, cx| {
-        DataGridState::new(["项目", "数量"], [["画板", "12"], ["图标", "32"]], w, cx)
+        DataGridState::new(
+            [
+                sample_text!("项目", "Project"),
+                sample_text!("数量", "Quantity"),
+            ],
+            [
+                [sample_text!("画板", "Artboard"), "12"],
+                [sample_text!("图标", "Icon"), "32"],
+            ],
+            w,
+            cx,
+        )
     });
     div()
         .w_full()
@@ -213,7 +238,7 @@ pub(in super::super) fn date_time_picker(
         DateTimePicker::state(TimePrecision::Minute, w, cx)
     });
     DateTimePicker::new(&state)
-        .placeholder("日期与时间")
+        .placeholder(sample_text!("日期与时间", "Date and time"))
         .clearable(true)
         .configured(props)
 }
@@ -223,7 +248,9 @@ pub(in super::super) fn masked_input(
     props: &Props,
 ) -> impl IntoElement {
     let state = w.use_keyed_state("mask", cx, |w, cx| MaskedInput::state("AA-9999", w, cx));
-    MaskedInput::new(&state).label("编号").configured(props)
+    MaskedInput::new(&state)
+        .label(sample_text!("编号", "ID"))
+        .configured(props)
 }
 pub(in super::super) fn number_input(
     w: &mut Window,
@@ -235,7 +262,7 @@ pub(in super::super) fn number_input(
     });
     NumberInput::new(&state)
         .unit("px")
-        .label("间距")
+        .label(sample_text!("间距", "Gap"))
         .configured(props)
 }
 pub(in super::super) fn auto_complete(
@@ -257,9 +284,12 @@ pub(in super::super) fn file_drop_zone(
     let count = *state.read(cx);
     let simulate = state.clone();
     let label = if count == 0 {
-        "拖入文件或点击模拟添加".to_owned()
+        sample_text!("拖入文件或点击模拟添加", "Drop files or click to simulate").to_owned()
     } else {
-        format!("已选择 {count} 项，点击清空")
+        local_fmt!(
+            "已选择 {count} 项，点击清空",
+            "{count} selected. Click to clear."
+        )
     };
     FileDropZone::new("drop")
         .label(label)
@@ -279,11 +309,15 @@ pub(in super::super) fn property_grid(
     props: &Props,
 ) -> impl IntoElement {
     let state = w.use_keyed_state("properties", cx, |_, _| {
-        Property::new("title", "显示标题", PropertyValue::Toggle(true))
+        Property::new(
+            "title",
+            sample_text!("显示标题", "Show title"),
+            PropertyValue::Toggle(true),
+        )
     });
     let field = state.read(cx).clone();
     PropertyGrid::new("props")
-        .group("卡片属性", [field])
+        .group(sample_text!("卡片属性", "Card properties"), [field])
         .configured(props)
         .on_change(move |v, w, cx| {
             state.update(cx, |s, _| *s = v.clone());
@@ -299,14 +333,14 @@ pub(in super::super) fn event_timeline(
     let keys = state.read(cx).clone();
     Timeline::new("history")
         .item(
-            TimelineItem::new("build", "构建")
+            TimelineItem::new("build", sample_text!("构建", "Build"))
                 .timestamp("09:12")
-                .detail("已完成"),
+                .detail(sample_text!("已完成", "Complete")),
         )
         .item(
-            TimelineItem::new("ship", "发布")
+            TimelineItem::new("ship", sample_text!("发布", "Release"))
                 .timestamp("09:15")
-                .detail("等待确认"),
+                .detail(sample_text!("等待确认", "Awaiting confirmation")),
         )
         .expanded(keys)
         .configured(props)
@@ -324,8 +358,14 @@ pub(in super::super) fn tour(
     let stops = w
         .use_keyed_state("targets", cx, |_, _| {
             [
-                TourStep::new("第一步", "新建项目"),
-                TourStep::new("第二步", "添加收藏"),
+                TourStep::new(
+                    sample_text!("第一步", "Step 1"),
+                    sample_text!("新建项目", "New project"),
+                ),
+                TourStep::new(
+                    sample_text!("第二步", "Step 2"),
+                    sample_text!("添加收藏", "Add favorite"),
+                ),
             ]
         })
         .read(cx)
@@ -336,17 +376,17 @@ pub(in super::super) fn tour(
         .flex()
         .gap_3()
         .items_center()
-        .child(stops[0].target("新建"))
+        .child(stops[0].target(sample_text!("新建", "New")))
         .child(
             Button::new("begin")
-                .label("引导")
+                .label(sample_text!("引导", "Tour"))
                 .configured(props)
                 .on_click(move |_, w, cx| {
                     start.update(cx, |s, _| *s = Some(0));
                     w.refresh();
                 }),
         )
-        .child(stops[1].target("收藏"))
+        .child(stops[1].target(sample_text!("收藏", "Favorite")))
         .child(
             Tour::new("tour")
                 .items(stops)
@@ -368,8 +408,10 @@ pub(in super::super) fn tree_select(
     let keys = state.read(cx).clone();
     TreeSelect::new("selection")
         .item(
-            ChoiceNode::new("project", "项目")
-                .children([ChoiceNode::new("a", "文档"), ChoiceNode::new("b", "图标")]),
+            ChoiceNode::new("project", sample_text!("项目", "Project")).children([
+                ChoiceNode::new("a", sample_text!("文档", "Documents")),
+                ChoiceNode::new("b", sample_text!("图标", "Icon")),
+            ]),
         )
         .selected(keys)
         .configured(props)
@@ -388,8 +430,10 @@ pub(in super::super) fn cascader(
     let keys = state.read(cx).clone();
     Cascader::new("selection")
         .item(
-            ChoiceNode::new("project", "项目")
-                .children([ChoiceNode::new("a", "文档"), ChoiceNode::new("b", "图标")]),
+            ChoiceNode::new("project", sample_text!("项目", "Project")).children([
+                ChoiceNode::new("a", sample_text!("文档", "Documents")),
+                ChoiceNode::new("b", sample_text!("图标", "Icon")),
+            ]),
         )
         .selected(keys)
         .configured(props)
@@ -407,7 +451,10 @@ pub(in super::super) fn transfer_list(
     let state = w.use_keyed_state("choices", cx, |_, _| Vec::<SharedString>::new());
     let keys = state.read(cx).clone();
     TransferList::new("selection")
-        .items([ChoiceNode::new("a", "文档"), ChoiceNode::new("b", "图标")])
+        .items([
+            ChoiceNode::new("a", sample_text!("文档", "Documents")),
+            ChoiceNode::new("b", sample_text!("图标", "Icon")),
+        ])
         .selected(keys)
         .configured(props)
         .on_change(move |v, w, cx| {

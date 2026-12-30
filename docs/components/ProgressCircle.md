@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+初值零，默认确定进度。每次推进 20%，到达 100% 后可重置。
+
 Set a percentage from zero to 100 or use loading(true) for indeterminate work. Provide an accessibility label. Set a larger size when displaying text inside the ring.
 
-每次推进 20%，到达 100% 后可重置。
+Switch between progress and loading indicators.
 
-[Gallery · progress_circle](../../examples/gallery/families.rs#L281) · [API](../../API.md) · [Index](README.md)
+[Gallery · progress_circle](../../examples/gallery/families.rs#L294) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -27,6 +29,24 @@ pub fn sample() -> impl IntoElement {
     child
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample() -> impl IntoElement {
+    let child = ProgressCircle::new("export")
+        .accessibility_label("Export progress")
+        .value(60.0)
+        .loading(false)
+        .with_size(ControlSize::Medium);
+    child
+}
+```
+
+</details>
 
 Traits · `Sizable`
 

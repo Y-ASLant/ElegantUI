@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+默认关闭，显式 open 时由宿主控制。点击按钮打开浮层，切换其中的开关。按 Esc 或点击外部关闭。
+
 Content is built lazily. An explicit open flag makes the popover controlled. A custom trigger should implement Selectable and Disableable.
 
-点击按钮打开浮层，切换其中的开关。按 Esc 或点击外部关闭。
+Open supporting information and dismiss it with Escape.
 
-[Gallery · popover](../../examples/gallery/essentials.rs#L366) · [API](../../API.md) · [Index](README.md)
+[Gallery · popover](../../examples/gallery/essentials.rs#L390) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -27,7 +29,24 @@ pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElem
 }
 ```
 
-Traits · `Sizable` · `Disableable` · `OnChange`
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    Popover::new("details")
+        .label("View tip")
+        .child("Press Esc to close")
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+}
+```
+
+</details>
+
+Traits · `Sizable` · `Disableable` · `OnChange` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 

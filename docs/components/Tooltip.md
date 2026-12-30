@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+触发后显示，移出后关闭。悬停查看带图标的提示内容，点击切换提示文字。
+
 Attach to a trigger and keep keyboard equivalents available without hover.
 
-悬停查看带图标的提示内容，点击切换提示文字。
+Hover over the trigger to see formatted help.
 
-[Gallery · rich_tooltip](../../examples/gallery/integrations.rs#L598) · [API](../../API.md) · [Index](README.md)
+[Gallery · rich_tooltip](../../examples/gallery/integrations.rs#L605) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -26,6 +28,26 @@ pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElem
         })
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElement {
+    kit::base::Button::new("hint")
+        .child("View details")
+        .tooltip(|w, cx| {
+            Tooltip::element(|_, _| {
+                div().child("Read-only preview. Changes will not be saved.")
+            })
+            .build(w, cx)
+        })
+}
+```
+
+</details>
 
 ## 构造与属性 · Construction and properties
 

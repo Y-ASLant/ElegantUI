@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+标题必填，描述、错误、操作和展开内容按需提供。将标题、说明和控件组合成一行，窄屏下自动换行。
+
 A title is required. Description, error, controls and body are optional slots.
 
-将标题、说明和控件组合成一行，窄屏下自动换行。
+Toggle a preference with an icon, title and description.
 
-[Gallery · setting](../../examples/gallery/samples.rs#L2088) · [API](../../API.md) · [Index](README.md)
+[Gallery · setting](../../examples/gallery/samples.rs#L2099) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -34,6 +36,31 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
         )
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("sync", cx, |_, _| true);
+    let enabled = *state.read(cx);
+    SettingCard::new("autosave", "Auto sync")
+        .icon("RefreshIcon")
+        .description("Sync settings on save")
+        .control(
+            Switch::new("enabled")
+                .checked(enabled)
+                .on_change(move |v, w, cx| {
+                    state.update(cx, |s, _| *s = *v);
+                    w.refresh();
+                }),
+        )
+}
+```
+
+</details>
 
 ## 构造与属性 · Construction and properties
 

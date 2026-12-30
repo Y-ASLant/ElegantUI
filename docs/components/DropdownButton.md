@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+主按钮和菜单分别触发，未选择时不提交菜单键。使用右侧箭头选择导出格式，点击左侧主操作预览结果。不会写入文件。
+
 Supply keyed items and on_change for a Fluent menu. For a Kit popup, provide dropdown_menu and optionally a primary button with its own action.
 
-使用右侧箭头选择导出格式，点击左侧主操作预览结果。不会写入文件。
+Choose an export format and activate the primary action.
 
-[Gallery · dropdown_button](../../examples/gallery/controls.rs#L180) · [API](../../API.md) · [Index](README.md)
+[Gallery · dropdown_button](../../examples/gallery/controls.rs#L190) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -36,7 +38,33 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
 }
 ```
 
-Traits · `Sizable` · `Disableable` · `OnChange`
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let format = w.use_keyed_state("format", cx, |_, _| SharedString::from("PNG"));
+    let selected = format.read(cx).clone();
+    DropdownButton::new("export")
+        .label(format!("Export as {selected}"))
+        .items(["PNG", "SVG"].map(|kind| MenuItem::new(kind, kind)))
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+        .on_click(move |_, w, cx| {
+            Toast::new(selected.to_string()).show(w, cx);
+        })
+        .on_change(move |v, w, cx| {
+            format.update(cx, |s, _| *s = v.clone());
+            w.refresh();
+        })
+}
+```
+
+</details>
+
+Traits · `Sizable` · `Disableable` · `OnChange` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 

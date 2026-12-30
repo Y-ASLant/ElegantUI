@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+中性，未提供操作时没有移除行为。点击标签上的关闭按钮移除标签。点击还原恢复所有标签。
+
 Stable ID and optional removal action. Handle removal in the parent collection.
 
-点击标签上的关闭按钮移除标签。点击还原恢复所有标签。
+Compare status colors and remove a tag.
 
-[Gallery · tag](../../examples/gallery/essentials.rs#L404) · [API](../../API.md) · [Index](README.md)
+[Gallery · tag](../../examples/gallery/essentials.rs#L428) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -28,6 +30,25 @@ pub fn sample() -> impl IntoElement {
     child
 }
 ```
+
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample() -> impl IntoElement {
+    let text = "Tag";
+    let child = Tag::new("tag")
+        .label(text)
+        .variant(Status::Success)
+        .with_size(ControlSize::Medium)
+        .disabled(false);
+    child
+}
+```
+
+</details>
 
 Traits · `Sizable` · `Disableable`
 

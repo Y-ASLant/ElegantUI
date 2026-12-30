@@ -1,0 +1,436 @@
+accent	颜色	Accent
+accessibility_id	无障碍标识	Accessibility ID
+accessibility_label	读屏名称	Accessible name
+action	操作	Action
+actions	操作区	Actions
+active	按下样式	Active
+addon	附加控件	Addon
+alignment	对齐方式	Alignment
+anchor	定位锚点	Anchor
+animate	动画	Animate
+animate_scale	量程动效	Animate scale
+annotation_content	批注内容	Annotation content
+annotations	批注列表	Annotations
+appear	入场变化	Appear
+appear_generation	入场版本	Appear generation
+appearance	显示外观	Appearance
+aria_expanded	无障碍展开状态	Expanded state
+aria_label	读屏名称	Accessible name
+aria_selected	无障碍选中状态	Selected state
+arrow	箭头	Arrow
+assertive	立即播报	Assertive
+author	作者	Author
+autohide	自动隐藏	Autohide
+avatar	头像	Avatar
+avatar_slot	头像插槽	Avatar slot
+axis	方向	Axis
+banner	横幅模式	Banner
+bind	绑定字段	Bind
+binding_for_action	查找操作快捷键	Binding for action
+binding_for_action_in	按上下文查找快捷键	Binding for action in
+blockquote_style	引用块样式	Blockquote style
+body	正文	Body
+bordered	边框	Bordered
+boundary	显示边界	Boundary
+build	构建元素	Build
+button	按钮	Button
+button_props	按钮属性	Button props
+candlesticks	蜡烛图	Candlesticks
+captions	图表标题	Captions
+centered	居中显示	Centered
+change_background	变更底色	Change background
+change_indicator	变更标识	Change indicator
+check_icon	选中图标	Check icon
+checked	选中	Checked
+child	子元素	Child
+children	子元素列表	Children
+chrome	窗口外观	Chrome
+cleanable	允许清除	Allow clearing
+clearable	允许清除	Allow clearing
+closable	允许关闭	Closable
+close_button	关闭按钮	Close button
+close_delay	关闭延迟	Close delay
+close_on_outside	点击外部关闭	Close on outside
+code_block_actions	代码块操作	Code block actions
+col_end	结束列	End column
+col_span	跨列数	Column span
+col_start	起始列	Start column
+collapsed	已折叠	Collapsed
+collapsible	折叠方式	Collapsible
+color	颜色	Color
+column_width	列宽	Column width
+columns	列数	Columns
+compact	紧凑模式	Compact
+configure_dialog	配置对话框	Configure dialog
+configure_input	配置原生输入	Configure input
+confirmed	已确认	Confirmed
+content	内容	Content
+content_style	内容样式	Content style
+content_type	输入内容类型	Input content type
+contents	内容列表	Contents
+context_menu	上下文菜单	Context menu
+control	控件	Control
+corner_radius	圆角	Corner radius
+count	数量	Count
+current	当前步骤	Current
+current_page	当前页	Current page
+cursor	十字光标	Cursor
+custom	自定义样式	Custom
+danger	危险状态	Danger
+dashed	虚线	Dashed
+data	图表数据	Data
+decorations	装饰标记	Decorations
+default_open	默认展开	Default open
+default_selected_index	初始选中索引	Default selected index
+delivery	通知渠道	Delivery
+description	说明	Description
+description_fn	自定义说明	Custom description
+detail	详情	Detail
+disabled	禁用	Disabled
+dismiss	关闭	Dismiss
+dot	圆点	Dot
+dropdown_caret	下拉箭头	Dropdown caret
+dropdown_menu	下拉菜单	Dropdown menu
+dropdown_menu_with_anchor	带锚点的下拉菜单	Dropdown menu with anchor
+duration	持续时间	Duration
+ease	缓动曲线	Ease
+element	自定义元素	Element
+empty	空状态视图	Empty
+empty_text	空状态文字	Empty text
+entrance	入场动效	Entrance
+error	错误提示	Error
+expand	展开节点	Expand
+expanded	展开键	Expanded
+export_tsv	导出制表符文本	Export TSV
+featured_colors	推荐颜色	Featured colors
+field	添加字段	Field
+filterable	允许过滤	Filterable
+fixed_cols_border	固定列边框	Fixed cols border
+flash	闪烁强度	Flash
+focus_bordered	焦点边框	Focus bordered
+focus_handle	焦点句柄	Focus handle
+folder	文件夹样式	Folder
+footer	页脚	Footer
+for_control	关联控件	For control
+for_role	字体用途	For role
+format	格式化	Format
+full_width	占满宽度	Full width
+gap	间距	Gap
+global_binding_for_action	全局快捷键	Global binding for action
+grid	网格线	Grid
+group	分组	Group
+group_with_id	带标识分组	Group with id
+groups	分组数	Groups
+gutter_markers	行边标记	Gutter markers
+h	高度	Height
+h_full	占满高度	Full height
+header	标题区	Header
+header_prefix	标题前缀	Header prefix
+header_row_height	表头行高	Header row height
+header_style	标题区样式	Header style
+header_suffix	标题后缀	Header suffix
+header_title_suffix	标题文字后缀	Header title suffix
+header_visible	显示标题区	Header visible
+height	高度	Height
+height_for_rows	行高合计	Height for rows
+highlight_color	高亮颜色	Highlight color
+highlight_matches	高亮匹配项	Highlight matches
+highlights	高亮匹配	Highlights
+horizontal	横向排列	Horizontal
+horizontal_dashed	横向虚线	Horizontal dashed
+horizontal_scrollbar_mode	横向滚动条	Horizontal scrollbar mode
+hover	悬停样式	Hover
+hover_highlight	悬停高亮	Hover highlight
+href	链接地址	URL
+html	HTML 内容	HTML
+hunk_separator	差异块分隔	Hunk separator
+icon	图标	Icon
+icon_size	图标尺寸	Icon size
+id	稳定标识	ID
+id1	带键标识	ID with key
+image_source	图片来源	Image source
+in_app_and_system	应用和系统通知	In app and system
+inactive	非活动状态	Inactive
+indeterminate	不确定状态	Indeterminate
+info	信息状态	Info
+inline	行内显示	Inline
+inline_code_style	行内代码样式	Inline code style
+input	输入区	Input
+interactive	允许交互	Interactive
+invalid	校验错误	Invalid
+is_empty	是否为空	Is empty
+is_open	是否打开	Is open
+is_selected	是否选中	Is selected
+is_sorting	是否排序中	Is sorting
+is_updating	是否更新中	Is updating
+item	添加选项	Item
+item_disabled	禁用选项	Disabled option
+items	选项列表	Items
+items_center	子项居中	Items center
+items_end	子项末端对齐	Items end
+items_start	子项起始对齐	Items start
+jump_button	跳转按钮	Jump button
+key	稳定键	Key
+key_binding	快捷键	Key binding
+keyboard	键盘交互	Keyboard
+keywords	搜索关键词	Keywords
+label	文字	Label
+label_fn	自定义标签	Custom label
+label_indent	标签缩进	Label indent
+label_layout	标签布局	Label layout
+label_side	标签方向	Label side
+label_text_size	标签字号	Label text size
+label_width	标签宽度	Label width
+large	大尺寸	Large
+last_empty_space	末尾空白	Last empty space
+layout	布局方向	Layout
+left	左侧内容	Left
+legend	图例	Legend
+line	曲线	Line
+line_number	显示行号	Line number
+lines	行数	Lines
+link	链接处理	Link
+link_tooltip	链接提示	Link tooltip
+list	关联列表	List
+list_style	列表样式	List style
+loading	加载中	Loading
+loading_icon	加载图标	Loading icon
+margin_top	上边距	Margin top
+markdown	Markdown 内容	Markdown
+markdown_block_parser	Markdown 块解析	Markdown block parser
+markdown_block_renderer	Markdown 块渲染	Markdown block renderer
+markdown_extensions	Markdown 扩展	Markdown extensions
+markdown_mdx	MDX 支持	Markdown MDX
+mask_toggle	显示密码切换	Reveal button
+masked	遮盖内容	Masked
+max	上限	Max
+max_h	最大高度	Maximum height
+max_height	最大高度	Max height
+max_lines	最大行数	Max lines
+max_w	最大宽度	Maximum width
+max_width	最大宽度	Max width
+measure	测量布局	Measure
+media	媒体内容	Media
+menu	菜单	Menu
+menu_accessibility_label	菜单读屏名称	Accessible menu name
+menu_max_h	菜单最大高度	Maximum menu height
+menu_width	菜单宽度	Menu width
+menu_with_check	带选中标记的菜单	Menu with check
+menu_with_disabled	可禁用菜单	Menu with disabled
+menu_with_icon	带图标菜单	Menu with icon
+menu_with_icon_and_disabled	带图标的可禁用菜单	Menu with icon and disabled
+menu_with_icon_disabled	禁用图标菜单	Menu with icon disabled
+message	消息内容	Message
+motion	动效	Motion
+motion_id	动效标识	Motion id
+mouse_button	鼠标按键	Mouse button
+move_column	移动列	Move column
+multi_select	允许多选	Multi select
+multiple	多选	Multiple
+name	名称	Name
+new	构造	Constructor
+notice	提示信息	Notice
+number_of_months	显示月份数	Number of months
+numeric_columns	数值列	Numeric columns
+offset	偏移量	Offset
+on_add_annotation	新增批注	On add annotation
+on_cancel	取消	On cancel
+on_change	值变化	Change
+on_clear	清除	On clear
+on_click	点击	On click
+on_close	关闭时	On close
+on_complete	输入完成	On complete
+on_confirm	确认	On confirm
+on_copied	复制完成	On copied
+on_enter	按下回车	Enter key
+on_event	原始事件	On event
+on_hover	悬停	On hover
+on_line_click	点击行	On line click
+on_line_hover	悬停行	On line hover
+on_link_click	点击链接	On link click
+on_link_hover	悬停链接	On link hover
+on_mouse_down	按下鼠标	On mouse down
+on_mouse_enter	指针进入	On mouse enter
+on_ok	确认操作	Confirm
+on_open_change	展开变化	On open change
+on_paste	粘贴时	On paste
+on_query	搜索词变化	On query
+on_release	释放	Release
+on_remove	移除时	On remove
+on_reorder	重排时	On reorder
+on_request	请求子项	Load children
+on_resize	尺寸变化	On resize
+on_retry	请求重试	On retry
+on_reveal	内容显示	On reveal
+on_select	选中候选	On select
+on_submit	提交	On submit
+on_task_toggle	切换任务	On task toggle
+on_text_click	点击文本	On text click
+on_text_hover	悬停文本	On text hover
+on_toggle	切换时	On toggle
+on_toggle_click	点击切换项	On toggle click
+on_token_click	点击标记	On token click
+on_token_hover	悬停标记	On token hover
+once	仅执行一次	Once
+open	打开状态	Open
+open_delay	打开延迟	Open delay
+outline	描边	Outline
+overlay	显示遮罩	Overlay
+overlay_closable	点击遮罩关闭	Overlay closable
+page	添加页面	Page
+pages	页面列表	Pages
+paint	绘制	Paint
+panel	面板	Panel
+patch_rows	局部更新行	Patch rows
+pill	胶囊样式	Pill
+placeholder	占位提示	Placeholder
+placement	位置	Placement
+plugin	扩展插件	Plugin
+prefix	前缀	Prefix
+prepaint	绘制前准备	Prepaint
+presets	预设值	Presets
+preview_state	模拟状态	Simulated state
+primary	主要样式	Primary
+progress	进度	Progress
+radial_bars	径向条形图	Radial bars
+reactions	表情反馈	Reactions
+readonly	只读	Read only
+readout	数据读数	Readout
+render_annotation	渲染批注	Render annotation
+render_gutter_marker	渲染行边标记	Render gutter marker
+render_header	渲染标题区	Render header
+render_header_prefix	渲染标题前缀	Render header prefix
+render_header_suffix	渲染标题后缀	Render header suffix
+render_header_title_suffix	渲染标题文字后缀	Render header title suffix
+render_trigger	渲染触发器	Render trigger
+replace_rows	替换行	Replace rows
+required	必填标识	Required
+reset_columns	重置列	Reset columns
+resizable	允许调整尺寸	Resizable
+reverse	反向	Reverse
+right	右侧内容	Right
+role	无障碍角色	Role
+rounded	圆角	Rounded
+rounded_full	完全圆角	Rounded full
+row_height	行高	Row height
+running	运行中	Running
+sankey	桑基图	Sankey
+scatter	散点图	Scatter
+scroll_bounce	滚动回弹	Scroll bounce
+scrollable	允许滚动	Scrollable
+scrollbar	滚动条	Scrollbar
+scrollbar_mode	滚动条模式	Scrollbar mode
+scrollbar_visible	滚动条可见性	Scrollbar visible
+search_placeholder	搜索提示	Search placeholder
+searchable	可搜索	Searchable
+secondary	次要样式	Secondary
+secondary_selected	次级选中	Secondary selection
+section	区域	Section
+segmented	分段样式	Segmented
+selectable	允许选择	Selectable
+selected	选中值	Selected
+selected_index	选中索引	Selected index
+selected_neighbors	相邻项选中	Neighbor selection
+selection	选择状态	Selection
+selection_format	选区格式	Selection format
+separator	分隔线	Separator
+separator_style	分隔线样式	Separator style
+set_children	设置子项	Set children
+set_disabled	设置禁用	Set disabled
+set_filter	设置筛选	Set filter
+set_filter_background	后台筛选	Set filter background
+set_value	设置数值	Set value
+set_visible	设置可见性	Set visible
+sheet	抽屉样式	Sheet
+shortcut	快捷键	Shortcut
+show	显示	Show
+show_at	指定位置显示	Show at
+show_label	显示标签	Show label
+show_maximize	最大化按钮	Show maximize
+show_when_unsupported	不支持时仍显示	Show when unsupported
+show_zero	显示零值	Show zero
+side	侧向	Side
+sidebar	侧栏	Sidebar
+sidebar_size_range	侧栏尺寸范围	Sidebar size range
+sidebar_style	侧栏样式	Sidebar style
+sidebar_width	侧栏宽度	Sidebar width
+single	单选模式	Single
+size	尺寸	Size
+small	小尺寸	Small
+soft_wrap	自动换行	Soft wrap
+sort_by	排序	Sort by
+sort_by_background	后台排序	Sort by background
+sorting	排序状态	Sorting
+span_highlights	范围高亮	Span highlights
+split_ratio	分栏比例	Split ratio
+spread	光带范围	Spread
+src	资源地址	Src
+state	状态实体	State
+status	状态	Status
+step	步长	Step
+stepper	步进按钮	Stepper
+sticky_header	固定表头	Sticky header
+stream_fade	流式渐显	Stream fade
+stripe	斑马纹	Stripe
+style	样式	Style
+submenu	子菜单	Submenu
+success	成功状态	Success
+suffix	后缀	Suffix
+syntax_highlight	语法高亮	Syntax highlight
+system	系统通知	System
+tab_index	焦点顺序	Tab order
+tab_stop	参与 Tab 导航	Tab stop
+table_actions	表格操作	Table actions
+tabs	标签页	Tabs
+text_cursor	文本光标	Text cursor
+timeout	超时时长	Timeout
+title	标题	Title
+title_bar	标题栏	Title bar
+title_bar_actions	标题栏操作	Title bar actions
+title_prefix	标题前缀	Title prefix
+title_style	标题样式	Title style
+toggled	切换状态	Toggled
+token	行内标记	Token
+tooltip	悬停提示	Tooltip
+tooltip_placement	提示位置	Tooltip placement
+tooltip_show_delay	提示延迟	Tooltip show delay
+tooltip_state	提示状态	Tooltip state
+tooltip_with_action	带操作的提示	Tooltip with action
+total_pages	总页数	Total pages
+track_focus	外部焦点	Track focus
+track_scroll	跟踪滚动	Track scroll
+trigger	触发器	Trigger
+trigger_style	触发器样式	Trigger style
+underline	下划线样式	Underline
+unit	单位	Unit
+value	值	Value
+value_fn	动态取值	Value builder
+variable_item_height	动态行高	Variable item height
+variant	样式	Variant
+vertical	纵向排列	Vertical
+vertical_dashed	纵向虚线	Vertical dashed
+visible	显示	Visible
+visible_columns	可见列	Visible columns
+visible_pages	可见页数	Visible pages
+visible_rows	可见行	Visible rows
+w	宽度	Width
+warning	警告状态	Warning
+width	宽度	Width
+with_bottom_fade	底部渐隐	Bottom fade
+with_content_style	内容样式	Content style
+with_group_variant	分组样式	Group variant
+with_jump_button_label	跳转按钮文字	Jump button label
+with_jump_button_renderer	渲染跳转按钮	Jump button renderer
+with_jump_button_style	跳转按钮样式	Jump button style
+with_jump_button_transition	跳转按钮过渡	Jump button transition
+with_list_style	列表样式	List style
+with_loading_style	加载样式	Loading style
+with_row_style	行样式	Row style
+with_shimmer_style	微光样式	Shimmer style
+with_size	尺寸	Size
+with_stack_style	堆叠样式	Stack style
+with_state	绑定状态	State
+with_type	通知类型	Type
+with_variant	样式变体	Variant
+write_to	写回字段	Write to
+xsmall	迷你尺寸	Extra small

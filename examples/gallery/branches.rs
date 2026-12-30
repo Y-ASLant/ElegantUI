@@ -76,11 +76,21 @@ fn flyout_keyboard_pointer_and_window_boundaries() {
             "disabled row dismissed the menu"
         );
         key(cx, "home down down enter");
-        cx.update(|_, cx| assert_eq!(view.read(cx).model().layers.menu.as_deref(), Some("下载")));
+        cx.update(|_, cx| {
+            assert_eq!(
+                view.read(cx).model().examples.layers.menu.as_deref(),
+                Some("下载")
+            )
+        });
         assert!(cx.debug_bounds(MENU).is_none());
         click(cx, AREA);
         click(cx, "menu-0-1");
-        cx.update(|_, cx| assert_eq!(view.read(cx).model().layers.menu.as_deref(), Some("文件夹")));
+        cx.update(|_, cx| {
+            assert_eq!(
+                view.read(cx).model().examples.layers.menu.as_deref(),
+                Some("文件夹")
+            )
+        });
         click(cx, AREA);
         outside(cx);
         assert!(cx.debug_bounds(MENU).is_none());
@@ -122,7 +132,7 @@ fn submenu_delay_cancellation_crossing_and_deep_selection() {
         click(cx, "menu-2-1");
         cx.update(|_, cx| {
             assert_eq!(
-                view.read(cx).model().layers.submenu.as_deref(),
+                view.read(cx).model().examples.layers.submenu.as_deref(),
                 Some("JPEG")
             )
         });
@@ -159,7 +169,7 @@ fn menu_pages_and_context_check() {
         key(cx, "down down enter");
         cx.update(|_, cx| {
             assert_eq!(
-                view.read(cx).model().layers.tabbed.as_deref(),
+                view.read(cx).model().examples.layers.tabbed.as_deref(),
                 Some("按时间")
             )
         });
@@ -169,7 +179,7 @@ fn menu_pages_and_context_check() {
         click(cx, "menu-1-0");
         cx.update(|_, cx| {
             assert_eq!(
-                view.read(cx).model().layers.tabbed.as_deref(),
+                view.read(cx).model().examples.layers.tabbed.as_deref(),
                 Some("按名称")
             )
         });
@@ -180,10 +190,10 @@ fn menu_pages_and_context_check() {
         cx.simulate_mouse_up(pos, MouseButton::Right, Default::default());
         draw(cx, 10);
         click(cx, "menu-0-0");
-        cx.update(|_, cx| assert!(view.read(cx).model().layers.checked));
+        cx.update(|_, cx| assert!(view.read(cx).model().examples.layers.checked));
         click(cx, AREA);
         key(cx, "home space");
-        cx.update(|_, cx| assert!(!view.read(cx).model().layers.checked));
+        cx.update(|_, cx| assert!(!view.read(cx).model().examples.layers.checked));
     });
     demo("menu", |_, cx| {
         click(cx, AREA);
@@ -265,7 +275,7 @@ fn modal_accept_close_and_exit_during_entry() {
         click(cx, AREA);
         draw(cx, 300);
         click(cx, "switch-thumb");
-        cx.update(|_, cx| assert!(view.read(cx).model().layers.dialog));
+        cx.update(|_, cx| assert!(view.read(cx).model().examples.layers.dialog));
         click(cx, "dismiss-panel");
         draw(cx, 180);
         click(cx, AREA);
@@ -349,16 +359,21 @@ fn fold_reversal_stagger_and_accordion() {
         draw(cx, 70);
         cx.update(|_, cx| {
             assert_eq!(
-                view.read(cx).model().controls.expanded[0].as_ref(),
+                view.read(cx).model().examples.controls.expanded[0].as_ref(),
                 "backup"
             )
         });
         click(cx, "accordion-sync");
         draw(cx, 350);
-        cx.update(|_, cx| assert_eq!(view.read(cx).model().controls.expanded[0].as_ref(), "sync"));
+        cx.update(|_, cx| {
+            assert_eq!(
+                view.read(cx).model().examples.controls.expanded[0].as_ref(),
+                "sync"
+            )
+        });
         click(cx, "accordion-sync");
         draw(cx, 240);
-        cx.update(|_, cx| assert!(view.read(cx).model().controls.expanded.is_empty()));
+        cx.update(|_, cx| assert!(view.read(cx).model().examples.controls.expanded.is_empty()));
     });
 }
 
@@ -389,7 +404,7 @@ fn sortable_lift_cancel_drop_and_arrow_glide() {
         demo(id, |view, cx| {
             let order = |cx: &mut Ui| {
                 cx.update(|_, cx| {
-                    let input = &view.read(cx).model().inputs;
+                    let input = &view.read(cx).model().examples.inputs;
                     let list = if id == "reorder" {
                         &input.order
                     } else {
@@ -440,7 +455,8 @@ fn sortable_lift_cancel_drop_and_arrow_glide() {
 #[test]
 fn divider_clamps_and_cancels_on_lost_press() {
     demo("divider", |view, cx| {
-        let width = |cx: &mut Ui| cx.update(|_, cx| view.read(cx).model().inputs.divider.width());
+        let width =
+            |cx: &mut Ui| cx.update(|_, cx| view.read(cx).model().examples.inputs.divider.width());
         let start = center(cx, "divider-divider");
         begin(cx, start);
         let dest = start + point(px(170.), px(0.));
@@ -686,7 +702,9 @@ fn each_gallery_panel_enters_and_dismisses_with_motion() {
 #[test]
 fn popover_change_and_cancel() {
     demo("popover", |view, cx| {
-        let value = |cx: &mut Ui| cx.update(|_, cx| view.read(cx).model().essentials.notifications);
+        let value = |cx: &mut Ui| {
+            cx.update(|_, cx| view.read(cx).model().examples.essentials.notifications)
+        };
         let initial = value(cx);
         click(cx, AREA);
         draw(cx, 220);
@@ -719,7 +737,7 @@ fn wizard_advance_back_and_complete() {
         ] {
             click(cx, btn);
             draw(cx, 300);
-            cx.update(|_, cx| assert_eq!(view.read(cx).model().patterns.step, expected));
+            cx.update(|_, cx| assert_eq!(view.read(cx).model().examples.patterns.step, expected));
         }
         click(cx, "wizard-next");
         draw(cx, 190);
@@ -762,7 +780,7 @@ fn grid_move_resize_and_reset() {
         draw(cx, 320);
         let area = |cx: &mut Ui| {
             cx.update(|_, cx| {
-                let state = view.read(cx).model().advanced.grid.read(cx);
+                let state = view.read(cx).model().examples.advanced.grid.read(cx);
                 let r = state.area("docs").unwrap();
                 (r.col, r.row, r.col_span, r.row_span)
             })
@@ -816,7 +834,7 @@ fn table_expand_collapse_nested_rows_and_column_resize() {
         demo(id, |view, cx| {
             let rows = |cx: &mut Ui| {
                 cx.update(|_, cx| {
-                    let tables = &view.read(cx).model().tables;
+                    let tables = &view.read(cx).model().examples.tables;
                     let grid = if id == "tree" {
                         &tables.tree
                     } else {
@@ -852,6 +870,7 @@ fn table_expand_collapse_nested_rows_and_column_resize() {
             cx.update(|_, cx| {
                 view.read(cx)
                     .model()
+                    .examples
                     .tables
                     .resize
                     .read(cx)
@@ -950,6 +969,7 @@ fn dock_tab_transfer_and_restore() {
             cx.update(|_, cx| {
                 view.read(cx)
                     .model()
+                    .examples
                     .advanced
                     .dock
                     .as_ref()
@@ -1124,22 +1144,22 @@ fn grouped_toolbar_and_collapsible_publish_changes() {
         click(cx, "button-bold");
         click(cx, "button-italic");
         cx.update(|_, cx| {
-            let state = &view.read(cx).model().integrations;
+            let state = &view.read(cx).model().examples.integrations;
             assert!(state.bold && state.italic);
         });
         click(cx, "button-clear");
         cx.update(|_, cx| {
-            let state = &view.read(cx).model().integrations;
+            let state = &view.read(cx).model().examples.integrations;
             assert!(!state.bold && !state.italic);
         });
     });
     demo("collapsible", |view, cx| {
         click(cx, "accordion-body");
         draw(cx, 90);
-        cx.update(|_, cx| assert!(view.read(cx).model().integrations.expanded));
+        cx.update(|_, cx| assert!(view.read(cx).model().examples.integrations.expanded));
         click(cx, "accordion-body");
         draw(cx, 250);
-        cx.update(|_, cx| assert!(!view.read(cx).model().integrations.expanded));
+        cx.update(|_, cx| assert!(!view.read(cx).model().examples.integrations.expanded));
     });
 }
 
@@ -1238,10 +1258,10 @@ fn custom_tabs_drag_without_losing_selected_key() {
     demo("tab_bar", |view, cx| {
         let from = center(cx, "workspace-tab-0");
         let to = center(cx, "workspace-tab-2");
-        let name = cx.update(|_, cx| view.read(cx).model().integrations.selected);
+        let name = cx.update(|_, cx| view.read(cx).model().examples.integrations.selected);
         drag_to(cx, from, to);
         cx.update(|_, cx| {
-            let s = &view.read(cx).model().integrations;
+            let s = &view.read(cx).model().examples.integrations;
             assert_eq!(s.tabs[2], name);
             assert_eq!(s.selected, name);
         });
@@ -1422,7 +1442,7 @@ fn gallery_toolbar_stays_aligned_when_switching_monitors() {
 fn wheel_retargets_then_yields_to_precise_scrolling() {
     use gpui_kit::{ScrollDelta, ScrollEvent, TouchPhase};
     demo("scroll_thumb", |view, cx| {
-        let handle = cx.update(|_, cx| view.read(cx).model().inputs.scroll.clone());
+        let handle = cx.update(|_, cx| view.read(cx).model().examples.inputs.scroll.clone());
         let position = handle.bounds().center();
         cx.simulate_mouse_move(position, None, Default::default());
         let wheel = |cx: &mut Ui, delta| {
@@ -2419,7 +2439,7 @@ fn gallery_scroll_glides_then_yields_to_pixel_input() {
 #[test]
 fn suite_grid_paste_validates_the_whole_rectangle_before_writing() {
     demo("data_grid", |view, cx| {
-        let grid = cx.update(|_, cx| view.read(cx).model().suite.grid.clone());
+        let grid = cx.update(|_, cx| view.read(cx).model().examples.suite.grid.clone());
         cx.update(|_, cx| {
             grid.update(cx, |model, cx| {
                 assert!(model.paste_tsv("changed\t20\nnext\tinvalid", cx).is_err());
@@ -2444,16 +2464,16 @@ fn suite_tour_steps_and_timeline_expansion() {
         click(cx, "button-start-tour");
         draw(cx, 200);
         click(cx, "button-tour-next");
-        cx.update(|_, cx| assert_eq!(view.read(cx).model().suite.step, Some(1)));
+        cx.update(|_, cx| assert_eq!(view.read(cx).model().examples.suite.step, Some(1)));
         click(cx, "button-tour-back");
         click(cx, "button-tour-close");
-        cx.update(|_, cx| assert!(view.read(cx).model().suite.step.is_none()));
+        cx.update(|_, cx| assert!(view.read(cx).model().examples.suite.step.is_none()));
     });
     demo("event_timeline", |view, cx| {
         let at = center(cx, AREA) - point(px(0.), px(26.));
         cx.simulate_click(at, Default::default());
         draw(cx, 300);
-        cx.update(|_, cx| assert!(!view.read(cx).model().suite.expanded.is_empty()));
+        cx.update(|_, cx| assert!(!view.read(cx).model().examples.suite.expanded.is_empty()));
     });
 }
 #[test]
@@ -2468,6 +2488,7 @@ fn suite_completion_mask_and_drop_zone() {
             assert_eq!(
                 view.read(cx)
                     .model()
+                    .examples
                     .suite
                     .completion
                     .read(cx)
@@ -2483,14 +2504,21 @@ fn suite_completion_mask_and_drop_zone() {
         draw(cx, 40);
         cx.update(|_, cx| {
             assert_eq!(
-                view.read(cx).model().suite.mask.read(cx).value().as_ref(),
+                view.read(cx)
+                    .model()
+                    .examples
+                    .suite
+                    .mask
+                    .read(cx)
+                    .value()
+                    .as_ref(),
                 "AB-1234"
             )
         });
     });
     demo("file_drop_zone", |view, cx| {
         click(cx, "button-browse-files");
-        cx.update(|_, cx| assert_eq!(view.read(cx).model().suite.percent, 25.));
+        cx.update(|_, cx| assert_eq!(view.read(cx).model().examples.suite.percent, 25.));
     });
 }
 
@@ -2642,6 +2670,7 @@ fn inspector_option_rows_edit_reorder_disable_and_reset() {
 
 #[test]
 fn gallery_language_survives_navigation_and_both_names_remain_searchable() {
+    let _locale = super::locale::test_locale_guard();
     demo("select", |view, cx| {
         click(cx, "gallery-preferences");
         draw(cx, 300);
@@ -2653,6 +2682,10 @@ fn gallery_language_survives_navigation_and_both_names_remain_searchable() {
         assert_eq!(super::Section::Settings.title(), "Settings");
         let entry = ENTRIES.iter().find(|e| e.id == "select").unwrap();
         assert_eq!(entry.display_title(), "Select");
+        assert_eq!(
+            cx.update(|_, cx| view.read(cx).model().examples.integrations.tabs[0]),
+            "Home"
+        );
         assert!(entry.matches(&["下拉选择".to_string()]));
         assert!(entry.matches(&["format".to_string()]));
         key(cx, "escape");
@@ -2661,6 +2694,15 @@ fn gallery_language_survives_navigation_and_both_names_remain_searchable() {
         draw(cx, 240);
         assert!(cx.debug_bounds("inspector-search").is_some());
         assert!(cx.update(|_, cx| view.read(cx).model().preferences.profile.options.english));
+        let code = |cx: &mut Ui| {
+            cx.update(|_, cx| view.read(cx).model().inspector.as_ref().unwrap().code())
+        };
+        assert!(code(cx).contains("JPEG image"));
+        click(cx, "inspector-text");
+        key(cx, "ctrl-a");
+        cx.simulate_input("Custom field");
+        draw(cx, 70);
+        assert!(code(cx).contains("Custom field"));
         click(cx, "gallery-preferences");
         draw(cx, 300);
         click(cx, "setting-control-language");
@@ -2670,5 +2712,214 @@ fn gallery_language_survives_navigation_and_both_names_remain_searchable() {
         assert!(!super::locale::english());
         key(cx, "escape");
         draw(cx, 220);
+        assert_eq!(
+            cx.update(|_, cx| view.read(cx).model().examples.integrations.tabs[0]),
+            "首页"
+        );
+        assert!(code(cx).contains("Custom field"));
+        assert!(code(cx).contains("JPEG 图像"));
+    });
+}
+
+fn touch(cx: &mut Ui, id: u64, phase: gpui_kit::TouchPhase, position: Point<Pixels>) {
+    cx.simulate_event(gpui_kit::TouchEvent {
+        id: gpui_kit::TouchId(id),
+        phase,
+        position,
+        ..Default::default()
+    });
+    draw(cx, 16);
+}
+
+#[test]
+fn touch_drag_keeps_the_grab_outside_the_divider_and_rolls_back_on_cancel() {
+    use gpui_kit::TouchPhase::*;
+    demo("divider", |view, cx| {
+        let width =
+            |cx: &mut Ui| cx.update(|_, cx| view.read(cx).model().examples.inputs.divider.width());
+        for (id, scale) in [(1, 1.), (3, 1.5), (5, 2.)] {
+            cx.simulate_scale_factor_change(scale);
+            draw(cx, 120);
+            let initial = width(cx);
+            let start = center(cx, "divider-divider");
+            let moved = start + point(px(24.), px(0.));
+            touch(cx, id, Started, start);
+            touch(cx, id, Moved, moved);
+            assert_eq!(width(cx), initial - px(24.));
+            touch(cx, id, Cancelled, moved);
+            assert_eq!(width(cx), initial);
+            let start = center(cx, "divider-divider");
+            touch(cx, id + 1, Started, start);
+            let end = start - point(px(12.), px(0.));
+            touch(cx, id + 1, Moved, end);
+            touch(cx, id + 1, Ended, end);
+            assert_eq!(width(cx), initial + px(12.));
+        }
+    });
+}
+
+#[test]
+fn touch_on_body_scrolls_without_claiming_a_drag() {
+    use gpui_kit::TouchPhase::*;
+    demo("scroll_thumb", |view, cx| {
+        let offset = |cx: &mut Ui| {
+            cx.update(|_, cx| view.read(cx).model().examples.inputs.scroll.offset().y)
+        };
+        let start = center(cx, AREA) + point(px(0.), px(28.));
+        assert_eq!(offset(cx), px(0.));
+        touch(cx, 10, Started, start);
+        touch(cx, 10, Moved, start - point(px(0.), px(16.)));
+        let end = start - point(px(0.), px(64.));
+        touch(cx, 10, Moved, end);
+        touch(cx, 10, Ended, end);
+        assert!(offset(cx) < px(0.));
+    });
+}
+
+#[test]
+fn touch_resize_emits_one_commit_for_a_completed_change_and_none_for_cancel() {
+    use gpui_kit::TouchPhase::*;
+    use std::{cell::Cell, rc::Rc};
+    demo("resize", |view, cx| {
+        let commits = Rc::new(Cell::new(0usize));
+        let events = commits.clone();
+        let grid = cx.update(|_, cx| view.read(cx).model().examples.tables.resize.clone());
+        let _sub = cx.update(|_, cx| {
+            view.update(cx, |_, cx| {
+                cx.subscribe(&grid, move |_, _, event, _| {
+                    if matches!(event, elegant_ui::grid::GridEvent::ColumnsChanged) {
+                        events.set(events.get() + 1);
+                    }
+                })
+            })
+        });
+        let width = |cx: &mut Ui| cx.update(|_, cx| grid.read(cx).column_width(0).unwrap());
+        let initial = width(cx);
+        for (id, phase) in [(41, Cancelled), (42, Ended)] {
+            let start = center(cx, "resize-col-0");
+            let end = start + point(px(34.), px(4.));
+            touch(cx, id, Started, start);
+            touch(cx, id, Moved, end);
+            assert_eq!(width(cx), initial + px(34.));
+            touch(cx, id, phase, end);
+            if phase == Cancelled {
+                assert_eq!(width(cx), initial);
+                assert_eq!(commits.get(), 0);
+            } else {
+                assert_eq!(width(cx), initial + px(34.));
+                assert_eq!(commits.get(), 1);
+            }
+        }
+    });
+}
+
+#[test]
+fn inspector_searches_the_whole_icon_registry_and_resets_custom_color() {
+    demo("button", |view, cx| {
+        let code = |cx: &mut Ui| {
+            cx.update(|_, cx| view.read(cx).model().inspector.as_ref().unwrap().code())
+        };
+        click(cx, "button-inspect");
+        draw(cx, 320);
+        let initial = code(cx);
+        click(cx, "inspector-icon");
+        draw(cx, 200);
+        assert!(cx.debug_bounds("choice-search").is_some());
+        cx.simulate_input("PulseIcon");
+        draw(cx, 180);
+        key(cx, "enter");
+        draw(cx, 260);
+        assert!(code(cx).contains("PulseIcon"));
+        click(cx, "inspector-color");
+        draw(cx, 300);
+        click(cx, "color-featured-0-1");
+        draw(cx, 260);
+        let changed = code(cx);
+        assert!(changed.contains("0x13865a"), "{changed}");
+        click(cx, "button-reset-accent");
+        draw(cx, 120);
+        assert!(!code(cx).contains(".accent("));
+        assert!(code(cx).contains("PulseIcon"));
+        click(cx, "button-inspector-reset");
+        draw(cx, 120);
+        assert_eq!(code(cx), initial);
+    });
+}
+
+#[test]
+fn inspector_announces_the_effective_choice_and_distinguishes_false_from_reset() {
+    demo("form", |view, cx| {
+        cx.simulate_accessibility_activation();
+        click(cx, "button-inspect");
+        draw(cx, 320);
+        cx.update(|w, cx| {
+            view.update(cx, |ui, cx| {
+                let editor = ui.model_mut().inspector.as_mut().unwrap();
+                assert!(editor.show_method("FormField", "required", w, cx));
+                cx.notify();
+            })
+        });
+        draw(cx, 120);
+        let code = |cx: &mut Ui| {
+            cx.update(|_, cx| view.read(cx).model().inspector.as_ref().unwrap().code())
+        };
+        let check = |cx: &mut Ui, value: &str, open: bool| {
+            cx.update(|w, _| {
+                let tree: serde_json::Value =
+                    serde_json::from_str(&w.debug_a11y_tree_json().unwrap()).unwrap();
+                let nodes = tree["nodes"].as_object().unwrap();
+                let label = super::locale::tr("参数值");
+                let trigger = nodes
+                    .values()
+                    .map(|n| &n["aria"])
+                    .find(|a| a["role"] == "ComboBox" && a["label"] == label)
+                    .expect("inspector choice trigger");
+                assert_eq!(trigger["value"], value, "{trigger}");
+                assert_eq!(trigger["expanded"], open, "{trigger}");
+                if open {
+                    assert!(nodes.values().any(|n| {
+                        let a = &n["aria"];
+                        a["role"] == "ListBox" && a["label"] == label
+                    }));
+                    assert!(
+                        nodes.values().any(|n| {
+                            n["aria"]["role"] == "Status" && n["aria"]["label"] == "false"
+                        }),
+                        "the highlighted option is announced independently"
+                    );
+                    for (index, title) in [super::locale::tr("沿用示例"), "false", "true"]
+                        .iter()
+                        .enumerate()
+                    {
+                        let item = nodes
+                            .values()
+                            .map(|n| &n["aria"])
+                            .find(|a| a["role"] == "ListBoxOption" && a["label"] == *title)
+                            .expect("named option");
+                        assert_eq!(item["position_in_set"], index);
+                        assert_eq!(item["selected"], *title == value);
+                    }
+                }
+            })
+        };
+        let initial = code(cx);
+        let default = super::locale::tr("沿用示例");
+        check(cx, default, false);
+        click(cx, "surface-select-config-choice");
+        draw(cx, 260);
+        key(cx, "down");
+        draw(cx, 120);
+        check(cx, default, true);
+        assert_eq!(code(cx), initial);
+        key(cx, "enter");
+        draw(cx, 260);
+        check(cx, "false", false);
+        assert!(code(cx).contains(".required(false)"));
+        click(cx, "surface-select-config-choice");
+        draw(cx, 260);
+        click(cx, "surface-select-face-0");
+        draw(cx, 260);
+        check(cx, default, false);
+        assert_eq!(code(cx), initial);
     });
 }

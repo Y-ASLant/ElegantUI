@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+默认显示占位，加载完毕后显示子内容。切换加载和就绪状态。减少动效时占位图保持静止。
+
 Keep a loading placeholder mounted until the real content is ready.
 
-切换加载和就绪状态。减少动效时占位图保持静止。
+Switch from loading placeholders to content.
 
-[Gallery · skeleton](../../examples/gallery/controls.rs#L262) · [API](../../API.md) · [Index](README.md)
+[Gallery · skeleton](../../examples/gallery/controls.rs#L279) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

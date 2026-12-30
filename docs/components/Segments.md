@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+未选或键失效时回退到首项，空集合不绘制滑块。在互斥选项之间切换，选中标记会跟随目标位置和宽度移动。
+
 Use stable keys. Give every icon-only Segment a localized accessibility_label. Arrow keys follow the layout direction.
 
-在互斥选项之间切换，选中标记会跟随目标位置和宽度移动。
+Choose one period and move the selection with the arrow keys.
 
-[Gallery · segments](../../examples/gallery/samples.rs#L1807) · [API](../../API.md) · [Index](README.md)
+[Gallery · segments](../../examples/gallery/samples.rs#L1812) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -37,7 +39,34 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
 }
 ```
 
-Traits · `Sizable` · `Disableable` · `OnChange`
+<details>
+<summary>English example</summary>
+
+```rust
+use elegant_ui::prelude::*;
+
+pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+    let state = w.use_keyed_state("period", cx, |_, _| SharedString::from("week"));
+    let selected = state.read(cx).clone();
+    Segments::new("scope")
+        .items([
+            Segment::new("day", "Day"),
+            Segment::new("week", "Week"),
+            Segment::new("month", "Month"),
+        ])
+        .selected(selected)
+        .with_size(ControlSize::Medium)
+        .disabled(false)
+        .on_change(move |v, w, cx| {
+            state.update(cx, |s, _| *s = v.clone());
+            w.refresh();
+        })
+}
+```
+
+</details>
+
+Traits · `Sizable` · `Disableable` · `OnChange` · `BindValue` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 

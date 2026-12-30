@@ -4,11 +4,13 @@
 
 ## 使用与默认行为 · Usage and defaults
 
+提示项由宿主提供，输入文字和确认候选分开发送。输入前缀等待异步匹配。使用上下方向键选择，回车确认。
+
 The host supplies suggestions. Changes start queries and confirmation accepts a match.
 
-输入前缀等待异步匹配。使用上下方向键选择，回车确认。
+Type to filter suggestions and confirm a match.
 
-[Gallery · auto_complete](../../examples/gallery/suite.rs#L288) · [API](../../API.md) · [Index](README.md)
+[Gallery · auto_complete](../../examples/gallery/suite.rs#L295) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
@@ -27,7 +29,7 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
 }
 ```
 
-Traits · `Sizable` · `Disableable` · `OnChange`
+Traits · `Sizable` · `Disableable` · `OnChange` · `WriteValue`
 
 ## 构造与属性 · Construction and properties
 
