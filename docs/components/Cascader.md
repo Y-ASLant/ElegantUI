@@ -10,7 +10,7 @@ An empty path starts at the first level. Selecting an ancestor truncates the pat
 
 Choose an item through a series of levels.
 
-[Gallery · cascader](../../examples/gallery/suite.rs#L125) · [API](../../API.md) · [Index](README.md)
+[Gallery · cascader](../../gallery/src/suite.rs#L125) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

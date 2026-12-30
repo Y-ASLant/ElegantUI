@@ -10,7 +10,7 @@ Keep a loading placeholder mounted until the real content is ready.
 
 Switch from loading placeholders to content.
 
-[Gallery · skeleton](../../examples/gallery/controls.rs#L279) · [API](../../API.md) · [Index](README.md)
+[Gallery · skeleton](../../gallery/src/controls.rs#L279) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

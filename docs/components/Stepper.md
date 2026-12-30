@@ -10,7 +10,7 @@ Pass inclusive limits and an initial integer. The default step is one. Use StepI
 
 Increase or decrease a bounded value.
 
-[Gallery · stepper](../../examples/gallery/inputs.rs#L169) · [API](../../API.md) · [Index](README.md)
+[Gallery · stepper](../../gallery/src/inputs.rs#L169) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

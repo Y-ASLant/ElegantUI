@@ -24,7 +24,7 @@ def examples(filename="GALLERY.md"):
     rows = {}
     text = (ROOT / filename).read_text(encoding="utf-8")
     for name, path, line, desc in re.findall(
-        r"\| \[([^\]]+)\]\((examples/gallery/\w+\.rs)#L(\d+)\) \| [^|]+ \| (.*?) \|",
+        r"\| \[([^\]]+)\]\((gallery/src/\w+\.rs)#L(\d+)\) \| [^|]+ \| (.*?) \|",
         text,
     ):
         definition = (

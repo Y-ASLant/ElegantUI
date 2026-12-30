@@ -10,7 +10,7 @@ Neutral by default. Use button to make the entire rounded face interactive.
 
 Compare normal, warning and pending indicators.
 
-[Gallery · pill](../../examples/gallery/samples.rs#L1839) · [API](../../API.md) · [Index](README.md)
+[Gallery · pill](../../gallery/src/samples.rs#L1839) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

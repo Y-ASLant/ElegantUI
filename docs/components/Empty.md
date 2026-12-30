@@ -10,7 +10,7 @@ Supply a title and optionally a description, icon and recovery action.
 
 Show a message and the next available action when there is no data.
 
-[Gallery · empty_state](../../examples/gallery/controls.rs#L244) · [API](../../API.md) · [Index](README.md)
+[Gallery · empty_state](../../gallery/src/controls.rs#L244) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

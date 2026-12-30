@@ -97,6 +97,18 @@ class PolicyTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "Removed public features"):
                 api.check_manifest(old, new)
 
+    def test_only_the_unreleased_host_is_outside_the_sdk(self):
+        old = {"package": {"name": "elegant-ui", "version": "0.1.0"},
+               "features": {"default": [], "models": [], "showcase": ["models", "dep:sysinfo"]}}
+        new = {**old, "features": {"default": [], "models": []}}
+        api.check_manifest(old, new)
+        self.assertEqual(set(api.sdk_features(old)), {"default", "models"})
+        with self.assertRaisesRegex(ValueError, "models"):
+            api.check_manifest(old, {**new, "features": {"default": []}})
+        released = {"name": "elegant-ui", "version": "0.1.1"}
+        with self.assertRaisesRegex(ValueError, "showcase"):
+            api.check_manifest({**old, "package": released}, {**new, "package": released})
+
     def test_compiled_api_changes(self):
         binary = api.checker()
         self.assertIsNotNone(binary)

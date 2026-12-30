@@ -139,8 +139,13 @@ impl Props {
         } else {
             args.to_owned()
         };
+        let library = if self.kind == Scenario {
+            "elegant_ui_gallery"
+        } else {
+            "elegant_ui"
+        };
         format!(
-            "use elegant_ui::prelude::*;\n\npub fn sample({args}) -> impl IntoElement {{\n{declaration}    let child = {code};\n{row}    {target}\n}}\n"
+            "use {library}::prelude::*;\n\npub fn sample({args}) -> impl IntoElement {{\n{declaration}    let child = {code};\n{row}    {target}\n}}\n"
         )
     }
     fn frame_source(&self) -> String {
@@ -234,12 +239,17 @@ impl Props {
     }
 
     pub(super) fn dependency(&self) -> String {
-        let features = if self.standalone() {
-            ""
-        } else {
-            ", features = [\"showcase\"]"
-        };
-        let version = env!("CARGO_PKG_VERSION");
+        if !self.standalone() {
+            let note = if super::super::locale::english() {
+                "This demo uses the local Gallery. Adjust the path to your checkout."
+            } else {
+                "此演示使用本地 Gallery，请把路径改为源码仓库下的 gallery 目录。"
+            };
+            return format!(
+                "[dependencies]\n# {note}\nelegant-ui-gallery = {{ path = \"../ElegantUI/gallery\", default-features = false }}\n"
+            );
+        }
+        let version = ui::VERSION;
         let note = if super::super::locale::english() {
             format!(
                 "Adjust the local path. Once published, replace path with version = {version:?}."
@@ -248,7 +258,7 @@ impl Props {
             format!("按实际位置修改本地路径。发布后可将 path 换为 version = {version:?}。")
         };
         format!(
-            "[dependencies]\n# {note}\nelegant-ui = {{ path = \"../ElegantUI\", default-features = false{features} }}\n"
+            "[dependencies]\n# {note}\nelegant-ui = {{ path = \"../ElegantUI\", default-features = false }}\n"
         )
     }
 
@@ -297,7 +307,9 @@ fn main() {{
         let locale = super::super::locale::name();
         let mut text = self.builder(true);
         if self.kind == Scenario {
-            text.push_str(&format!("\n// Enable the optional elegant-ui feature \"showcase\" for the sample data.\nfn main() {{\n    elegant_ui::showcase::run_demo_localized({id:?}, {locale:?}, |child, p| sample(child, p).into_any_element());\n}}\n"));
+            text.push_str(&format!(
+                "\nfn main() {{\n    elegant_ui_gallery::run_demo({id:?}, {locale:?}, |child, p| sample(child, p).into_any_element());\n}}\n"
+            ));
             return text;
         }
         let (fields, initial, args) = match self.kind {

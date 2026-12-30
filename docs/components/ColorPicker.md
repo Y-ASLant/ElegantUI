@@ -10,7 +10,7 @@ The committed color can be absent. Supply featured colors to match the active th
 
 Select a color and preview the new swatch.
 
-[Gallery · color](../../examples/gallery/patterns.rs#L206) · [API](../../API.md) · [Index](README.md)
+[Gallery · color](../../gallery/src/patterns.rs#L206) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

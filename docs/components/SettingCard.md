@@ -10,7 +10,7 @@ A title is required. Description, error, controls and body are optional slots.
 
 Toggle a preference with an icon, title and description.
 
-[Gallery · setting](../../examples/gallery/samples.rs#L2099) · [API](../../API.md) · [Index](README.md)
+[Gallery · setting](../../gallery/src/samples.rs#L2099) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

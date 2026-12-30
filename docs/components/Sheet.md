@@ -10,7 +10,7 @@ Attach a sheet to the current window. Choose placement and size in the host.
 
 Choose which side to open and drag the edge to resize.
 
-[Gallery · side_sheet](../../examples/gallery/integrations.rs#L342) · [API](../../API.md) · [Index](README.md)
+[Gallery · side_sheet](../../gallery/src/integrations.rs#L342) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

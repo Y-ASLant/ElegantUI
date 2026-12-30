@@ -10,7 +10,7 @@ Choose Card (default), Separated or Integrated. Use WindowChrome for per-window 
 
 Open a separate window to try the window presets.
 
-[Gallery · caption](../../examples/gallery/patterns.rs#L386) · [API](../../API.md) · [Index](README.md)
+[Gallery · caption](../../gallery/src/patterns.rs#L386) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

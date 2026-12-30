@@ -10,7 +10,7 @@ Plain text by default. Connect the target focus handle for keyboard and pointer 
 
 Compare plain, masked and selectable text.
 
-[Gallery · label](../../examples/gallery/essentials.rs#L242) · [API](../../API.md) · [Index](README.md)
+[Gallery · label](../../gallery/src/essentials.rs#L242) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

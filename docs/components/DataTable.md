@@ -10,7 +10,7 @@ Implement the table delegate for column metadata, sorting and cell rendering. Fo
 
 Inspect sortable columns and row selection.
 
-[Gallery · data_table](../../examples/gallery/integrations.rs#L528) · [API](../../API.md) · [Index](README.md)
+[Gallery · data_table](../../gallery/src/integrations.rs#L528) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

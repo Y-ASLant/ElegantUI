@@ -10,7 +10,7 @@ Choose a numeric count or a dot. Configure the count cap and whether zero should
 
 Inspect counts, overflow and notification indicators.
 
-[Gallery · badge](../../examples/gallery/essentials.rs#L265) · [API](../../API.md) · [Index](README.md)
+[Gallery · badge](../../gallery/src/essentials.rs#L265) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

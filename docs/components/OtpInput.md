@@ -10,7 +10,7 @@ Create OtpState with a fixed digit count. Keyboard entry emits on_change then on
 
 Enter digits into grouped fields.
 
-[Gallery · otp_input](../../examples/gallery/families.rs#L226) · [API](../../API.md) · [Index](README.md)
+[Gallery · otp_input](../../gallery/src/families.rs#L226) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

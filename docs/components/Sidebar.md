@@ -10,7 +10,7 @@ Use stable selection and expansion keys when changing the item hierarchy.
 
 Navigate between sections and expand a group.
 
-[Gallery · side_menu](../../examples/gallery/controls.rs#L325) · [API](../../API.md) · [Index](README.md)
+[Gallery · side_menu](../../gallery/src/controls.rs#L325) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

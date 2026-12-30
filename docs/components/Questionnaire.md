@@ -10,7 +10,7 @@ Kit owns step state and validation. Handle submission in the application.
 
 Choose answers and submit a short survey.
 
-[Gallery · questionnaire](../../examples/gallery/communication.rs#L217) · [API](../../API.md) · [Index](README.md)
+[Gallery · questionnaire](../../gallery/src/communication.rs#L214) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

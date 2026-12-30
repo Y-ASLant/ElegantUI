@@ -477,7 +477,9 @@ impl Inspector {
                     .pt_2()
                     .text_size(ui::design::typography::caption())
                     .text_color(p.muted)
-                    .child(tr("此组合示例使用演示数据，完整程序需要 showcase 功能。")),
+                    .child(tr(
+                        "此组合示例依赖本地 Gallery，请使用源码仓库中的 gallery 目录。",
+                    )),
             );
         }
         if self.group == 0 {

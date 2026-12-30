@@ -10,7 +10,7 @@ Pair an accessible label with a child control. Keep validation errors with the f
 
 Submit an empty name to see validation, then correct it and save.
 
-[Gallery · form](../../examples/gallery/essentials.rs#L200) · [API](../../API.md) · [Index](README.md)
+[Gallery · form](../../gallery/src/essentials.rs#L200) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

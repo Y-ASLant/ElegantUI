@@ -10,7 +10,7 @@ Supply row sizes and render only the requested index range.
 
 Scroll 10,000 rows or jump to either end of the list.
 
-[Gallery · virtual_list](../../examples/gallery/controls.rs#L476) · [API](../../API.md) · [Index](README.md)
+[Gallery · virtual_list](../../gallery/src/controls.rs#L476) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

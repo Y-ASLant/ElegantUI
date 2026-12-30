@@ -10,7 +10,7 @@ A controlled pressed button. Pass checked and store the next bool from OnChange.
 
 Pin or unpin an item.
 
-[Gallery · toggle_button](../../examples/gallery/families.rs#L150) · [API](../../API.md) · [Index](README.md)
+[Gallery · toggle_button](../../gallery/src/families.rs#L150) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

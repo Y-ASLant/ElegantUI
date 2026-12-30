@@ -10,7 +10,7 @@ Use GroupButton children and the Selectable trait. Selection is exclusive by def
 
 Choose a text alignment.
 
-[Gallery · button_group](../../examples/gallery/families.rs#L112) · [API](../../API.md) · [Index](README.md)
+[Gallery · button_group](../../gallery/src/families.rs#L112) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

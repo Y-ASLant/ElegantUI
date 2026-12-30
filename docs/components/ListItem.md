@@ -10,7 +10,7 @@ Use stable keys. A suffix builder runs when the row renders. Use cx.listener or 
 
 Search by project or type and select a row.
 
-[Gallery · list_view](../../examples/gallery/controls.rs#L448) · [API](../../API.md) · [Index](README.md)
+[Gallery · list_view](../../gallery/src/controls.rs#L448) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

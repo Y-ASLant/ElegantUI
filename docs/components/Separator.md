@@ -10,7 +10,7 @@ Choose orientation and optional caption. Treat it as decorative unless it carrie
 
 Compare horizontal and vertical dividers.
 
-[Gallery · separator](../../examples/gallery/general.rs#L77) · [API](../../API.md) · [Index](README.md)
+[Gallery · separator](../../gallery/src/general.rs#L77) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

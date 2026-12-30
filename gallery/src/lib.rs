@@ -1,4 +1,4 @@
-//! Interactive component gallery. Run with cargo run --example gallery.
+//! Standalone demo host for ElegantUI. Run with `cargo gallery`.
 // Both branches use format! so placeholder mistakes fail the build.
 macro_rules! local_fmt {
     ($zh:literal, $en:literal $(,$arg:expr)* $(,)?) => {{
@@ -10,75 +10,50 @@ macro_rules! local_fmt {
     }};
 }
 
-// Gallery owns the demo dependency. A normal library build never links it.
-#[cfg(not(feature = "models"))]
-#[path = "../src/models/mod.rs"]
-pub mod models;
-#[cfg(feature = "models")]
 use elegant_ui::models;
-#[path = "gallery/advanced.rs"]
+pub use elegant_ui::prelude;
+
+#[cfg(any(test, feature = "ui-tests"))]
+fn repository() -> &'static std::path::Path {
+    std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .expect("Gallery workspace")
+}
+
 mod advanced;
-#[path = "gallery/api.rs"]
 mod api;
 #[cfg(all(test, feature = "ui-tests"))]
-#[path = "gallery/branches.rs"]
 mod branches;
-#[path = "gallery/communication.rs"]
 mod communication;
-#[path = "gallery/controls.rs"]
 mod controls;
-#[path = "gallery/dialogs.rs"]
 mod dialogs;
-#[path = "gallery/essentials.rs"]
 mod essentials;
-#[path = "gallery/families.rs"]
 mod families;
-#[path = "gallery/fps.rs"]
 mod fps;
 #[cfg(feature = "ui-tests")]
-#[path = "gallery/frame_check.rs"]
 mod frame_check;
-#[path = "gallery/general.rs"]
 mod general;
-#[path = "gallery/inputs.rs"]
 mod inputs;
-#[path = "gallery/locale.rs"]
 mod locale;
 use self::locale::tr;
-#[path = "gallery/inspector.rs"]
 mod inspector;
-#[path = "gallery/integrations.rs"]
 mod integrations;
-#[path = "gallery/lab.rs"]
 mod lab;
-#[path = "gallery/layers.rs"]
 mod layers;
-#[path = "gallery/monitors.rs"]
 mod monitors;
-#[path = "gallery/more.rs"]
 mod more;
 #[cfg(all(test, feature = "ui-tests"))]
-#[path = "gallery/motion_audit.rs"]
 mod motion_audit;
 #[cfg(feature = "ui-tests")]
-#[path = "gallery/motion_tour.rs"]
 mod motion_tour;
-#[path = "gallery/patterns.rs"]
 mod patterns;
-#[path = "gallery/plots.rs"]
 mod plots;
-#[path = "gallery/preferences.rs"]
 mod preferences;
-#[path = "gallery/samples.rs"]
 mod samples;
-#[path = "gallery/suite.rs"]
 mod suite;
-#[path = "gallery/tables.rs"]
 mod tables;
-#[path = "gallery/transitions.rs"]
 mod transitions;
 #[cfg(feature = "ui-tests")]
-#[path = "gallery/visual.rs"]
 mod visual;
 
 use elegant_ui::{
@@ -428,7 +403,7 @@ fn index_markdown() -> String {
     use std::fmt::Write as _;
     let mut doc = if locale::english() {
         format!(
-            "# Gallery example index\n\n[中文](GALLERY.md) · [Using the Gallery](docs/gallery-guide.en.md) · [Component reference](docs/components/README.md)\n\nBrowse {} categories, {} examples and {} searchable icon names. Several examples may demonstrate different uses of one control.\n\nRun `cargo run --locked --example gallery`. Choose English in Settings, press `Ctrl+F` or `Ctrl+K` to search, then open a card for a live preview and the Rust source. Press `Esc` to dismiss a popup or return to the index.\n\nSee the [minimal application](examples/minimal.rs) for an independent view. Reports, system actions and device readings use demo data. Copy actions write to the clipboard.\n",
+            "# Gallery example index\n\n[中文](GALLERY.md) · [Using the Gallery](docs/gallery-guide.en.md) · [Component reference](docs/components/README.md)\n\nBrowse {} categories, {} examples and {} searchable icon names. Several examples may demonstrate different uses of one control.\n\nRun `cargo gallery`. Choose English in Settings, press `Ctrl+F` or `Ctrl+K` to search, then open a card for a live preview and the Rust source. Press `Esc` to dismiss a popup or return to the index.\n\nSee the [minimal application](examples/minimal.rs) for an independent view. Reports, system actions and device readings use demo data. Copy actions write to the clipboard.\n",
             Category::ALL.len(),
             ENTRIES.len(),
             ui::assets::NAMES.len()
@@ -440,8 +415,8 @@ fn index_markdown() -> String {
             ENTRIES.len(),
             ui::assets::NAMES.len()
         );
-        zh.push_str("运行 `cargo run --locked --example gallery`。在“全部组件”下按 `Ctrl+F` 或 `Ctrl+K` 搜索示例名或英文标识，点击卡片名称查看放大预览和渲染函数。使用 `Esc` 退出弹层或返回目录。\n\n");
-        zh.push_str("示例引用的状态定义在相应源文件和 [画廊主程序](examples/gallery.rs) 内。独立接入可参考 [普通 GPUI 视图](examples/minimal.rs)。系统操作、设备指标和报告使用示例数据。复制按钮会写入剪贴板。\n");
+        zh.push_str("运行 `cargo gallery`。在“全部组件”下按 `Ctrl+F` 或 `Ctrl+K` 搜索示例名或英文标识，点击卡片名称查看放大预览和渲染函数。使用 `Esc` 退出弹层或返回目录。\n\n");
+        zh.push_str("示例引用的状态定义在相应源文件和 [画廊主程序](gallery/src/lib.rs) 内。独立接入可参考 [普通 GPUI 视图](examples/minimal.rs)。系统操作、设备指标和报告使用示例数据。复制按钮会写入剪贴板。\n");
         zh
     };
     for category in Category::ALL {
@@ -469,7 +444,7 @@ fn index_markdown() -> String {
                 + 1;
             writeln!(
                 doc,
-                "| [{}](examples/gallery/{}.rs#L{line}) | {} | {} |",
+                "| [{}](gallery/src/{}.rs#L{line}) | {} | {} |",
                 entry.display_title(),
                 entry.module,
                 entry.api,
@@ -486,25 +461,16 @@ struct Launch {
 }
 impl Global for Launch {}
 
-/// Entry point used by generated examples that need the Gallery's demo models.
-pub fn run_demo(id: &'static str, decorate: fn(AnyElement, Palette) -> AnyElement) {
-    run(Some(Launch { id, decorate }), None);
-}
-
-/// Open a copied showcase program in its original Gallery language.
+/// Run a generated program with the Gallery's sample data and language.
 /// The standalone preview never writes to the Gallery's saved preferences.
-pub fn run_demo_localized(
-    id: &'static str,
-    language: &str,
-    decorate: fn(AnyElement, Palette) -> AnyElement,
-) {
+pub fn run_demo(id: &'static str, language: &str, decorate: fn(AnyElement, Palette) -> AnyElement) {
     run(
         Some(Launch { id, decorate }),
         Some(language.starts_with("en")),
     );
 }
 
-pub fn main() {
+pub fn launch() {
     if std::env::args().nth(1).as_deref() == Some("--emit-inspector-catalog") {
         inspector::emit_catalog();
         return;
@@ -2108,7 +2074,6 @@ fn detail(
 }
 
 #[cfg(all(test, feature = "ui-tests"))]
-#[path = "gallery/layout_audit.rs"]
 mod layout_audit;
 
 #[cfg(test)]
@@ -2123,13 +2088,12 @@ mod tests {
             let rows = index.lines().filter(|line| line.starts_with("| ["));
             assert_eq!(rows.count(), ENTRIES.len());
 
-            // The SDK can regenerate both indexes without the repository docs.
-            // tools/reference.py requires these files in a source checkout.
-            let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(name);
-            if path.try_exists().unwrap() {
-                let saved = std::fs::read_to_string(path).unwrap().replace("\r\n", "\n");
-                assert_eq!(index.trim(), saved.trim(), "Regenerate {name} from Gallery");
-            }
+            let saved = std::fs::read_to_string(super::repository().join(name)).unwrap();
+            assert_eq!(
+                index.trim(),
+                saved.replace("\r\n", "\n").trim(),
+                "Regenerate {name} from Gallery"
+            );
         }
     }
 

@@ -20,7 +20,7 @@ Run `cargo run --locked --example standard_controls` to try the [import review](
 ## Advanced use
 
 - **Editor** shares one `EditorState` across editing, undo and search. Configure `set_search_regex` and `set_search_query`, then navigate with `next_search_match`. The [local provider tests](../tests/advanced/services.rs) cover signature help, rename, UTF-16 positions, cancellation and undo.
-- **DataTable** enables range selection with `cell_selectable(true).multiple(true)`. Supply stable `row_key` values and return copyable text in `cell_text`. See the [file list](../examples/gallery/integrations.rs).
+- **DataTable** enables range selection with `cell_selectable(true).multiple(true)`. Supply stable `row_key` values and return copyable text in `cell_text`. See the [file list](../gallery/src/integrations.rs).
 - **Calendar** uses a host-owned `CalendarState`. Render `Calendar::new(&state)` inline or use [DatePicker](components/DatePicker.md) for a trigger and popup.
 - **Stepper** shows workflow steps through `StepIndicator` and `StepperItem` in the [export example](../examples/export_review.rs). Use [Stepper](components/Stepper.md) for numeric increments.
 

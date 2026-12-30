@@ -631,7 +631,7 @@ mod tests {
                 && !snippet.contains("fn main")
         );
         assert!(s.export("button").contains(".border_1()"));
-        assert!(!s.dependency().contains("showcase"));
+        assert!(!s.dependency().contains("elegant-ui-gallery"));
     }
 
     #[test]
@@ -673,7 +673,7 @@ mod tests {
                 continue;
             }
             let code = s.component_source();
-            assert!(!code.contains(".configured(props)") && !code.contains("showcase::"));
+            assert!(!code.contains(".configured(props)") && !code.contains("elegant_ui_gallery::"));
             for name in s.extra.keys() {
                 assert!(code.contains(&format!(".{name}(")), "{} {name}", entry.id);
             }

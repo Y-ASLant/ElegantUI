@@ -64,8 +64,9 @@ let checkbox = observe(Checkbox::new("send"));
 | --- | --- |
 | `syntax-highlighting` | 唯一默认功能。用 `default-features = false` 关闭语法高亮，仍可编辑文本、查看差异和使用通用控件 |
 | `models` | 提供 `elegant_ui::models` 中的设备、历史和监控等业务模型 |
-| `showcase` | 包含 `models` 和画廊宿主。复制的程序引用 `elegant_ui::showcase` 时启用 |
-| `ui-tests` | 开发时启用 GPUI 虚拟窗口、输入回放与画廊巡检 |
+| `ui-tests` | 开发时启用 GPUI 虚拟窗口、输入回放和绘制检查 |
+
+[Gallery](gallery) 是工作区中的独立应用。在仓库根目录运行 `cargo gallery` 或 `mise gallery`。普通示例只依赖 `elegant-ui`，使用演示数据的组合示例依赖本地 `elegant-ui-gallery`。复制时请按面板中的 Cargo 配置选择依赖。
 
 ### Fluent 设计与界面语言
 
@@ -98,7 +99,7 @@ fn apply_code_font(family: Option<String>, mode: ThemeMode, w: &mut Window, cx: 
 - `motion::request_chart_frame(w, cx)` 只调度图表重绘。`Mode::Fluid` 跟随全局，`Mode::Balanced` 额外限制到 60 FPS，`Mode::Off` 不申请连续帧。更快的界面动画可以重绘同一视图。
 - 可在宿主主窗口调用 `motion::measure_frames(true, w, cx)` 开始统计，用 `motion::frame_totals(w, cx)` 读取累计值。传入 `false` 关闭。统计本身不产生动画帧请求。详见[测量说明](PERFORMANCE.md#全局帧调度)。
 - `theme::window_transitions(enabled, window, cx)` 控制单个 Windows 窗口是否允许系统过渡，不更改系统设置。
-- 使用 `elegant_ui::section_search::parse_query` 解析搜索词，传给 `elegant_ui::settings::Group::new(title, &tokens)`，用 `add(id, icon, title, description, control)` 添加设置卡片。`build()` 在没有匹配项时返回 `None`，方便隐藏整个分组。详见[设置页示例](examples/gallery/settings_page.rs)。
+- 使用 `elegant_ui::section_search::parse_query` 解析搜索词，传给 `elegant_ui::settings::Group::new(title, &tokens)`，用 `add(id, icon, title, description, control)` 添加设置卡片。`build()` 在没有匹配项时返回 `None`，方便隐藏整个分组。详见[设置页示例](gallery/src/settings_page.rs)。
 
 ### 主题与运行时
 
@@ -155,7 +156,7 @@ Gallery 文件示例可保存为 `forest.theme.json`，在“设置”中导入�
 
 ## 高级输入与工作流
 
-[12 个完整示例](examples/gallery/suite.rs)都支持 `Sizable`、`Disableable` 和 `OnChange`。在视图中长期保留输入状态与数据模型，渲染时构造控件。异步查询、文件传输和数据保存由宿主控制。
+[12 个完整示例](gallery/src/suite.rs)都支持 `Sizable`、`Disableable` 和 `OnChange`。在视图中长期保留输入状态与数据模型，渲染时构造控件。异步查询、文件传输和数据保存由宿主控制。
 
 | 控件 | 构造与交互 |
 | --- | --- |
@@ -274,7 +275,7 @@ Gallery 文件示例可保存为 `forest.theme.json`，在“设置”中导入�
 
 ### 文件、消息和问卷
 
-[消息与协作示例](examples/gallery/communication.rs) 只改变本地数据。上传、删除、发送及持久化由应用实现。
+[消息与协作示例](gallery/src/communication.rs) 只改变本地数据。上传、删除、发送及持久化由应用实现。
 
 - `Attachment::new(id).label(name).status(status)` 组合文件名、说明、媒体预览和操作按钮。上传时 `progress` 接收 0 到 100 的百分比，非有限值不显示进度。通过 `on_click`、`on_retry` 和 `on_remove` 接收操作。
 - `Bubble` 提供气泡外观。`Message::new(id)` 在气泡之外组合 `author`、`avatar`、`content` 和 `footer`。使用 `MessageAlignment::Start` 或 `End` 适配阅读方向。
@@ -295,7 +296,7 @@ Gallery 文件示例可保存为 `forest.theme.json`，在“设置”中导入�
 | 通用表格 | `DataTable::new(&state)` 使用 `TableState<D>`。委托实现 `TableDelegate` 并返回 `TableColumn`，可提供排序、无障碍文本和虚拟行。指标表仍使用 `Column` 和 `MetricTable` |
 | 自定义绘图 | 实现 `Plot` 和 `IntoElement`，用 `PlotElement::new(self)` 接入绘制周期。比例尺、轴、图形和标签位于 `component::plot` |
 
-[集成示例](examples/gallery/integrations.rs) 包含可运行的委托、窗口扩展和设置字段。示例中的 `ui.model()`、`View` 和 `Panel` 属于 Gallery 宿主，独立视图只需保存相应实体并绑定回调。
+[集成示例](gallery/src/integrations.rs) 包含可运行的委托、窗口扩展和设置字段。示例中的 `ui.model()`、`View` 和 `Panel` 属于 Gallery 宿主，独立视图只需保存相应实体并绑定回调。
 
 ## 高级组件
 
@@ -331,7 +332,7 @@ fn weekly() -> impl IntoElement {
 }
 ```
 
-应用示例见 [高级组件画廊](examples/gallery/advanced.rs)，独立宿主和事件测试见 [advanced.rs](tests/advanced.rs)。
+应用示例见 [高级组件画廊](gallery/src/advanced.rs)，独立宿主和事件测试见 [advanced.rs](tests/advanced.rs)。
 
 ## 值、回调与身份
 
@@ -379,13 +380,13 @@ fn fields(w: &mut Window, cx: &mut App)
 
 使用 `on_open_change(|open, window, cx| ...)` 监听展开和关闭。回调在触发器渲染结束后执行。需要动态数据的视图可以在展开时请求数据，在关闭时取消请求。使用 `state.set_items(SearchableVec::new(items), window, cx)` 更新列表。如果加载期间用户已经输入文字，用 `state.query(cx)` 读取搜索词，更新列表后调用 `state.set_query(query, window, cx)` 重新筛选。
 
-在 `FormField::new().label("名称").required(true)` 后追加 `.child(TextField::new(&name))`。输入无效时设置 `.error("请输入名称")`。`Form::on_submit` 添加提交按钮，子控件未处理的 Enter 也会触发该操作。可参考 [Gallery 的表单和选择控件](examples/gallery/essentials.rs) 及 [独立视图交互测试](tests/essentials.rs)。
+在 `FormField::new().label("名称").required(true)` 后追加 `.child(TextField::new(&name))`。输入无效时设置 `.error("请输入名称")`。`Form::on_submit` 添加提交按钮，子控件未处理的 Enter 也会触发该操作。可参考 [Gallery 的表单和选择控件](gallery/src/essentials.rs) 及 [独立视图交互测试](tests/essentials.rs)。
 
 ### 图标与按压反馈
 
 普通 `Button` 的图标根据名称选择悬停动作。同一按钮更换图标时请保持按钮 ID 不变，例如在 `EyeIcon` 和 `EyeOffIcon` 之间切换。不同控件的 ID 需要在各自的父元素内唯一。开启“减少动效”时直接显示目标状态。
 
-自定义可点击内容可以保留 GPUI Kit 的 `base::Button`。导入 `elegant_ui::ButtonExt`，在设置好内容和禁用状态后调用 `.with_feedback()`，为整个点击区域添加悬停和按压反馈。该方法保留原控件的焦点、热区和点击处理。可参考 [Gallery 中的键帽示例](examples/gallery/samples.rs)。
+自定义可点击内容可以保留 GPUI Kit 的 `base::Button`。导入 `elegant_ui::ButtonExt`，在设置好内容和禁用状态后调用 `.with_feedback()`，为整个点击区域添加悬停和按压反馈。该方法保留原控件的焦点、热区和点击处理。可参考 [Gallery 中的键帽示例](gallery/src/samples.rs)。
 
 ### 加载按钮
 
@@ -404,7 +405,7 @@ fn check_button(checking: bool) -> Button {
 
 ### 搜索框
 
-使用空占位的 `InputState`，通过组件传入提示文案，避免与编辑器的内置占位文字重叠。快捷键只在未输入、未聚焦且宽度足够时显示。使用 `clearable(false)` 可以关闭清除按钮。Gallery 顶栏的快捷键处理见 [shortcuts](examples/gallery.rs)。
+使用空占位的 `InputState`，通过组件传入提示文案，避免与编辑器的内置占位文字重叠。快捷键只在未输入、未聚焦且宽度足够时显示。使用 `clearable(false)` 可以关闭清除按钮。Gallery 顶栏的快捷键处理见 [shortcuts](gallery/src/lib.rs)。
 
 ```rust
 use elegant_ui::prelude::*;
@@ -438,7 +439,7 @@ fn views(w: &mut Window, cx: &mut App) -> (Entity<ListState>, Entity<TreeState>,
 }
 ```
 
-`List`、`Tree`、`VirtualList` 和 `Resizable` 需要父级提供可用高度。虚拟列表接收 `Rc<Vec<Size<Pixels>>>`，每条尺寸的高度要与实际行高一致。尺寸不变时复用同一个 `Rc`。框架可能为测量提前构建一行，请把业务操作留在事件回调里。完整示例见 [controls.rs](examples/gallery/controls.rs)。
+`List`、`Tree`、`VirtualList` 和 `Resizable` 需要父级提供可用高度。虚拟列表接收 `Rc<Vec<Size<Pixels>>>`，每条尺寸的高度要与实际行高一致。尺寸不变时复用同一个 `Rc`。框架可能为测量提前构建一行，请把业务操作留在事件回调里。完整示例见 [controls.rs](gallery/src/controls.rs)。
 
 ## 尺寸和变体
 

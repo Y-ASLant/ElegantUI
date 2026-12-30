@@ -10,7 +10,7 @@ The domain is a time range and ceiling. Missing samples split the line. Reuse Se
 
 Inspect a time series and compare values under the pointer.
 
-[Gallery · plot](../../examples/gallery/samples.rs#L1865) · [API](../../API.md) · [Index](README.md)
+[Gallery · plot](../../gallery/src/samples.rs#L1865) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

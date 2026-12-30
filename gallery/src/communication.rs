@@ -6,9 +6,6 @@ use elegant_ui::{self as ui, prelude::*};
 use gpui_kit::{AnyElement, Subscription};
 use ui::panel::Panel;
 
-#[cfg(feature = "showcase")]
-use elegant_ui::gallery_actions::{ByName, BySize};
-#[cfg(not(feature = "showcase"))]
 gpui_kit::actions!(gallery_sort, [ByName, BySize]);
 
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]

@@ -10,10 +10,10 @@
 
 ```sh
 cargo run --locked --example minimal
-cargo run --locked --release --example gallery
+cargo gallery --release
 ```
 
-[最小应用](examples/minimal.rs)演示表单和通知。打开画廊后，按 `Ctrl+F` 搜索组件，点击卡片标题即可[配置组件并复制代码](docs/gallery-guide.md)。
+[最小应用](examples/minimal.rs)演示表单和通知。[Gallery](gallery) 是独立应用，随源码仓库提供，SDK 下载包中不含画廊。打开画廊后，按 `Ctrl+F` 搜索组件，点击卡片标题即可[配置组件并复制代码](docs/gallery-guide.md)。
 
 新建项目时，运行 `cargo new-ui my-app settings` 创建 `my-app` 目录，再执行 `cargo run --manifest-path my-app/Cargo.toml`。也可选用 [themed](examples/themed.rs) 或 [workbench](examples/workbench.rs) 模板。需要在仓库外创建项目时，先在仓库内运行 `cargo install --path tools/new-app --locked`，再用 `elegant-new` 传入相同参数。
 

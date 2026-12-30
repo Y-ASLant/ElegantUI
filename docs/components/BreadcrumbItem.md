@@ -10,7 +10,7 @@ An enabled ancestor can own its on_click action. In that case the group does not
 
 Follow a path and return to a parent folder.
 
-[Gallery · breadcrumb](../../examples/gallery/general.rs#L25) · [API](../../API.md) · [Index](README.md)
+[Gallery · breadcrumb](../../gallery/src/general.rs#L25) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

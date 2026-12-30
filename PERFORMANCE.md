@@ -85,7 +85,7 @@ python -B tools/compare_perf.py target/upgrade-bench/before.exe target/upgrade-b
 在同一台机器上构建两版 Gallery，保留各自的可执行文件和源码目录。两版都要支持 `--chart-only` 才是相同的专项场景。只跑一版时可用 `mise frames -- --chart-only`。源码仓库中的对照工具用法如下。
 
 ```powershell
-cargo build --release --locked --features ui-tests --example gallery
+cargo build --release --locked --features ui-tests -p elegant-ui-gallery
 python -B tools/compare_frames.py before.exe after.exe --pairs 12
 ```
 
@@ -107,7 +107,7 @@ Windows 11 上再次执行 `mise soak`，30 万轮均通过。每 100 轮记录�
 
 ## 全局帧调度
 
-运行 `cargo run --release --locked --example gallery --features ui-tests -- --check-frames`。保持测试窗口在前台。程序忽略个人偏好，单独记录首个场景的前 450 ms，然后每档采样约两秒，测试加载指示器和连续采样图表，输出窗口刷新周期、实际绘制频率、耗时、丢失比例及调度次数。调试构建的绘制开销更大，比较时请使用相同的构建配置。
+运行 `cargo run --release --locked -p elegant-ui-gallery --features ui-tests -- --check-frames`。保持测试窗口在前台。程序忽略个人偏好，单独记录首个场景的前 450 ms，然后每档采样约两秒，测试加载指示器和连续采样图表，输出窗口刷新周期、实际绘制频率、耗时、丢失比例及调度次数。调试构建的绘制开销更大，比较时请使用相同的构建配置。
 
 - 自动档按系统提供的每个显示时钟回调决定是否绘制。限帧档保留目标时间与显示时钟之间的余量，落后时跳过已错过的时隙。屏幕周期不可用时，自动档仍按原生回调绘制，预算估算回退到 60 Hz。
 - 每个窗口只保留一个待执行的调度回调。同一视图内的多个动效合并为一次通知。图表均衡档按全局与 60 FPS 中较低者申请帧。外部输入、系统重绘、独立的 GPUI 原生控件和合成器动画可以额外触发绘制。
@@ -177,7 +177,7 @@ cargo test --offline --locked --all-features --test performance -- --ignored --n
 - 缓存按曲线独立更新。几何范围、设备宽度、数据和线型决定是否重建路径，颜色和标签不触发重建。建议在模型中保留 `Series`，渲染时克隆句柄。不变的样本可直接按引用命中。如果每帧重新构造一份数据，仍需逐项比较。
 - [表格](src/grid.rs) 共享原始行，缓存根行顺序、焦点位置与选中集合。筛选时只重建可见行引用。虚拟列表只绘制可见行。更换源数据会重新计算排序。
 - [帧请求](src/motion.rs) 按窗口和视图合并。加载环只在绘制范围内按需申请下一帧。暂停、减少动效、离开裁剪区时停止请求，时间驱动的动画到达终点后停止。分段指示器反向切换时从当前显示位置继续移动。
-- [普通视图测试](tests/ordinary.rs) 覆盖悬停、同帧多个加载环、裁剪与减少动效、选择器、表格以及窗口层。[Gallery](examples/gallery.rs) 按可见区构造整行控件，在屏幕外用同高占位保留滚动范围。
+- [普通视图测试](tests/ordinary.rs) 覆盖悬停、同帧多个加载环、裁剪与减少动效、选择器、表格以及窗口层。[Gallery](gallery/src/lib.rs) 按可见区构造整行控件，在屏幕外用同高占位保留滚动范围。
 
 ## 画廊与控件动效
 
@@ -188,4 +188,4 @@ cargo test --offline --locked --all-features --test performance -- --ignored --n
 | 收藏 | 透明星标使用原有五颗星的分时动画 | 取消收藏时保留轮廓，静止后停止请求帧 |
 | 悬停与焦点 | 卡片边框和阴影过渡，独立按钮按压反馈，开关滑块变形，输入底线从中心展开，下拉箭头旋转 | 167 毫秒，减少动效时直接切换 |
 
-[画廊过渡测试](examples/gallery/transitions.rs) 使用 GPUI 时钟采样开始、中间和结束位置，也覆盖中途关闭动效。输入框底线与开关滑块的中间帧验证见 [普通视图测试](tests/ordinary.rs)。动画期间不重建第二份页面，滚动位置和输入状态仍归原来的视图持有。
+[画廊过渡测试](gallery/src/transitions.rs) 使用 GPUI 时钟采样开始、中间和结束位置，也覆盖中途关闭动效。输入框底线与开关滑块的中间帧验证见 [普通视图测试](tests/ordinary.rs)。动画期间不重建第二份页面，滚动位置和输入状态仍归原来的视图持有。

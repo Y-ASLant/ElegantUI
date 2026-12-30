@@ -10,7 +10,7 @@ The selected collection contains the destination keys. Checkmarks are temporary 
 
 Move selected items between two lists.
 
-[Gallery · transfer_list](../../examples/gallery/suite.rs#L159) · [API](../../API.md) · [Index](README.md)
+[Gallery · transfer_list](../../gallery/src/suite.rs#L159) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

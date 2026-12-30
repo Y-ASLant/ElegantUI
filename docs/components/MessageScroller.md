@@ -10,7 +10,7 @@ Manage history loading and tail following separately.
 
 Scroll the conversation and return to recent messages.
 
-[Gallery · message_scroller](../../examples/gallery/communication.rs#L178) · [API](../../API.md) · [Index](README.md)
+[Gallery · message_scroller](../../gallery/src/communication.rs#L175) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

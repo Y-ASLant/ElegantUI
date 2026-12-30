@@ -10,7 +10,7 @@ Add fields in reading order. Submit actions are separate from field changes.
 
 Submit an empty name to see validation, then correct it and save.
 
-[Gallery · form](../../examples/gallery/essentials.rs#L200) · [API](../../API.md) · [Index](README.md)
+[Gallery · form](../../gallery/src/essentials.rs#L200) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

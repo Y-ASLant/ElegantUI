@@ -10,7 +10,7 @@ Set a fixed value or compute it on demand. Activation changes the system clipboa
 
 Copy a value to the system clipboard.
 
-[Gallery · clipboard](../../examples/gallery/general.rs#L190) · [API](../../API.md) · [Index](README.md)
+[Gallery · clipboard](../../gallery/src/general.rs#L190) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

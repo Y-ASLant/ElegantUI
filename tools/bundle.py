@@ -60,7 +60,8 @@ publish = false
 edition = "2024"
 
 [dependencies]
-elegant-ui = {{ path = "..", features = ["showcase"] }}
+elegant-ui = {{ path = ".." }}
+elegant-ui-gallery = {{ path = "../gallery" }}
 
 [profile.dev]
 debug = 0
@@ -68,7 +69,7 @@ debug = 0
         dist.writestr(f"{name}/programs/README.md", "# Runnable examples\n\n"
                       "From this directory run \u0060cargo run --bin button\u0060. "
                       "Substitute a file stem from src/bin. Examples use the local SDK with "
-                      "the demo host feature. See ../GALLERY.md for the interactive index.\n")
+                      "the local Gallery host. See ../GALLERY.md for the interactive index.\n")
         for key, program in programs.items():
             dist.writestr(f"{name}/programs/src/bin/{key}.rs", program)
     print(f"{out}: {len(programs)} runnable programs, commit {revision}")

@@ -10,7 +10,7 @@ The host owns a bool per Toggle. OnChange reports all flags in child order. Use 
 
 Choose any combination of text styles.
 
-[Gallery · toggle_group](../../examples/gallery/families.rs#L165) · [API](../../API.md) · [Index](README.md)
+[Gallery · toggle_group](../../gallery/src/families.rs#L165) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

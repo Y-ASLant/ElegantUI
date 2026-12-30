@@ -10,7 +10,7 @@ Supply plot cells from the host. Keep sample buffers separate from the view layo
 
 Compare multiple time series in a responsive grid.
 
-[Gallery · core_grid](../../examples/gallery/more.rs#L92) · [API](../../API.md) · [Index](README.md)
+[Gallery · core_grid](../../gallery/src/more.rs#L92) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

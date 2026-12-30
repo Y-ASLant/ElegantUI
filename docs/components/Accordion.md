@@ -10,7 +10,7 @@ Store expanded keys in the host. Explicit group keys override individual open fl
 
 Expand sections and try single and multiple selection.
 
-[Gallery · accordion](../../examples/gallery/controls.rs#L90) · [API](../../API.md) · [Index](README.md)
+[Gallery · accordion](../../gallery/src/controls.rs#L90) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

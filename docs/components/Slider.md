@@ -10,7 +10,7 @@ Keep SliderState in the host. Set bounds and step on the state. A vertical slide
 
 Drag the thumb or use the keyboard to change volume.
 
-[Gallery · slider](../../examples/gallery/essentials.rs#L137) · [API](../../API.md) · [Index](README.md)
+[Gallery · slider](../../gallery/src/essentials.rs#L137) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

@@ -10,7 +10,7 @@ Pair field labels with values. The host controls width and wrapping.
 
 Switch between horizontal and vertical field labels.
 
-[Gallery · description_list](../../examples/gallery/general.rs#L154) · [API](../../API.md) · [Index](README.md)
+[Gallery · description_list](../../gallery/src/general.rs#L154) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

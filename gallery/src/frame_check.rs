@@ -43,7 +43,7 @@ impl Sample {
 
 fn save_trace() -> Result<()> {
     use std::io::Write as _;
-    let out = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/perf");
+    let out = crate::repository().join("target/perf");
     std::fs::create_dir_all(&out)?;
     let mut file = std::io::BufWriter::new(std::fs::File::create(out.join("trace.csv"))?);
     if let Some(events) = trace::take() {

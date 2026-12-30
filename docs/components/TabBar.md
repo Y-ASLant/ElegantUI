@@ -10,7 +10,7 @@ Keep a stable selected tab key even when dragging tabs into a different order.
 
 Select, close and rearrange tabs.
 
-[Gallery · tab_bar](../../examples/gallery/integrations.rs#L398) · [API](../../API.md) · [Index](README.md)
+[Gallery · tab_bar](../../gallery/src/integrations.rs#L398) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

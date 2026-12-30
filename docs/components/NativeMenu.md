@@ -10,7 +10,7 @@ Bind GPUI actions to platform menu commands. Appearance depends on the host OS.
 
 Open a platform menu to change the sample sort order.
 
-[Gallery · native_menu](../../examples/gallery/communication.rs#L329) · [API](../../API.md) · [Index](README.md)
+[Gallery · native_menu](../../gallery/src/communication.rs#L326) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

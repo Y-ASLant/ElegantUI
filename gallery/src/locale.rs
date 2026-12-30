@@ -818,8 +818,8 @@ pub(super) fn tr(zh: &'static str) -> &'static str {
         "正文与背景对比度不足 4.5:1" => "Text contrast is below 4.5 to 1",
         "正面" => "Front",
         "此区域可以放置任意 GPUI 元素。" => "This area accepts any GPUI element.",
-        "此组合示例使用演示数据，完整程序需要 showcase 功能。" => {
-            "This demo uses sample data and requires the showcase feature."
+        "此组合示例依赖本地 Gallery，请使用源码仓库中的 gallery 目录。" => {
+            "This demo requires the local gallery directory from the source repository."
         }
         "每" => "Every",
         "每周处理量" => "Weekly total",

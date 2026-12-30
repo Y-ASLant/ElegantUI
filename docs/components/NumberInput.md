@@ -10,7 +10,7 @@ Pass inclusive bounds, step and precision to state. An empty edit is reported as
 
 Use arrows or type a bounded decimal value.
 
-[Gallery · number_input](../../examples/gallery/suite.rs#L283) · [API](../../API.md) · [Index](README.md)
+[Gallery · number_input](../../gallery/src/suite.rs#L283) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

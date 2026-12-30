@@ -10,7 +10,7 @@ Attach to a trigger and keep keyboard equivalents available without hover.
 
 Hover over the trigger to see formatted help.
 
-[Gallery · rich_tooltip](../../examples/gallery/integrations.rs#L605) · [API](../../API.md) · [Index](README.md)
+[Gallery · rich_tooltip](../../gallery/src/integrations.rs#L605) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

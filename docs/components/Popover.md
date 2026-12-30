@@ -10,7 +10,7 @@ Content is built lazily. An explicit open flag makes the popover controlled. A c
 
 Open supporting information and dismiss it with Escape.
 
-[Gallery · popover](../../examples/gallery/essentials.rs#L390) · [API](../../API.md) · [Index](README.md)
+[Gallery · popover](../../gallery/src/essentials.rs#L390) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

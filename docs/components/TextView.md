@@ -10,7 +10,7 @@ Choose static Markdown or HTML, or retain a state entity. Use plugins for custom
 
 Switch between Markdown and HTML and inspect text selection.
 
-[Gallery · text_view](../../examples/gallery/advanced.rs#L464) · [API](../../API.md) · [Index](README.md)
+[Gallery · text_view](../../gallery/src/advanced.rs#L464) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

@@ -10,7 +10,7 @@ The first column remains pinned. Use background scheduling for large data and re
 
 Scroll and sort a grid with twenty thousand records.
 
-[Gallery · large_grid](../../examples/gallery/api.rs#L288) · [API](../../API.md) · [Index](README.md)
+[Gallery · large_grid](../../gallery/src/api.rs#L288) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

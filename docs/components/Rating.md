@@ -10,7 +10,7 @@ Starts at zero out of five. The maximum is at least one. Store the requested rat
 
 Preview a rating on hover and confirm with the keyboard or pointer.
 
-[Gallery · rating](../../examples/gallery/general.rs#L298) · [API](../../API.md) · [Index](README.md)
+[Gallery · rating](../../gallery/src/general.rs#L298) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

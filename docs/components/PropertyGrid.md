@@ -10,7 +10,7 @@ Use group_with_id for dynamic groups. Group keys survive translation and reorder
 
 Edit named properties in a group.
 
-[Gallery · property_grid](../../examples/gallery/suite.rs#L178) · [API](../../API.md) · [Index](README.md)
+[Gallery · property_grid](../../gallery/src/suite.rs#L178) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

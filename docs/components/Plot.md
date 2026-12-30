@@ -10,7 +10,7 @@ Implement drawing through Kit plot primitives when a custom chart needs its own 
 
 Draw a custom series and change its data.
 
-[Gallery · plot_primitives](../../examples/gallery/integrations.rs#L132) · [API](../../API.md) · [Index](README.md)
+[Gallery · plot_primitives](../../gallery/src/integrations.rs#L132) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

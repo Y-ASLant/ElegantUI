@@ -10,7 +10,7 @@ Supply keyed items and on_change for a Fluent menu. For a Kit popup, provide dro
 
 Choose an export format and activate the primary action.
 
-[Gallery · dropdown_button](../../examples/gallery/controls.rs#L190) · [API](../../API.md) · [Index](README.md)
+[Gallery · dropdown_button](../../gallery/src/controls.rs#L190) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

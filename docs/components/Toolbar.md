@@ -10,7 +10,7 @@ Group related actions together and provide accessible names for icon-only button
 
 Activate related text formatting actions.
 
-[Gallery · toolbar_group](../../examples/gallery/integrations.rs#L562) · [API](../../API.md) · [Index](README.md)
+[Gallery · toolbar_group](../../gallery/src/integrations.rs#L562) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

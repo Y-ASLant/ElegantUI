@@ -10,7 +10,7 @@ Use numeric_columns([1]) to align quantities. Enter or F2 starts editing. Tab co
 
 Edit a cell, then confirm or cancel the change.
 
-[Gallery · data_grid](../../examples/gallery/suite.rs#L201) · [API](../../API.md) · [Index](README.md)
+[Gallery · data_grid](../../gallery/src/suite.rs#L201) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

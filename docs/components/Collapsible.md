@@ -10,7 +10,7 @@ Initially closed. A single boolean controls expansion.
 
 Show or hide optional information.
 
-[Gallery · collapsible](../../examples/gallery/integrations.rs#L74) · [API](../../API.md) · [Index](README.md)
+[Gallery · collapsible](../../gallery/src/integrations.rs#L74) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

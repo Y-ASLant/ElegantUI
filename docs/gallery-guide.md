@@ -2,13 +2,13 @@
 
 [English](gallery-guide.en.md) · [组件参考](components/README.md) · [桌面无障碍验证](accessibility.md)
 
-在源码仓库运行 `mise gallery` 或 `cargo run --locked --release --example gallery`。可按[示例索引](../GALLERY.md)查找源文件。
+Gallery 是独立的工作区应用。克隆[源码仓库](https://github.com/Y-ASLant/ElegantUI)后，在根目录运行 `mise gallery` 或 `cargo gallery`。可按[示例索引](../GALLERY.md)查找源文件。
 
 ## 配置组件并复制代码
 
 1. 按 `Ctrl+F` 或 `Ctrl+K` 搜索中文名称或英文标识。macOS 使用 Command 键。
 2. 点击卡片标题，再选“配置组件”。在常用、基础、外观、行为、事件、代码接口和外层布局之间切换。下拉选择的“选项”页可添加、排序、禁用与删除条目。编辑时保留稳定键，查看预览与代码的联动。
-3. 在代码区切换“组件代码”“完整程序”和“Cargo 依赖”。组件片段用于已有视图，默认排除预览容器和模拟状态。完整程序可放入 `src/main.rs`。按项目位置调整依赖路径，再用 `cargo run` 运行。带 `showcase` 标记的示例使用演示宿主。复用时可复制完整程序和对应依赖，原始源码可能依赖内部状态。
+3. 在代码区切换“组件代码”“完整程序”和“Cargo 依赖”。组件片段用于已有视图，默认排除预览容器和模拟状态。完整程序可放入 `src/main.rs`。按项目位置调整依赖路径，再用 `cargo run` 运行。普通示例的 Cargo 依赖为 `elegant-ui`。需要本地 Gallery 的组合示例请复制完整程序和对应依赖，路径指向仓库的 `gallery` 目录。这些示例的原始源码引用演示状态。
 4. 布尔和枚举下拉框的“沿用示例”保留示例原值，显式选择 `false` 会写入代码。“重置此项”恢复当前参数，“重置”还原整个示例。退出配置会丢弃临时修改。参数范围与覆盖情况见[覆盖清单](inspector-coverage.md)。
 
 在“设置 → 语言”切换中文和英文。目录、示例数据、设置、配置说明和 SDK 导出随语言切换。用户自定义的文字保留原样。包含本地化数据的示例在本次会话中按语言保存草稿，切回时恢复。示例原始源码使用仓库中的双语写法。
@@ -39,7 +39,7 @@
 
 ## 恢复默认设置
 
-设置会自动保存。要临时跳过读写，运行 `mise gallery -- --defaults` 或 `cargo run --locked --example gallery -- --defaults`。点击设置页右上角的“恢复默认”可重置设置，保留收藏和示例内容。
+设置会自动保存。要临时跳过读写，运行 `mise gallery -- --defaults` 或 `cargo run --locked -p elegant-ui-gallery -- --defaults`。点击设置页右上角的“恢复默认”可重置设置，保留收藏和示例内容。
 
 - Windows 使用 `%APPDATA%\ElegantUI\gallery.json`。
 - macOS 使用 `~/Library/Application Support/ElegantUI/gallery.json`。

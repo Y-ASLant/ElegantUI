@@ -10,7 +10,7 @@ Plain, medium and enabled. Loading suppresses duplicate activation. Give icon-on
 
 Trigger an action with a primary or standard button.
 
-[Gallery · button](../../examples/gallery/samples.rs#L1761) · [API](../../API.md) · [Index](README.md)
+[Gallery · button](../../gallery/src/samples.rs#L1761) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

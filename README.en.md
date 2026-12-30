@@ -10,10 +10,10 @@ Use stable Rust and run either command from the repository root. Windows require
 
 ```sh
 cargo run --locked --example minimal
-cargo run --locked --release --example gallery
+cargo gallery --release
 ```
 
-The [minimal app](examples/minimal.rs) shows a form and a notification. In the Gallery, open **设置 → 语言 → English** to switch to English. Press `Ctrl+F` to search, open a card and choose **Configure** to export a component, program or dependency. See the [Gallery guide](docs/gallery-guide.en.md).
+The [minimal app](examples/minimal.rs) shows a form and a notification. The [Gallery](gallery) runs from a source checkout and is distributed separately from the SDK. Open **设置 → 语言 → English** to switch to English. Press `Ctrl+F` to search, open a card and choose **Configure** to export a component, program or dependency. See the [Gallery guide](docs/gallery-guide.en.md).
 
 To create a project, run `cargo new-ui my-app settings`, then `cargo run --manifest-path my-app/Cargo.toml`. Other templates include [themed](examples/themed.rs) and [workbench](examples/workbench.rs). To use the same arguments outside the checkout, install `elegant-new` with `cargo install --path tools/new-app --locked`.
 

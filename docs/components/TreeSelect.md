@@ -10,7 +10,7 @@ Branches start expanded. Multi-select reports leaf keys and skips disabled desce
 
 Expand the hierarchy and choose a node.
 
-[Gallery · tree_select](../../examples/gallery/suite.rs#L105) · [API](../../API.md) · [Index](README.md)
+[Gallery · tree_select](../../gallery/src/suite.rs#L105) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

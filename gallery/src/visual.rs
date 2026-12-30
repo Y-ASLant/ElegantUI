@@ -4,7 +4,7 @@
 mod expanded;
 #[path = "states.rs"]
 mod states;
-use super::{ENTRIES, Entry, View, preview, surface};
+use super::{ENTRIES, Entry, View, preview, repository, surface};
 use anyhow::{Context as _, Result, ensure};
 use gpui_kit::{
     App, Context, Div, Entity, Global, InteractiveElement, ParentElement, Stateful, Styled, Window,
@@ -135,9 +135,6 @@ pub(super) fn capture_loading(w: &mut Window, cx: &mut App) -> Result<()> {
     Ok(())
 }
 
-fn repository() -> &'static Path {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-}
 fn snapshots() -> PathBuf {
     repository().join("tests/visual")
 }

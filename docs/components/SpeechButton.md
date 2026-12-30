@@ -10,7 +10,7 @@ Provide an audio source and recognizer. Gallery uses simulated input.
 
 Try the simulated recognizer without using the microphone.
 
-[Gallery · speech_input](../../examples/gallery/communication.rs#L292) · [API](../../API.md) · [Index](README.md)
+[Gallery · speech_input](../../gallery/src/communication.rs#L289) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

@@ -13,7 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def catalog(source=None):
+def catalog(source=None, *, offline=False):
     if source:
         output = Path(source).read_text(encoding="utf-8-sig")
     else:
@@ -22,9 +22,10 @@ def catalog(source=None):
                 "cargo",
                 "run",
                 "--locked",
+                *(["--offline"] if offline else []),
                 "--quiet",
-                "--example",
-                "gallery",
+                "-p",
+                "elegant-ui-gallery",
                 "--features",
                 "ui-tests",
                 "--",
@@ -43,6 +44,29 @@ def catalog(source=None):
     return {row["id"]: row for row in rows}
 
 
+def verify_hosted(hosted, workspace):
+    """Compile Gallery programs using only their copied host dependency."""
+    if len({row["dependency"] for row in hosted}) != 1:
+        raise ValueError("Gallery examples must agree on their dependency")
+    (workspace / "src").mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT / "Cargo.lock", workspace / "Cargo.lock")
+    declaration = hosted[0]["dependency"].replace("../ElegantUI", ROOT.as_posix())
+    (workspace / "Cargo.toml").write_text(
+        '[package]\nname="gallery-user"\nversion="0.0.0"\nedition="2024"\n'
+        '[workspace]\n[profile.dev]\ndebug=0\n' + declaration, encoding="utf8"
+    )
+    modules = ["#![allow(dead_code)]", "#![deny(unused_imports,unused_variables)]"]
+    for row in hosted:
+        for variant, locale in (("program", "zh-CN"), ("english_program", "en")):
+            code = row[variant]
+            launch = rf'elegant_ui_gallery::run_demo\(\s*"{re.escape(row["id"])}",\s*"{locale}",'
+            if not re.search(launch, code):
+                raise ValueError(f"{row['id']}: missing {locale} Gallery launch")
+            modules.append(f"mod {variant}_{row['id']} {{\n{code}\n}}")
+    (workspace / "src/main.rs").write_text("\n".join(modules) + "\nfn main() {}\n", encoding="utf8")
+    subprocess.run(["cargo", "check", "--message-format", "short"], cwd=workspace, check=True)
+
+
 def verify(data, workspace):
     out = workspace / "src/bin"
     marker = workspace / ".elegant-consumer"
@@ -52,8 +76,9 @@ def verify(data, workspace):
     marker.touch()
     shutil.copyfile(ROOT / "Cargo.lock", workspace / "Cargo.lock")
     for row in data.values():
-        dep = tomllib.loads(row["dependency"])["dependencies"]["elegant-ui"]
-        if ("showcase" in dep.get("features", [])) == row["independent"]:
+        deps = tomllib.loads(row["dependency"])["dependencies"]
+        expected = "elegant-ui" if row["independent"] else "elegant-ui-gallery"
+        if set(deps) != {expected}:
             raise ValueError(f"Wrong dependency for {row['id']}")
     clean = [row for row in data.values() if row["independent"]]
     if len({row["dependency"] for row in clean}) != 1:
@@ -80,7 +105,7 @@ def verify(data, workspace):
             ):
                 raise ValueError(f"{row['id']}: leaked preview or app lifecycle")
             if (
-                "elegant_ui::showcase" in code
+                "elegant_ui_gallery" in code
                 or "ui.model(" in code
                 or ".configured(props)" in code
                 or ".nested(props" in code
@@ -99,7 +124,7 @@ def verify(data, workspace):
                 raise ValueError(f"{name} changed across independent examples")
     expected = set()
     for line in (
-        (ROOT / "examples/gallery/inspector/methods.tsv")
+        (ROOT / "gallery/src/inspector/methods.tsv")
         .read_text(encoding="utf8")
         .splitlines()
     ):
@@ -117,19 +142,9 @@ def verify(data, workspace):
         "\n".join(wiring) + "\nfn main() {}\n", encoding="utf8"
     )
     print(f"Checking {len(contracts)} copied Rust integrations.", flush=True)
-    # Keep the optional showcase host out of ordinary consumer builds.
-    showcase = [row for row in data.values() if not row["independent"]]
-    demo_code = ["#![allow(dead_code)]", "#![deny(unused_imports,unused_variables)]"]
-    for row in showcase:
-        for variant, locale in (("program", "zh-CN"), ("english_program", "en")):
-            code = row[variant]
-            launch = rf'showcase::run_demo_localized\(\s*"{re.escape(row["id"])}",\s*"{locale}",'
-            if not re.search(launch, code):
-                raise ValueError(f"{row['id']}: missing {locale} showcase launch")
-            demo_code.append(f"mod {variant}_{row['id']} {{\n{code}\n}}")
-    (out / "showcase.rs").write_text(
-        "\n".join(demo_code) + "\nfn main() {}\n", encoding="utf8"
-    )
+    hosted = [row for row in data.values() if not row["independent"]]
+    if hosted:
+        verify_hosted(hosted, workspace / "hosted")
     # This project does not depend on a gallery model or a direct GPUI dependency.
     sources = (ROOT / "tools/consumer.rs").read_text(encoding="utf8")
     for name in ["input", "button", "select"]:
@@ -160,11 +175,6 @@ debug = 0
 [features]
 full = ["elegant-ui/default"]
 ui-tests = ["elegant-ui/ui-tests"]
-demos = ["elegant-ui/showcase"]
-[[bin]]
-name = "showcase"
-path = "src/bin/showcase.rs"
-required-features = ["demos"]
 """
         + manifest,
         encoding="utf8",
@@ -175,20 +185,6 @@ required-features = ["demos"]
             cwd=workspace,
             check=True,
         )
-    subprocess.run(
-        [
-            "cargo",
-            "check",
-            "--bin",
-            "showcase",
-            "--features",
-            "demos",
-            "--message-format",
-            "short",
-        ],
-        cwd=workspace,
-        check=True,
-    )
     for profile in ("ui-tests", "full,ui-tests"):
         subprocess.run(
             [
@@ -206,7 +202,7 @@ required-features = ["demos"]
         )
     print(
         f"Compiled {len(clean)} independent programs and fragments in both feature profiles "
-        f"and {len(showcase)} showcase programs in both languages."
+        f"and {len(hosted)} Gallery programs in both languages."
     )
 
 

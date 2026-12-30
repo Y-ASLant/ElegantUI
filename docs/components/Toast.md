@@ -10,7 +10,7 @@ Show through the root overlay. An action can dismiss or update the notice.
 
 Show a short notification in the current window.
 
-[Gallery · toast](../../examples/gallery/samples.rs#L1965) · [API](../../API.md) · [Index](README.md)
+[Gallery · toast](../../gallery/src/samples.rs#L1965) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

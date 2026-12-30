@@ -10,7 +10,7 @@ Unchecked by default. Keep the selected key in the parent and group related choi
 
 Choose a density with the arrow keys. Disabled options are skipped.
 
-[Gallery · radio](../../examples/gallery/essentials.rs#L109) · [API](../../API.md) · [Index](README.md)
+[Gallery · radio](../../gallery/src/essentials.rs#L109) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

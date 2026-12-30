@@ -10,7 +10,7 @@ Values are clamped to 0 through 100. Indeterminate movement follows the motion p
 
 Change the progress value and preview an indeterminate state.
 
-[Gallery · progress](../../examples/gallery/essentials.rs#L329) · [API](../../API.md) · [Index](README.md)
+[Gallery · progress](../../gallery/src/essentials.rs#L329) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

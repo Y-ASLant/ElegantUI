@@ -10,7 +10,7 @@ The name supplies fallback initials. Provide an optional image, status and activ
 
 See how a name or status appears when a photo is missing.
 
-[Gallery · avatar](../../examples/gallery/controls.rs#L117) · [API](../../API.md) · [Index](README.md)
+[Gallery · avatar](../../gallery/src/controls.rs#L117) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

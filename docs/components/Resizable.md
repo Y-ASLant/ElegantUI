@@ -10,7 +10,7 @@ Keep panel state and size constraints in the host. Persist sizes only when neede
 
 Drag the divider and check the minimum pane size.
 
-[Gallery · resizable](../../examples/gallery/controls.rs#L389) · [API](../../API.md) · [Index](README.md)
+[Gallery · resizable](../../gallery/src/controls.rs#L389) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

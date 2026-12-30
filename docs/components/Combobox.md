@@ -10,7 +10,7 @@ Search is enabled by the state helper. A custom render_trigger owns its contents
 
 Search for a city and select or clear an option.
 
-[Gallery · combobox](../../examples/gallery/essentials.rs#L160) · [API](../../API.md) · [Index](README.md)
+[Gallery · combobox](../../gallery/src/essentials.rs#L160) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

@@ -10,7 +10,7 @@ Keep TextareaState across frames. Configure rows on the state, set h for an expl
 
 Write a note and check the character count.
 
-[Gallery · textarea](../../examples/gallery/essentials.rs#L172) · [API](../../API.md) · [Index](README.md)
+[Gallery · textarea](../../gallery/src/essentials.rs#L172) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

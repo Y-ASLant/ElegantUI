@@ -10,7 +10,7 @@ Read-only patch comparison with optional sticky headers, line annotations and gu
 
 Review added and removed lines in a patch.
 
-[Gallery · diff](../../examples/gallery/advanced.rs#L235) · [API](../../API.md) · [Index](README.md)
+[Gallery · diff](../../gallery/src/advanced.rs#L235) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

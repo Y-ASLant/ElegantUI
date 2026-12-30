@@ -10,7 +10,7 @@ Supply upload state, progress, retry and removal handlers. No network access is 
 
 Preview an upload, failure and retry using local state.
 
-[Gallery · attachment](../../examples/gallery/communication.rs#L51) · [API](../../API.md) · [Index](README.md)
+[Gallery · attachment](../../gallery/src/communication.rs#L48) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

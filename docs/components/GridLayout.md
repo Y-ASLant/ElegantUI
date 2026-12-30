@@ -10,7 +10,7 @@ The host applies changes to pane positions and dimensions. Respect minimum dimen
 
 Move and resize tiles, then restore the initial arrangement.
 
-[Gallery · grid_layout](../../examples/gallery/advanced.rs#L395) · [API](../../API.md) · [Index](README.md)
+[Gallery · grid_layout](../../gallery/src/advanced.rs#L395) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

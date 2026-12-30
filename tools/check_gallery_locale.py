@@ -6,7 +6,7 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-GALLERY = ROOT / "examples/gallery"
+GALLERY = ROOT / "gallery/src"
 LITERAL = r'("(?:[^"\\\r\n]|\\.)*")'
 PAIR = re.compile(LITERAL + r"\s*=>\s*(?:\{\s*)?" + LITERAL)
 CALL = re.compile(r"\btr\(\s*" + LITERAL)
@@ -44,7 +44,7 @@ def check():
 
     aliases = 0
     used = set()
-    for path in [ROOT / "examples/gallery.rs", *sorted(GALLERY.rglob("*.rs"))]:
+    for path in sorted(GALLERY.rglob("*.rs")):
         src = path.read_text("utf8")
         # Include references to named strings such as the sample editor source.
         constants = dict(re.findall(r"\bconst\s+(\w+)\s*:\s*&str\s*=\s*" + LITERAL, src))

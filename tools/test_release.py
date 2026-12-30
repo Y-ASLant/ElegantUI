@@ -9,9 +9,9 @@ from release import check_package_metadata, check_release_files
 
 class ReleaseTests(unittest.TestCase):
     def test_lean_archive_keeps_all_rust_sources_but_no_private_build_material(self):
-        sources = {"src/lib.rs", "tests/extra/case.rs", "examples/gallery/panel.rs",
+        sources = {"src/lib.rs", "tests/extra/case.rs", "examples/minimal.rs",
                    "resources/locales/fr.json", "resources/arrow.svg"}
-        excluded = {"GALLERY.md", "docs/components/Select.md", "tests/visual/sheet.png",
+        excluded = {"gallery/src/panel.rs", "gallery/Cargo.toml", "tests/visual/entries.txt", "GALLERY.md", "docs/components/Select.md", "tests/visual/sheet.png",
                     "tools/script.py", "target/report.log"}
         files = required_files(sources | excluded)
         self.assertTrue(sources <= files)
@@ -20,7 +20,7 @@ class ReleaseTests(unittest.TestCase):
         for path in excluded:
             with self.subTest(path=path), self.assertRaisesRegex(ValueError, "Unexpected"):
                 check_archive_files(files | {path}, sources)
-        for path in sources | {"LICENSE", "NOTICE.md", "CRATE.md", "tests/visual/entries.txt"}:
+        for path in sources | {"LICENSE", "NOTICE.md", "CRATE.md", "src/renderer/d3d11/shaders.hlsl"}:
             with self.subTest(path=path), self.assertRaisesRegex(ValueError, "Missing"):
                 check_archive_files(files - {path}, sources)
 
@@ -42,10 +42,10 @@ class ReleaseTests(unittest.TestCase):
     def test_kit_guide_targets_gallery_entries_even_when_old_lines_still_exist(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
-            source = root / "examples/gallery/controls.rs"
+            source = root / "gallery/src/controls.rs"
             source.parent.mkdir(parents=True)
             source.write_text("// new introduction\nfn export() {}\n", encoding="utf-8")
-            current = "[Export](examples/gallery/controls.rs#L2)\n"
+            current = "[Export](gallery/src/controls.rs#L2)\n"
             (root / "GALLERY.md").write_text(current, encoding="utf-8")
             guide = root / "GPUI_KIT.md"
             guide.write_text(current, encoding="utf-8")

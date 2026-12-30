@@ -10,7 +10,7 @@ Own an InputState per field. Prefix, suffix and tokens are separate from typed t
 
 Type a name, then clear the value.
 
-[Gallery · input](../../examples/gallery/samples.rs#L1826) · [API](../../API.md) · [Index](README.md)
+[Gallery · input](../../gallery/src/samples.rs#L1826) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

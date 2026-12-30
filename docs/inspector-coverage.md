@@ -234,6 +234,6 @@
 
 ## 核对方式
 
-接口签名和组件参考页均取自 Rustdoc，扩展入口包含 Sizable、Disableable、Selectable、Focusable、OnChange、BindValue 和 WriteValue。以方法名为单位统计，支持同一方法的全部参数组合需另做行为验证。逐项状态见 [methods.tsv](../examples/gallery/inspector/methods.tsv)。
+接口签名和组件参考页均取自 Rustdoc，扩展入口包含 Sizable、Disableable、Selectable、Focusable、OnChange、BindValue 和 WriteValue。以方法名为单位统计，支持同一方法的全部参数组合需另做行为验证。逐项状态见 [methods.tsv](../gallery/src/inspector/methods.tsv)。
 
 修改公开构建方法后，先运行 `mise docs`，再执行 `python -B -X utf8 tools/inspector.py`。CI 同时校验 Rustdoc、目录、预览构建调用与独立示例。

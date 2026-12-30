@@ -11,6 +11,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from release import check_package_metadata, check_release_files
+from test_exports import catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = tomllib.loads((ROOT / "Cargo.toml").read_text(encoding="utf-8"))["package"]
@@ -35,7 +36,7 @@ def check_document_links(sdk, files=None):
     # The hand-written Kit guide links to Gallery entry points. A line can
     # still exist after an edit while pointing inside a different function.
     gallery = (sdk / "GALLERY.md").read_text(encoding="utf-8") if "GALLERY.md" in files else ""
-    entry_points = set(re.findall(r"\((examples/gallery/\w+\.rs#L\d+)\)", gallery))
+    entry_points = set(re.findall(r"\((gallery/src/\w+\.rs#L\d+)\)", gallery))
     problems = []
     for name in sorted(files):
         if not name.endswith(".md"):
@@ -69,7 +70,7 @@ def check_document_links(sdk, files=None):
                 span = re.fullmatch(r"L(\d+)(?:-L(\d+))?", anchor)
                 if span:
                     valid = 1 <= int(span[1]) <= int(span[2] or span[1]) <= length
-                    if name == "GPUI_KIT.md" and path.startswith("examples/gallery/") and not span[2]:
+                    if name == "GPUI_KIT.md" and path.startswith("gallery/src/") and not span[2]:
                         valid = valid and f"{path}#{anchor}" in entry_points
                 else:
                     valid = not path.endswith(".md") or anchor in headings
@@ -84,8 +85,6 @@ def required_files(sources):
     required = {
         "build.rs", "Cargo.toml", "Cargo.lock", "CRATE.md", "LICENSE", "LICENSE-APACHE",
         "LICENSE-LUCIDE", "NOTICE.md", "src/renderer/d3d11/shaders.hlsl", "src/models/heat.json",
-        "examples/gallery/inspector/methods.tsv", "examples/gallery/entries.en.tsv",
-        "tests/visual/entries.txt", "tests/visual/control-states.txt", "tests/visual/expanded.txt",
     }
     required.update(
         name for name in sources
@@ -131,6 +130,8 @@ def verify(offline, contents_only=False):
         check_package_metadata(sdk, package)
         check_document_links(sdk, files)
         lock = tomllib.loads((sdk / "Cargo.lock").read_text(encoding="utf-8"))
+        if any(p["name"] == "elegant-ui-gallery" for p in lock["package"]):
+            raise ValueError("Gallery must not be an SDK dependency")
         if any(p.get("source", "").startswith("git+") for p in lock["package"]):
             raise ValueError("Git dependency in archive")
         print(f"Checked {NAME} package contents, metadata and Markdown links.", flush=True)
@@ -144,8 +145,6 @@ edition = "2024"
 exclude = ["{NAME}"]
 [dependencies]
 elegant-ui = {{path = "{NAME}", default-features = false}}
-[features]
-demos = ["elegant-ui/showcase"]
 [profile.dev]
 debug = 0
 """, encoding="utf-8")
@@ -162,19 +161,19 @@ debug = 0
             (bins / file).write_bytes((sdk / "examples" / file).read_bytes())
         subprocess.run(["cargo", "check", *flags, "--bins", "--message-format", "short"],
                        cwd=work, check=True)
-        subprocess.run(["cargo", "test", "--locked", *flags, "--example", "gallery",
-                        "--features", "ui-tests", "gallery_index_matches_the_live_registry"],
-                       cwd=sdk, check=True)
-        fixture = subprocess.check_output(["cargo", "run", "--locked", *flags, "--quiet",
-                                           "--example", "gallery", "--features", "ui-tests",
-                                           "--", "--emit-inspector-fixture"], cwd=sdk)
-        entries = (sdk / "tests/visual/entries.txt").read_text(encoding="utf-8").splitlines()
-        if fixture.count(b"mod example_") != len(entries):
-            raise ValueError("Incomplete code generator output")
-        (bins / "generated.rs").write_bytes(fixture)
-        subprocess.run(["cargo", "check", *flags, "--bin", "generated", "--features",
-                        "demos", "--message-format", "short"], cwd=work, check=True)
-        print(f"Verified {NAME} in an isolated host, README, 3 templates and {len(entries)} programs.")
+        # Generate from the checkout, compile against the unpacked SDK alone.
+        # Gallery-only programs are checked in a separate host by test_exports.py.
+        entries = [row for row in catalog(offline=offline).values() if row["independent"]]
+        if not entries:
+            raise ValueError("No standalone Gallery programs")
+        modules = ["#![allow(dead_code)]", "#![deny(unused_variables)]"]
+        for row in entries:
+            for field in ("program", "english_program", "custom"):
+                modules.append(f"mod {field}_{row['id']} {{\n{row[field]}\n}}")
+        (bins / "generated.rs").write_text("\n".join(modules) + "\nfn main() {}\n", encoding="utf-8")
+        subprocess.run(["cargo", "check", *flags, "--bin", "generated",
+                        "--message-format", "short"], cwd=work, check=True)
+        print(f"Verified {NAME} in an isolated host, README, 3 templates and {len(entries)} standalone programs.")
 
 
 if __name__ == "__main__":

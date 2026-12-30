@@ -18,7 +18,6 @@ PROFILES = {
     "minimal": ["--no-default-features"],
     "default": [],
     "models": ["--no-default-features", "--features", "models"],
-    "showcase": ["--features", "showcase"],
     "all": ["--all-features"],
 }
 
@@ -27,12 +26,23 @@ def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT)
 
 
+# The public mirror starts one commit after the original pin. The SDK tree,
+# manifests, resources and build script are identical in these two commits.
+MIRROR_BASELINES = {
+    "ff2eed14f2301e0b1c9c064855da7489d3eed848": "3246f6500c69e8b29183fa38dcd13ca09a1ccb5f",
+}
+
+
 def revision(value):
     if not re.fullmatch(r"[0-9a-f]{40}", value):
         raise ValueError("API baseline requires a full Git commit ID")
-    if subprocess.run(["git", "merge-base", "--is-ancestor", value, "HEAD"], cwd=ROOT).returncode:
-        raise ValueError(f"Missing API baseline {value} in HEAD history. Fetch full Git history.")
-    return value
+    for candidate in (value, MIRROR_BASELINES.get(value)):
+        if candidate and not subprocess.run(
+            ["git", "merge-base", "--is-ancestor", candidate, "HEAD"],
+            cwd=ROOT, stderr=subprocess.DEVNULL,
+        ).returncode:
+            return candidate
+    raise ValueError(f"Missing API baseline {value} in HEAD history. Fetch full Git history.")
 
 
 def baselines(base):
@@ -63,12 +73,23 @@ def version(s):
     return tuple(map(int, s.split(".")))
 
 
+def sdk_features(package):
+    features = package["features"].copy()
+    # Only the pre-release demo host was moved out of the SDK. Preserve
+    # checks for all real features and the entire default feature set.
+    if (package["package"]["name"] == "elegant-ui"
+            and package["package"]["version"] == "0.1.0"
+            and features.get("showcase") == ["models", "dep:sysinfo"]):
+        del features["showcase"]
+    return features
+
+
 def check_manifest(old, new):
     if new["package"]["name"] != old["package"]["name"]:
         raise ValueError("Public crate renamed")
     if version(new["package"]["version"].split("-")[0]) < version(old["package"]["version"].split("-")[0]):
         raise ValueError("Package version went backwards")
-    removed = old["features"].keys() - new["features"].keys()
+    removed = sdk_features(old).keys() - new["features"].keys()
     defaults = set(old["features"]["default"]) - set(new["features"]["default"])
     if removed or defaults:
         raise ValueError(f"Removed public features or defaults: {sorted(removed | defaults)}")
@@ -143,8 +164,14 @@ def rustdoc(root, profile, output, package="elegant-ui", *, compare_kit=False):
         def tool(name):
             return subprocess.check_output(["rustup", "which", name], cwd=ROOT, text=True).strip()
         cargo, env["RUSTC"], env["RUSTDOC"] = map(tool, ("cargo", "rustc", "rustdoc"))
+    flags = PROFILES[profile]
+    if profile == "all" and package == "elegant-ui":
+        baseline = manifest(root)
+        features = sdk_features(baseline)
+        if features != baseline["features"]:
+            flags = ["--features", ",".join(sorted(features))]
     subprocess.run([cargo, "rustdoc", "--locked", "--lib", "-p", package, "--target-dir", BUILD,
-                    *PROFILES[profile], "--", "-Z", "unstable-options", "--output-format", "json"],
+                    *flags, "--", "-Z", "unstable-options", "--output-format", "json"],
                    cwd=root, env=env, check=True)
     # The two source trees share dependencies, never their rustdoc output.
     (BUILD / "doc" / f"{crate}.json").replace(output)

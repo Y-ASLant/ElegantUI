@@ -10,7 +10,7 @@ Set a label and unit, then use legend(true) to show category values. Use TimePlo
 
 Switch chart types and inspect the values.
 
-[Gallery · chart](../../examples/gallery/advanced.rs#L499) · [API](../../API.md) · [Index](README.md)
+[Gallery · chart](../../gallery/src/advanced.rs#L499) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

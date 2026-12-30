@@ -10,7 +10,7 @@ Provide a Kit delegate that can filter and group data.
 
 Filter results across sections and confirm a choice.
 
-[Gallery · searchable_list](../../examples/gallery/integrations.rs#L249) · [API](../../API.md) · [Index](README.md)
+[Gallery · searchable_list](../../gallery/src/integrations.rs#L249) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

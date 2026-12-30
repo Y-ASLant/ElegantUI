@@ -7,11 +7,11 @@
 在仓库根目录依次运行。重新链接 Gallery 前请关闭已有的同名示例窗口。
 
 ```powershell
-cargo test --locked --features ui-tests --example gallery -- branches:: visual::
-cargo run --locked --features ui-tests --example gallery -- --motion-tour
-cargo run --locked --features ui-tests --example gallery -- --inspect-tour
-cargo run --locked --features ui-tests --example gallery -- --check-snapshots
-cargo run --locked --features ui-tests --example gallery -- --check-cards
+cargo test --locked -p elegant-ui-gallery --features ui-tests --lib -- branches:: visual::
+cargo run --locked --features ui-tests -p elegant-ui-gallery -- --motion-tour
+cargo run --locked --features ui-tests -p elegant-ui-gallery -- --inspect-tour
+cargo run --locked --features ui-tests -p elegant-ui-gallery -- --check-snapshots
+cargo run --locked --features ui-tests -p elegant-ui-gallery -- --check-cards
 ```
 
 - 第一条使用 GPUI 测试时钟。使用 `--check-cards`、`--motion-tour`、`--inspect-tour`、`--record-snapshots` 或 `--check-snapshots` 时会跳过本地用户设置，避免已保存的字体、主题和显卡偏好改变基准。测试覆盖绘制后的菜单和模态框尺寸、入场时关闭、级联方向、键盘焦点、拖动、滚轮改向、触控板接管和减少动效。重复切换主题、窗口尺寸与缩放时会检查标题栏和预览位置。
@@ -26,8 +26,8 @@ cargo run --locked --features ui-tests --example gallery -- --check-cards
 先构建 Release 版本。保持窗口位于同一台显示器、处于前台。每条命令都会打开新进程，使用默认配置，不改动个人设置。
 
 ```powershell
-cargo build --release --locked --features ui-tests --example gallery
-$gallery = ".\target\release\examples\gallery.exe"
+cargo build --release --locked --features ui-tests -p elegant-ui-gallery
+$gallery = ".\target\release\gallery.exe"
 & $gallery --check-frames --catalog
 & $gallery --check-frames --startup-only
 & $gallery --check-frames
@@ -49,22 +49,22 @@ $gallery = ".\target\release\examples\gallery.exe"
 
 ### 预览布局检查
 
-用 `cargo test --locked --features ui-tests --example gallery all_samples_fit_the_preview` 运行 [Gallery 布局检查](examples/gallery/layout_audit.rs)。它会遍历实时注册的示例，在最小网格卡宽、最小窗口的列表宽度和详情宽度下分别应用 12、13、16 px 字号。检查预览内容的左右、上下留白和居中误差，失败时输出示例 ID、字号、布局模式和四边距离。
+用 `cargo test --locked -p elegant-ui-gallery --features ui-tests --lib all_samples_fit_the_preview` 运行 [Gallery 布局检查](gallery/src/layout_audit.rs)。它会遍历实时注册的示例，在最小网格卡宽、最小窗口的列表宽度和详情宽度下分别应用 12、13、16 px 字号。检查预览内容的左右、上下留白和居中误差，失败时输出示例 ID、字号、布局模式和四边距离。
 
 检查对象包括示例内容的根元素、卡片标题区、源码与收藏按钮。滚动区内的半行、文本截断、图标与多行文字的对齐仍需看原图。使用 `mise visual` 和 `mise states` 比较卡片及大字号详情。可选文案为空时不保留空文本行，表格中至少一列有摘要时所有列共用摘要行。调整示例高度后同时检查键盘定位和滚动终点。
 
 ### 基准与误差
 
-[截图程序](examples/gallery/visual.rs)复用详情页的预览函数。固定画布为 560 × 280 逻辑像素，关闭动效和窗口材质，将鼠标移出预览，待异步布局回调执行后读回下一帧。比较范围排除了系统标题栏、壁纸、FPS 和光标。主题色、字体、语言和图形驱动仍可影响像素。建议在同一环境复核差异。
+[截图程序](gallery/src/visual.rs)复用详情页的预览函数。固定画布为 560 × 280 逻辑像素，关闭动效和窗口材质，将鼠标移出预览，待异步布局回调执行后读回下一帧。比较范围排除了系统标题栏、壁纸、FPS 和光标。主题色、字体、语言和图形驱动仍可影响像素。建议在同一环境复核差异。
 
 [基准目录](tests/visual)保存注册顺序和 8 张拼图。每个示例占 70 × 35 格，每格对 8 × 8 逻辑像素的 RGB 取均值。在最大通道色差超过 24 的格子多于 32 个，或整张预览平均色差大于 2 时，检查失败。状态标签还会对原图与悬停图的差异区域检查高度、四角和反馈是否存在。网格平均值可能忽略微小文字、细线和局部圆角变化，需要结合原图和交互测试。
 
 有意修改样式时先检查差异，再运行以下命令。第一条会改写仓库内的基准。提交时同时检查注册表和拼图变更。
 
 ```powershell
-cargo run --locked --features ui-tests --example gallery -- --record-snapshots
-cargo run --locked --features ui-tests --example gallery -- --check-snapshots
-cargo run --locked --features ui-tests --example gallery -- --check-cards
+cargo run --locked --features ui-tests -p elegant-ui-gallery -- --record-snapshots
+cargo run --locked --features ui-tests -p elegant-ui-gallery -- --check-snapshots
+cargo run --locked --features ui-tests -p elegant-ui-gallery -- --check-cards
 ```
 
 常规 CI 检查注册表、拼图尺寸、非空内容、差异算法和 GPUI 虚拟窗口交互。实窗截图依赖桌面环境，独立运行。基准来自 ElegantUI，用于发现其后续变化。具体交互分支见[组件与交互](PORTING.md#菜单弹层和拖拽分支验证)。
@@ -73,7 +73,7 @@ cargo run --locked --features ui-tests --example gallery -- --check-cards
 
 运行 `cargo gallery` 打开画廊。应用从 `elegant_ui::application()` 或 `elegant_ui::kit::application()` 启动，使用官方 GPUI Kit 1.2.0 的窗口、输入和布局接口。窗口绘制阶段统一处理弹层缩放，命中区域保持最终尺寸。普通滚动条支持连续滚动、反向接管和按页移动。
 
-Windows 的显卡选择和软件渲染位于“设置 → 渲染”。多个显示路径指向同一渲染 GUID 时只列出一次，优先使用直接路径。同型号的独立显卡仍可分别选择。运行 `cargo run --locked --features ui-tests --example gallery -- --check-graphics`，检查自动、WARP 软件设备、各物理显卡以及返回自动选择。记录来自当前窗口的实际渲染设备，读回图像保存在 `target/visual/devices`。测试使用临时偏好。
+Windows 的显卡选择和软件渲染位于“设置 → 渲染”。多个显示路径指向同一渲染 GUID 时只列出一次，优先使用直接路径。同型号的独立显卡仍可分别选择。运行 `cargo run --locked --features ui-tests -p elegant-ui-gallery -- --check-graphics`，检查自动、WARP 软件设备、各物理显卡以及返回自动选择。记录来自当前窗口的实际渲染设备，读回图像保存在 `target/visual/devices`。测试使用临时偏好。
 
 Windows 构建默认使用 Windows SDK 的 FXC。可用 `GPUI_FXC_PATH` 指定编译器路径。若从其他系统交叉编译 Windows 发布包，`ELEGANT_UI_SHADERS_DIR` 应指向同版本 ElegantUI 在 Windows 构建生成的着色器目录。上游 GPUI 的着色器路径单独配置，两者的常量布局不同。
 
@@ -104,7 +104,7 @@ Windows 构建默认使用 Windows SDK 的 FXC。可用 `GPUI_FXC_PATH` 指定�
 运行 `mise states`，或用以下命令在独立的 Gallery 进程内采样。检查器使用临时配置，关闭系统材质与动效，不读写用户的偏好文件。
 
 ```powershell
-cargo run --locked --release --features ui-tests --example gallery -- --check-states
+cargo run --locked --release --features ui-tests -p elegant-ui-gallery -- --check-states
 ```
 
 在 `target/visual/states/matrix.json` 中查看各示例的采样状态、总数和异常记录。每个 `rows` 条目的 `cases` 列出实际写入的状态，对应同目录下的 `<示例 ID>-<状态>.png`。例如，可以对照 `search_field-light.png` 和 `search_field-zoom.png` 检查搜索框在默认字号和 16 px 正文下的布局。
@@ -114,7 +114,7 @@ cargo run --locked --release --features ui-tests --example gallery -- --check-st
 `mise states` 依次生成默认状态、实窗展开回放和离线对照页。完成后打开 `target/visual/states/index.html`，按名称或 API 搜索。选择“仅显示可展开示例”，切换“打开后”和“关闭后”，对照同一次操作的两帧。单独运行时用以下命令补齐展开记录和索引。
 
 ```powershell
-cargo run --locked --release --features ui-tests --example gallery -- --check-expanded
+cargo run --locked --release --features ui-tests -p elegant-ui-gallery -- --check-expanded
 python -B -X utf8 tools/state_gallery.py
 ```
 
@@ -124,15 +124,15 @@ python -B -X utf8 tools/state_gallery.py
 
 ### 覆盖范围和回归检查
 
-- [示例清单](tests/visual/entries.txt) 中每项都接受六种环境渲染和虚拟窗口输入回放。目前共 216 个示例。回放检查悬停、释放或模型值变化，具体断言见 [motion_audit.rs](examples/gallery/motion_audit.rs)。`target/visual/states/interactions.json` 记录各阶段的绘制变化和模型断言。纯文字变化可能不会改变绘制矩形。
+- [示例清单](tests/visual/entries.txt) 中每项都接受六种环境渲染和虚拟窗口输入回放。目前共 216 个示例。回放检查悬停、释放或模型值变化，具体断言见 [motion_audit.rs](gallery/src/motion_audit.rs)。`target/visual/states/interactions.json` 记录各阶段的绘制变化和模型断言。纯文字变化可能不会改变绘制矩形。
 - [控件清单](tests/visual/control-states.txt) 为 74 个示例另列 324 次基准及独立状态渲染。两类渲染合计 1,620 次。子项禁用和整组禁用分别验证。控制台、图表等组合示例按实际交互验证，不能以六种环境计作六种控件状态。
-- 新增状态时先改 [构造与状态应用](examples/gallery/inspector/states.rs)。运行下面的虚拟测试，比较 `target/visual/control-states.txt` 和已提交的清单，复核每个变化后更新清单。CI 还会对照 PR 目标或推送前的原清单，防止同时删掉测试和预期。
+- 新增状态时先改 [构造与状态应用](gallery/src/inspector/states.rs)。运行下面的虚拟测试，比较 `target/visual/control-states.txt` 和已提交的清单，复核每个变化后更新清单。CI 还会对照 PR 目标或推送前的原清单，防止同时删掉测试和预期。
 - 虚拟窗口逐项核对实际挂载与非空布局。Windows CI 另以软件 Direct3D 执行实窗采样并上传矩阵。实窗运行需要可用的桌面会话。
 
 ```powershell
-cargo test --locked --features ui-tests --example gallery state_matrix_mounts -- --nocapture
-cargo test --locked --features ui-tests --example gallery motion_audit::motion_sweep -- --exact
-cargo run --locked --features ui-tests --example gallery -- --check-states --software
+cargo test --locked -p elegant-ui-gallery --features ui-tests --lib state_matrix_mounts -- --nocapture
+cargo test --locked -p elegant-ui-gallery --features ui-tests --lib motion_audit::motion_sweep -- --exact
+cargo run --locked --features ui-tests -p elegant-ui-gallery -- --check-states --software
 ```
 
 | 证据 | 含义 | 仍需复查 |
@@ -146,9 +146,9 @@ cargo run --locked --features ui-tests --example gallery -- --check-states --sof
 
 ### 关键区域与组合用例
 
-[局部检查](examples/gallery/state_checks.rs)使用状态矩阵的 680 × 368 固定画布，检查验证码六格的左右边界、组合输入框外框、按钮组选中底色与文字、附件错误文字及按钮焦点环四角。失败时在 `matrix.json` 查看文件名和原因。布局有意调整后，先确认采样区域仍落在对应控件上。保留“计数文案可见但输入格消失”的反例。
+[局部检查](gallery/src/state_checks.rs)使用状态矩阵的 680 × 368 固定画布，检查验证码六格的左右边界、组合输入框外框、按钮组选中底色与文字、附件错误文字及按钮焦点环四角。失败时在 `matrix.json` 查看文件名和原因。布局有意调整后，先确认采样区域仍落在对应控件上。保留“计数文案可见但输入格消失”的反例。
 
-`cargo test --locked --features ui-tests --example gallery state_matrix_mounts` 还检查窄窗口与大字号、高对比度与禁用、RTL 与长文本、紧凑密度与焦点等组合。它们在虚拟窗口单独运行，不计入 1,620 张实窗图。执行 `cargo test --locked --features ui-tests --test inventory` 验证过滤、选择、输入纠错和单次提交。
+`cargo test --locked -p elegant-ui-gallery --features ui-tests --lib state_matrix_mounts` 还检查窄窗口与大字号、高对比度与禁用、RTL 与长文本、紧凑密度与焦点等组合。它们在虚拟窗口单独运行，不计入 1,620 张实窗图。执行 `cargo test --locked --features ui-tests --test inventory` 验证过滤、选择、输入纠错和单次提交。
 
 ### 键盘与无障碍
 
@@ -156,8 +156,8 @@ cargo run --locked --features ui-tests --example gallery -- --check-states --sof
 
 ```powershell
 cargo test --locked --features ui-tests --test fluent --test ordinary --test design
-cargo test --locked --features ui-tests --example gallery gallery_selects_share_the_option_gutter
-cargo test --locked --features ui-tests --example gallery previews_do_not_expose_icon_asset_names_as_actions
+cargo test --locked -p elegant-ui-gallery --features ui-tests --lib gallery_selects_share_the_option_gutter
+cargo test --locked -p elegant-ui-gallery --features ui-tests --lib previews_do_not_expose_icon_asset_names_as_actions
 ```
 
 在虚拟窗口中检查 AccessKit 树的角色和名称。批量检查只排查示例中显式提供的操作标签是否为空或误用已知图标资源名。另有独立测试断言按钮、面包屑、开关和分段项的预期语义。人工验收时启用读屏器，只用键盘完成搜索、选中、修改、校验失败、修正、提交和关闭。检查关闭后焦点是否回到触发器，禁用动作是否被跳过，提示是否读了两遍。
@@ -166,4 +166,4 @@ cargo test --locked --features ui-tests --example gallery previews_do_not_expose
 
 ### Windows 强调色订阅
 
-在支持 Windows 系统强调色的桌面运行 `cargo run --locked --release --features ui-tests --example gallery -- --check-accent`。临时进程执行订阅、取消、重新订阅，然后带着活跃监听器关闭窗口。需核对进程退出码为 0，仅看到进度日志不足以确认释放成功。该操作不修改 Windows 个性化设置。
+在支持 Windows 系统强调色的桌面运行 `cargo run --locked --release --features ui-tests -p elegant-ui-gallery -- --check-accent`。临时进程执行订阅、取消、重新订阅，然后带着活跃监听器关闭窗口。需核对进程退出码为 0，仅看到进度日志不足以确认释放成功。该操作不修改 Windows 个性化设置。

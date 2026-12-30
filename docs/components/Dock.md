@@ -10,7 +10,7 @@ Create the dock state once. Layout serialization and restoring panel types are h
 
 Open the workspace, rearrange tabs and restore the layout.
 
-[Gallery · dock](../../examples/gallery/advanced.rs#L130) · [API](../../API.md) · [Index](README.md)
+[Gallery · dock](../../gallery/src/advanced.rs#L130) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

@@ -10,7 +10,7 @@ Kit queues app-local notices. This does not send an operating system notificatio
 
 Send a notification within the app.
 
-[Gallery · notification](../../examples/gallery/integrations.rs#L91) · [API](../../API.md) · [Index](README.md)
+[Gallery · notification](../../gallery/src/integrations.rs#L91) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

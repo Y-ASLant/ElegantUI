@@ -10,7 +10,7 @@ The host supplies suggestions. Changes start queries and confirmation accepts a 
 
 Type to filter suggestions and confirm a match.
 
-[Gallery · auto_complete](../../examples/gallery/suite.rs#L295) · [API](../../API.md) · [Index](README.md)
+[Gallery · auto_complete](../../gallery/src/suite.rs#L295) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

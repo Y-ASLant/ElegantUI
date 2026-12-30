@@ -10,7 +10,7 @@ The callback receives local paths only. Browsing, reads, retries and uploads bel
 
 Drop files into the zone and inspect the selection.
 
-[Gallery · file_drop_zone](../../examples/gallery/suite.rs#L246) · [API](../../API.md) · [Index](README.md)
+[Gallery · file_drop_zone](../../gallery/src/suite.rs#L246) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

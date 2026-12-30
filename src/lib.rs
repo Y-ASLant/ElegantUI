@@ -30,7 +30,7 @@
 //!
 //! Default builds include general components and syntax highlighting.
 //! Only the optional `models` feature exposes application-specific models. The `ui-tests` feature enables GPUI's virtual
-//! window test platform and the optional Gallery tour.
+//! window test platform.
 
 /// Version of the active ElegantUI distribution.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -105,25 +105,11 @@ pub mod treemap;
 pub mod units;
 
 pub mod widgets;
-// The adapter also builds as part of the example, outside this crate.
 #[cfg(feature = "models")]
 extern crate self as elegant_ui;
 #[cfg(feature = "models")]
 pub mod models;
 
-// Register demo actions only once when the binary and the optional host
-// are both linked into the same process.
-#[cfg(feature = "showcase")]
-#[doc(hidden)]
-pub mod gallery_actions {
-    gpui_kit::actions!(gallery_sort, [ByName, BySize]);
-}
-
-/// Optional executable Gallery host for examples that require complex demo state.
-/// Omitted from standard applications unless explicitly enabled.
-#[cfg(all(feature = "showcase", not(test)))]
-#[path = "../examples/gallery.rs"]
-pub mod showcase;
 // Compatibility for applications that imported these names before the split.
 pub use assets::Assets;
 use gpui_kit::{

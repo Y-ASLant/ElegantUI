@@ -10,7 +10,7 @@ Keep grouped controls in a titled container and choose a visual variant.
 
 Group related content under a heading.
 
-[Gallery · group_box](../../examples/gallery/general.rs#L126) · [API](../../API.md) · [Index](README.md)
+[Gallery · group_box](../../gallery/src/general.rs#L126) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

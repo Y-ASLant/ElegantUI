@@ -10,7 +10,7 @@ Keep the scroll handle and rows outside render. Use height_for_rows to fit compl
 
 Select a folder and change the sort order.
 
-[Gallery · table](../../examples/gallery/samples.rs#L2224) · [API](../../API.md) · [Index](README.md)
+[Gallery · table](../../gallery/src/samples.rs#L2224) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

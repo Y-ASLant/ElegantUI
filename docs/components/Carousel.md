@@ -10,7 +10,7 @@ The selected index determines which page is visible. Preserve the state across r
 
 Move through the slides with the controls or keyboard.
 
-[Gallery · carousel](../../examples/gallery/advanced.rs#L613) · [API](../../API.md) · [Index](README.md)
+[Gallery · carousel](../../gallery/src/advanced.rs#L613) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

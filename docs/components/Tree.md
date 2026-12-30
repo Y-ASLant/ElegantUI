@@ -10,7 +10,7 @@ Keep tree state outside render. Selection and expansion have distinct callbacks.
 
 Expand folders and select a document.
 
-[Gallery · tree_view](../../examples/gallery/controls.rs#L438) · [API](../../API.md) · [Index](README.md)
+[Gallery · tree_view](../../gallery/src/controls.rs#L438) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

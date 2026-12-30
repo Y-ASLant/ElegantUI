@@ -10,7 +10,7 @@ Compose author, avatar, content and footer. The host owns message identity.
 
 Compose an author, avatar and body.
 
-[Gallery · message](../../examples/gallery/communication.rs#L131) · [API](../../API.md) · [Index](README.md)
+[Gallery · message](../../gallery/src/communication.rs#L128) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

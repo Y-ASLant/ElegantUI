@@ -10,7 +10,7 @@ Items start collapsed unless expanded keys are supplied. Use timestamps and sema
 
 Expand an event to inspect its details.
 
-[Gallery · event_timeline](../../examples/gallery/suite.rs#L364) · [API](../../API.md) · [Index](README.md)
+[Gallery · event_timeline](../../gallery/src/suite.rs#L364) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

@@ -10,7 +10,7 @@ Use one InputGroupInput or InputGroupTextarea with a host-owned editing entity. 
 
 Edit a field with a prefix and a clear action.
 
-[Gallery · input_group](../../examples/gallery/families.rs#L191) · [API](../../API.md) · [Index](README.md)
+[Gallery · input_group](../../gallery/src/families.rs#L191) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

@@ -10,7 +10,7 @@ The host commits stable keys. Set search_placeholder to filter by key or label. 
 
 Choose a format using the pointer or arrow keys. Escape cancels.
 
-[Gallery · select](../../examples/gallery/samples.rs#L1903) · [API](../../API.md) · [Index](README.md)
+[Gallery · select](../../gallery/src/samples.rs#L1903) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

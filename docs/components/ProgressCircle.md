@@ -10,7 +10,7 @@ Set a percentage from zero to 100 or use loading(true) for indeterminate work. P
 
 Switch between progress and loading indicators.
 
-[Gallery · progress_circle](../../examples/gallery/families.rs#L294) · [API](../../API.md) · [Index](README.md)
+[Gallery · progress_circle](../../gallery/src/families.rs#L294) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

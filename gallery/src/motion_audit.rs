@@ -209,7 +209,7 @@ fn motion_sweep() {
             .map(|row| row["id"].as_str().unwrap())
             .eq(include_str!("../../tests/visual/entries.txt").lines())
     );
-    let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/visual/states");
+    let dir = crate::repository().join("target/visual/states");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(
         dir.join("interactions.json"),

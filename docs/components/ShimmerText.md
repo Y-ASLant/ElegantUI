@@ -10,7 +10,7 @@ Use for transient loading or emphasis. Avoid continuously animating offscreen co
 
 Play an animated highlight across a line of text.
 
-[Gallery · shimmer_text](../../examples/gallery/general.rs#L353) · [API](../../API.md) · [Index](README.md)
+[Gallery · shimmer_text](../../gallery/src/general.rs#L353) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

@@ -10,7 +10,7 @@ Keep DatePickerState outside render. Use range state to collect two dates.
 
 Pick or clear a calendar date.
 
-[Gallery · date](../../examples/gallery/patterns.rs#L180) · [API](../../API.md) · [Index](README.md)
+[Gallery · date](../../gallery/src/patterns.rs#L180) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

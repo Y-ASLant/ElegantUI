@@ -10,7 +10,7 @@ Use running to pause rotation. Customize the icon or easing curve. Reduced motio
 
 Compare running and paused activity indicators.
 
-[Gallery · loading](../../examples/gallery/samples.rs#L2059) · [API](../../API.md) · [Index](README.md)
+[Gallery · loading](../../gallery/src/samples.rs#L2059) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

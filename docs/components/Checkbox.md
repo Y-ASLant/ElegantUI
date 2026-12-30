@@ -10,7 +10,7 @@ Unchecked by default. Use indeterminate for a partially selected group.
 
 Change a checked or mixed value.
 
-[Gallery · checkbox](../../examples/gallery/essentials.rs#L73) · [API](../../API.md) · [Index](README.md)
+[Gallery · checkbox](../../gallery/src/essentials.rs#L73) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

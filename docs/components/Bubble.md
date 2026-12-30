@@ -10,7 +10,7 @@ Configure direction and presentation independently of the underlying message mod
 
 Change the alignment of a conversation bubble.
 
-[Gallery · bubble](../../examples/gallery/communication.rs#L97) · [API](../../API.md) · [Index](README.md)
+[Gallery · bubble](../../gallery/src/communication.rs#L94) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

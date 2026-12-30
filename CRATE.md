@@ -32,17 +32,22 @@ fn main() {
 
 ## 示例与文档 · Examples and documentation
 
-解压源码包后，在包目录运行以下命令。打开 Gallery 可搜索组件、调整属性并复制 Rust 代码。
-Run these commands from the unpacked crate. In the Gallery, open a component and choose **Configure** to edit its properties and copy a working example.
+解压后可直接运行最小应用和生成本地 API 文档。无需语法高亮时，可设置 `default-features = false`。
+Run the minimal example and build the API docs from the unpacked crate. Use `default-features = false` to omit syntax highlighting.
 
 ```sh
 cargo run --locked --example minimal
-cargo run --locked --example gallery
 cargo doc --locked --no-deps --open
 ```
 
-无需语法高亮时可设置 `default-features = false`。仅使用演示宿主的程序需要 `showcase`。
-Disable syntax highlighting with `default-features = false`. Enable `showcase` for examples that use the demo host.
+Gallery 是独立的演示应用。在源码仓库运行 `cargo gallery` 可搜索组件、调整属性并复制代码。
+The Gallery is a separate application. Run `cargo gallery` from the source checkout to browse, configure and copy examples.
+
+```sh
+git clone https://github.com/Y-ASLant/ElegantUI.git
+cd ElegantUI
+cargo gallery
+```
 
 [API reference](https://docs.rs/elegant-ui) · [Source repository](https://github.com/Y-ASLant/ElegantUI)
 

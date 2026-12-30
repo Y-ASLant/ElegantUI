@@ -10,7 +10,7 @@ The default constructor previews fonts. The role-aware constructor filters incom
 
 Select and preview an interface font.
 
-[Gallery · fonts](../../examples/gallery/dialogs.rs#L50) · [API](../../API.md) · [Index](README.md)
+[Gallery · fonts](../../gallery/src/dialogs.rs#L50) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

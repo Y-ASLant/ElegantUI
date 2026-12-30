@@ -10,7 +10,7 @@ Basic panels use the Fluent host. Modal options such as on_ok and on_cancel sele
 
 Confirm or cancel an action in the current window.
 
-[Gallery · window_dialog](../../examples/gallery/api.rs#L187) · [API](../../API.md) · [Index](README.md)
+[Gallery · window_dialog](../../gallery/src/api.rs#L187) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

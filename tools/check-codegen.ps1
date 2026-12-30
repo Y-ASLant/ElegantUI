@@ -4,14 +4,15 @@ $ErrorActionPreference = 'Stop'
 $flags = @('--locked')
 if ($Offline) { $flags += '--offline' }
 $name = 'generated_' + [guid]::NewGuid().ToString('N')
-$examples = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../examples')).Path
+$gallery = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '../gallery')).Path
+$examples = (New-Item -ItemType Directory -Path (Join-Path $gallery 'examples') -Force).FullName
 $file = Join-Path $examples "$name.rs"
 Push-Location -LiteralPath (Split-Path -Parent $examples)
 try {
-    $fixture = cargo run @flags --example gallery --features ui-tests -- --emit-inspector-fixture
+    $fixture = cargo run @flags -p elegant-ui-gallery --features ui-tests -- --emit-inspector-fixture
     if ($LASTEXITCODE -or !$fixture) { throw 'Could not generate examples' }
     [IO.File]::WriteAllLines($file, [string[]]$fixture, [Text.UTF8Encoding]::new($false))
-    cargo check @flags --features showcase --example $name --message-format short
+    cargo check @flags -p elegant-ui-gallery --example $name --message-format short
     if ($LASTEXITCODE) { throw 'Generated Rust failed to compile' }
 } finally {
     if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file }

@@ -10,7 +10,7 @@ The shortcut hint is only visible while the field is empty and unfocused.
 
 Filter files as you type and clear the query to show every result.
 
-[Gallery · search_field](../../examples/gallery/api.rs#L322) · [API](../../API.md) · [Index](README.md)
+[Gallery · search_field](../../gallery/src/api.rs#L322) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

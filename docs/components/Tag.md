@@ -10,7 +10,7 @@ Stable ID and optional removal action. Handle removal in the parent collection.
 
 Compare status colors and remove a tag.
 
-[Gallery · tag](../../examples/gallery/essentials.rs#L428) · [API](../../API.md) · [Index](README.md)
+[Gallery · tag](../../gallery/src/essentials.rs#L428) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

@@ -10,7 +10,7 @@ Provide a trusted URL or an application callback. Without either the link is dis
 
 Open the in-app explanation.
 
-[Gallery · link](../../examples/gallery/general.rs#L54) · [API](../../API.md) · [Index](README.md)
+[Gallery · link](../../gallery/src/general.rs#L54) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

@@ -10,7 +10,7 @@ Use stable keys. Give every icon-only Segment a localized accessibility_label. A
 
 Choose one period and move the selection with the arrow keys.
 
-[Gallery · segments](../../examples/gallery/samples.rs#L1812) · [API](../../API.md) · [Index](README.md)
+[Gallery · segments](../../gallery/src/samples.rs#L1812) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

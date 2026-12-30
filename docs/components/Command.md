@@ -10,7 +10,7 @@ Use header, footer and empty for custom slots. on_change reports the highlighted
 
 Filter commands. Move the highlight and press Enter to run one.
 
-[Gallery · command](../../examples/gallery/advanced.rs#L301) · [API](../../API.md) · [Index](README.md)
+[Gallery · command](../../gallery/src/advanced.rs#L301) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

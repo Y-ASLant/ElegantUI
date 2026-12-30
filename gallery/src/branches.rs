@@ -2389,7 +2389,7 @@ fn every_inspector_renders_and_exports_at_minimum_window_size() {
         );
         let before = cx.update(|_, cx| view.read(cx).model().inspector.as_ref().unwrap().code());
         assert!(before.contains("pub fn sample"));
-        cx.update(|_, cx| view.update(cx, |ui, cx| super::inspector::toggle_border(ui, cx)));
+        cx.update(|_, cx| view.update(cx, super::inspector::toggle_border));
         draw(cx, 0);
         let after = cx.update(|_, cx| view.read(cx).model().inspector.as_ref().unwrap().code());
         assert_ne!(before, after, "{}", entry.id);
@@ -2574,7 +2574,7 @@ fn inspector_select_preview_commits_stable_keys_and_keeps_escape_passive() {
             cx.update(|_, cx| view.read(cx).model().inspector.as_ref().unwrap().code())
         };
         assert!(read(cx).contains("Select::new"));
-        assert!(!read(cx).contains("showcase::"));
+        assert!(!read(cx).contains("elegant_ui_gallery::"));
         click(cx, "inspector-clear");
         click(cx, "inspector-variable");
         click(cx, "inspector-search");

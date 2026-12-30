@@ -10,7 +10,7 @@ Apply requested page changes in the host. Compact mode shows only previous and n
 
 Move between pages and inspect the first and last page states.
 
-[Gallery · pagination](../../examples/gallery/controls.rs#L154) · [API](../../API.md) · [Index](README.md)
+[Gallery · pagination](../../gallery/src/controls.rs#L154) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

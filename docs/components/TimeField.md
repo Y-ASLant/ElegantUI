@@ -10,7 +10,7 @@ Kit owns the active time segment. Changes are user edits. Programmatic updates a
 
 Select a time segment and adjust it using the keyboard.
 
-[Gallery · time_field](../../examples/gallery/controls.rs#L214) · [API](../../API.md) · [Index](README.md)
+[Gallery · time_field](../../gallery/src/controls.rs#L214) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

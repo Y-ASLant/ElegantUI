@@ -10,7 +10,7 @@ Set minute or second precision when creating the underlying calendar state.
 
 Choose a date and a time down to the minute.
 
-[Gallery · date_time_picker](../../examples/gallery/suite.rs#L215) · [API](../../API.md) · [Index](README.md)
+[Gallery · date_time_picker](../../gallery/src/suite.rs#L215) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

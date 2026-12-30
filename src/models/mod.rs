@@ -1,8 +1,6 @@
 //! Optional application models and demo-specific views.
 //!
-//! This adapter uses only ElegantUI's public API. The standalone Gallery
-//! includes this module itself unless the host requested the compatibility
-//! feature, so building the library never needs the Gallery.
+//! Enable the `models` feature to use these types in a host application.
 pub mod cores;
 pub mod domain;
 pub mod featured;

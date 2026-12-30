@@ -10,7 +10,7 @@ Use SettingsState to hold pages, query and selection.
 
 Search settings and update a switch or checkbox.
 
-[Gallery · settings](../../examples/gallery/integrations.rs#L278) · [API](../../API.md) · [Index](README.md)
+[Gallery · settings](../../gallery/src/integrations.rs#L278) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

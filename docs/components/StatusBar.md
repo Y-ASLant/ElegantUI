@@ -10,7 +10,7 @@ Place current status and optional controls in separate slots.
 
 Inspect the document state and toggle the connection.
 
-[Gallery · status_bar](../../examples/gallery/general.rs#L245) · [API](../../API.md) · [Index](README.md)
+[Gallery · status_bar](../../gallery/src/general.rs#L245) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

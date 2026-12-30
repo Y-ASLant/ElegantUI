@@ -10,7 +10,7 @@ Supply key labels or resolve a binding for an action in the current focus contex
 
 Display shortcuts using platform-specific key names.
 
-[Gallery · keycaps](../../examples/gallery/samples.rs#L1951) · [API](../../API.md) · [Index](README.md)
+[Gallery · keycaps](../../gallery/src/samples.rs#L1951) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

@@ -10,7 +10,7 @@ Keep step anchors in the view model. None closes the tour. Arrow keys navigate a
 
 Follow the highlighted steps or dismiss the tour.
 
-[Gallery · tour](../../examples/gallery/suite.rs#L333) · [API](../../API.md) · [Index](README.md)
+[Gallery · tour](../../gallery/src/suite.rs#L333) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

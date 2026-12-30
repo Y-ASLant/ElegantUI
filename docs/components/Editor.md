@@ -10,7 +10,7 @@ Keep an EditorState alive. Syntax highlighting is a default feature that can be 
 
 Edit Rust source in a window with line numbers and search.
 
-[Gallery · editor](../../examples/gallery/advanced.rs#L167) · [API](../../API.md) · [Index](README.md)
+[Gallery · editor](../../gallery/src/advanced.rs#L167) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

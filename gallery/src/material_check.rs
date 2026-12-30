@@ -199,7 +199,7 @@ async fn check(view: &Entity<View>, cx: &mut AsyncWindowContext) -> Result<()> {
             );
         }
     }
-    let output = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/visual/materials");
+    let output = crate::repository().join("target/visual/materials");
     std::fs::create_dir_all(&output)?;
     std::fs::write(output.join("coverage.csv"), report)?;
     Ok(())
@@ -207,7 +207,7 @@ async fn check(view: &Entity<View>, cx: &mut AsyncWindowContext) -> Result<()> {
 
 async fn graphics(view: &Entity<View>, cx: &mut AsyncWindowContext) -> Result<()> {
     use super::{Graphics, adapters};
-    let folder = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/visual/devices");
+    let folder = crate::repository().join("target/visual/devices");
     std::fs::create_dir_all(&folder)?;
     let mut devices = vec![Graphics::Auto, Graphics::Software];
     let hardware = adapters();
@@ -317,7 +317,7 @@ pub(in super::super) fn probe(
 // its contrast, a transparent fill retains a step. Real blur produces a ramp.
 async fn flyouts(view: &Entity<View>, cx: &mut AsyncWindowContext) -> Result<()> {
     use gpui_kit::{point, px};
-    let output = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("target/visual/materials");
+    let output = crate::repository().join("target/visual/materials");
     std::fs::create_dir_all(&output)?;
     cx.update(|_, cx| cx.set_global(FlyoutProbe))?;
     for scheme in [Scheme::Light, Scheme::Dark] {

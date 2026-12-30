@@ -10,7 +10,7 @@ Use stable command keys. Disabled rows cannot commit a selection. on_change repo
 
 Open a menu and select a view.
 
-[Gallery · menu](../../examples/gallery/api.rs#L170) · [API](../../API.md) · [Index](README.md)
+[Gallery · menu](../../gallery/src/api.rs#L170) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

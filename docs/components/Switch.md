@@ -10,7 +10,7 @@ Initially unchecked. Write the next bool back to the model. The label names the 
 
 Toggle a setting and read the new value.
 
-[Gallery · switch](../../examples/gallery/samples.rs#L1786) · [API](../../API.md) · [Index](README.md)
+[Gallery · switch](../../gallery/src/samples.rs#L1786) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

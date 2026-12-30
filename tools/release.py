@@ -44,8 +44,13 @@ def check():
         raise SystemExit(f"{name} has a stale lockfile")
     if "patch" in manifest or "replace" in manifest:
         raise SystemExit("The published SDK must work without dependency overrides")
+    gallery = tomllib.loads((ROOT / "gallery/Cargo.toml").read_text(encoding="utf-8"))["package"]
+    if gallery.get("publish") is not False or gallery["name"] in manifest["dependencies"]:
+        raise SystemExit("The private Gallery must be independent of SDK distribution")
+    local = {(p["name"], p["version"]) for p in [manifest["package"], gallery]}
     for package in lock["package"]:
-        if package["name"] != name and not package.get("source", "").startswith("registry+"):
+        if ((package["name"], package["version"]) not in local
+                and not package.get("source", "").startswith("registry+")):
             raise SystemExit(f"Non-registry dependency: {package['name']}")
     subprocess.run(["cargo", "metadata", "--format-version", "1", "--locked", "--no-deps"],
                    cwd=ROOT, stdout=subprocess.DEVNULL, check=True)

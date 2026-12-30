@@ -1,20 +1,20 @@
 # Use the active Cargo toolchain and the platform SDK already set up for GPUI.
 [tasks.build]
 description = "构建 Release 组件库和 Gallery"
-run = "cargo build --locked --release --lib --example gallery"
+run = "cargo build --locked --release --workspace"
 
 [tasks.gallery]
 description = "运行 Release 版 Gallery"
 alias = "default"
-run = "cargo run --locked --release --example gallery --"
+run = "cargo run --locked --release -p elegant-ui-gallery --"
 
 [tasks.dev]
 description = "运行 Debug 版 Gallery"
-run = "cargo run --locked --example gallery --"
+run = "cargo run --locked -p elegant-ui-gallery --"
 
 [tasks.check]
 description = "快速检查组件库和所有示例"
-run = "cargo check --locked --lib --examples"
+run = "cargo check --locked --workspace --lib --bins --examples"
 
 [tasks.format]
 description = "使用 rustfmt 格式化代码"
@@ -27,11 +27,11 @@ run = "cargo fmt --all --check"
 [tasks.lint]
 description = "用 Clippy 检查所有目标和功能"
 alias = "clippy"
-run = "cargo clippy --locked --all-targets --all-features -- -D warnings"
+run = "cargo clippy --locked --workspace --all-targets --all-features -- -D warnings"
 
 [tasks.test]
 description = "运行全部目标的测试，包括 Gallery 虚拟窗口"
-run = "cargo test --locked --all-targets --all-features --no-fail-fast"
+run = "cargo test --locked --workspace --all-targets --all-features --no-fail-fast"
 
 [tasks.docs]
 description = "生成组件库的 Rustdoc"
@@ -64,7 +64,7 @@ run = "cargo run --locked --example accessibility --no-default-features --"
 description = "回放组合输入、焦点、读屏语义、缩放和触摸手势"
 run = [
   "cargo test --locked --features ui-tests --test fluent --test kit_parity --example accessibility -- --test-threads=1",
-  "cargo test --locked --features ui-tests --example gallery -- touch_ divider_clamps inspector_announces --test-threads=1",
+  "cargo test --locked -p elegant-ui-gallery --features ui-tests --lib -- touch_ divider_clamps inspector_announces --test-threads=1",
 ]
 
 [tasks.dx]
@@ -84,31 +84,31 @@ run = "cargo test --locked --all-features --test performance -- --ignored --noca
 
 [tasks.frames]
 description = "实窗测量 Gallery 启动、帧耗时和调度错过率"
-run = "cargo run --locked --release --example gallery --features ui-tests -- --check-frames"
+run = "cargo run --locked --release -p elegant-ui-gallery --features ui-tests -- --check-frames"
 
 [tasks.visual]
 description = "检查网格、列表和多 DPI 截图，不更新基准"
 run = [
-  "cargo run --locked --release --example gallery --features ui-tests -- --check-cards",
-  "cargo run --locked --release --example gallery --features ui-tests -- --check-snapshots",
+  "cargo run --locked --release -p elegant-ui-gallery --features ui-tests -- --check-cards",
+  "cargo run --locked --release -p elegant-ui-gallery --features ui-tests -- --check-snapshots",
 ]
 
 [tasks.windows]
 description = "检查 18 种窗口、侧栏和内容区组合的圆角与边框，生成深浅色对照截图"
-run = "cargo run --locked --release --example gallery --features ui-tests -- --check-windows"
+run = "cargo run --locked --release -p elegant-ui-gallery --features ui-tests -- --check-windows"
 
 [tasks.materials]
 description = "检查 Windows 原生材质、弹层模糊、透明效果和高对比度回退"
 run = [
-  "cargo run --locked --release --example gallery --features ui-tests -- --check-materials",
-  "cargo run --locked --release --example gallery --features ui-tests -- --check-flyouts",
+  "cargo run --locked --release -p elegant-ui-gallery --features ui-tests -- --check-materials",
+  "cargo run --locked --release -p elegant-ui-gallery --features ui-tests -- --check-flyouts",
 ]
 
 [tasks.states]
 description = "录制控件状态、展开与关闭画面，生成本地对照页"
 run = [
-  "cargo run --locked --release --example gallery --features ui-tests -- --check-states",
-  "cargo run --locked --release --example gallery --features ui-tests -- --check-expanded",
+  "cargo run --locked --release -p elegant-ui-gallery --features ui-tests -- --check-states",
+  "cargo run --locked --release -p elegant-ui-gallery --features ui-tests -- --check-expanded",
   "python -B -X utf8 tools/state_gallery.py",
 ]
 
@@ -119,18 +119,18 @@ run = "cargo test --locked --release --features ui-tests --test retention -- win
 [tasks.tour]
 description = "逐项巡检 Gallery 动效和组件配置面板"
 run = [
-  "cargo run --locked --release --example gallery --features ui-tests -- --motion-tour",
-  "cargo run --locked --release --example gallery --features ui-tests -- --inspect-tour",
-  "cargo run --locked --release --example gallery --features ui-tests -- --inspect-tour --english",
+  "cargo run --locked --release -p elegant-ui-gallery --features ui-tests -- --motion-tour",
+  "cargo run --locked --release -p elegant-ui-gallery --features ui-tests -- --inspect-tour",
+  "cargo run --locked --release -p elegant-ui-gallery --features ui-tests -- --inspect-tour --english",
 ]
 
 [tasks.pack]
 description = "本地打包并验证 crate，允许未提交的改动，不发布"
 run = [
-  "cargo package --locked --allow-dirty",
+  "cargo package -p elegant-ui --locked --allow-dirty",
   "python -B -X utf8 tools/check_package.py --contents-only",
 ]
 
 [tasks.publish]
 description = "验证并发布当前版本到 crates.io（追加 -- --dry-run 仅预检）"
-run = "cargo publish --locked --registry crates-io"
+run = "cargo publish -p elegant-ui --locked --registry crates-io"

@@ -10,7 +10,7 @@ Inline message with optional title and close action. The parent controls visibil
 
 Compare severity levels and dismiss the message.
 
-[Gallery · alert](../../examples/gallery/essentials.rs#L297) · [API](../../API.md) · [Index](README.md)
+[Gallery · alert](../../gallery/src/essentials.rs#L297) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

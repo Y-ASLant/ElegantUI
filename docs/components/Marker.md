@@ -10,7 +10,7 @@ Choose a position, optional indicator and loading state.
 
 Mark the boundary between old and new content.
 
-[Gallery · marker](../../examples/gallery/general.rs#L317) · [API](../../API.md) · [Index](README.md)
+[Gallery · marker](../../gallery/src/general.rs#L317) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

@@ -4,6 +4,7 @@
 
 首个计划发布到 crates.io 的版本，基于 GPUI Kit 1.2.0。
 
+- [Gallery](gallery) 独立为工作区应用，SDK 发布包不再携带画廊。可在源码仓库使用 `cargo gallery` 或 `mise gallery`。
 - 新增可选的 `ElegantApp`、精简导入、受控字段绑定、表单草稿、异步请求状态和布局助手，原有显式调用继续可用。
 - Gallery 支持中英文切换、参数编辑、单项重置与分开复制组件代码、程序和依赖。[组件参考页](docs/components/README.md)提供可编译的最小示例。
 - 采用[十二项质量标准](QUALITY.md)，按组件记录接口、示例及验证范围。

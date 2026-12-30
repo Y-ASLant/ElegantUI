@@ -10,7 +10,7 @@ Publish concise changes to assistive technology without moving focus.
 
 Add a reminder to announce a change without moving focus.
 
-[Gallery · live_region](../../examples/gallery/general.rs#L278) · [API](../../API.md) · [Index](README.md)
+[Gallery · live_region](../../gallery/src/general.rs#L278) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

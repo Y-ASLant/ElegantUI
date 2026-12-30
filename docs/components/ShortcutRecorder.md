@@ -10,7 +10,7 @@ The application owns shortcut registration. Recording and validation do not inst
 
 Record a key combination and clear it.
 
-[Gallery · recorder](../../examples/gallery/inputs.rs#L173) · [API](../../API.md) · [Index](README.md)
+[Gallery · recorder](../../gallery/src/inputs.rs#L173) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 

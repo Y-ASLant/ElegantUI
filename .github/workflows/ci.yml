@@ -95,14 +95,20 @@ jobs:
         run: cargo +stable build --locked --lib --examples ${{ matrix.features }}
       - name: Check all targets
         run: cargo +stable clippy --locked --all-targets ${{ matrix.test_flags }} -- -D warnings
-      - name: Run tests including virtual Gallery windows
+      - name: Run SDK tests and examples
         run: cargo +stable test --locked --all-targets ${{ matrix.test_flags }} --no-fail-fast
+      - name: Build the standalone Gallery
+        run: cargo +stable build --locked -p elegant-ui-gallery ${{ matrix.features }}
+      - name: Lint Gallery targets
+        run: cargo +stable clippy --locked -p elegant-ui-gallery --all-targets ${{ matrix.test_flags }} -- -D warnings
+      - name: Test Gallery interactions
+        run: cargo +stable test --locked -p elegant-ui-gallery --lib ${{ matrix.test_flags }}
       - name: Render real control states with software Direct3D
         if: matrix.profile == 'default'
         run: |
-          cargo +stable run --locked --features ui-tests --example gallery -- --check-states --software
+          cargo +stable run --locked -p elegant-ui-gallery --features ui-tests -- --check-states --software
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          cargo +stable run --locked --features ui-tests --example gallery -- --check-expanded --software
+          cargo +stable run --locked -p elegant-ui-gallery --features ui-tests -- --check-expanded --software
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -B -X utf8 tools/state_gallery.py
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
@@ -132,7 +138,7 @@ jobs:
       - name: Verify crate contents
         if: matrix.profile == 'default'
         run: |
-          cargo +stable package --locked
+          cargo +stable package -p elegant-ui --locked
           python -X utf8 tools/check_package.py
 
       - name: Compile generated Rust for every Gallery entry
@@ -160,6 +166,8 @@ jobs:
       - uses: Swatinem/rust-cache@v2
       - name: Check public library and examples
         run: cargo check --locked --lib --examples
+      - name: Check Gallery on native desktop targets
+        run: cargo check --locked -p elegant-ui-gallery --all-targets --features ui-tests
       - name: Run unit tests
         run: cargo test --locked --lib --test experience --no-default-features
       - name: Replay IME, keyboard, accessibility and touch events

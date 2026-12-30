@@ -10,7 +10,7 @@ Pass the input pattern to state once. Kit handles separators, selection and undo
 
 Enter a code that follows the displayed format.
 
-[Gallery · masked_input](../../examples/gallery/suite.rs#L235) · [API](../../API.md) · [Index](README.md)
+[Gallery · masked_input](../../gallery/src/suite.rs#L235) · [API](../../API.md) · [Index](README.md)
 
 ## 最小示例 · Example
 
