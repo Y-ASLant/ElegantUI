@@ -338,8 +338,9 @@ mod tests {
                     .unwrap();
                 assert_eq!(aria["role"], "Switch");
                 assert_eq!(aria["toggled"], if enabled { "True" } else { "False" });
-                #[cfg(windows)]
-                assert_eq!(aria["description"], if enabled { "On" } else { "Off" });
+                // Narrator already voices the Toggle state. Repeating it in the
+                // description produces a second announcement on focus and change.
+                assert!(aria["description"].is_null(), "{aria}");
             });
         }
         tap(cx, 3, "select-trigger", false);
