@@ -67,6 +67,16 @@ def verify_hosted(hosted, workspace):
     subprocess.run(["cargo", "check", "--message-format", "short"], cwd=workspace, check=True)
 
 
+def consumer_source(data):
+    # This project does not depend on a Gallery model or a direct GPUI dependency.
+    sources = (ROOT / "tools/consumer.rs").read_text(encoding="utf8")
+    for name in ["input", "button", "switch", "select", "form"]:
+        sources += f"\npub mod {name} {{\n{data[name]['component']}\n}}\n"
+    for name in ["button", "switch"]:
+        sources += f"\npub mod custom_{name} {{\n{data[name]['custom_component']}\n}}\n"
+    return sources
+
+
 def verify(data, workspace):
     out = workspace / "src/bin"
     marker = workspace / ".elegant-consumer"
@@ -145,11 +155,7 @@ def verify(data, workspace):
     hosted = [row for row in data.values() if not row["independent"]]
     if hosted:
         verify_hosted(hosted, workspace / "hosted")
-    # This project does not depend on a gallery model or a direct GPUI dependency.
-    sources = (ROOT / "tools/consumer.rs").read_text(encoding="utf8")
-    for name in ["input", "button", "select", "form"]:
-        sources += f"\npub mod {name} {{\n{data[name]['component']}\n}}\n"
-    (out / "workflow.rs").write_text(sources, encoding="utf8")
+    (out / "workflow.rs").write_text(consumer_source(data), encoding="utf8")
     topics = list(
         csv.DictReader(
             (ROOT / "docs/kit-catalog.tsv").read_text(encoding="utf8").splitlines()[1:],

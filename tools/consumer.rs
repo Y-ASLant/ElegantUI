@@ -96,6 +96,54 @@ fn main() {
 
 #[cfg(all(test, feature = "ui-tests"))]
 #[test]
+fn copied_nondefault_properties_affect_rendering_and_activation() {
+    struct Preview {
+        customized: bool,
+        clicks: usize,
+        changes: usize,
+    }
+    impl Render for Preview {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            let click = cx.listener(|s, _: &ClickEvent, _, _| s.clicks += 1);
+            let change = cx.listener(|s, _: &bool, _, _| s.changes += 1);
+            let group = layout::column().items_start().p_4();
+            if self.customized {
+                group
+                    .child(custom_button::sample(click))
+                    .child(custom_switch::sample(false, change))
+            } else {
+                group
+                    .child(button::sample(click))
+                    .child(switch::sample(false, change))
+            }
+        }
+    }
+    for customized in [false, true] {
+        let mut app = kit::TestAppContext::single();
+        app.update(elegant_ui::init);
+        let (model, cx) = app.add_window_view(|_, _| Preview {
+            customized,
+            clicks: 0,
+            changes: 0,
+        });
+        cx.simulate_resize(kit::size(px(600.), px(320.)));
+        cx.update(|w, cx| w.draw(cx).clear(cx));
+        for id in ["button-action", "switch-thumb"] {
+            let bounds = cx.debug_bounds(id).expect(id);
+            assert!(bounds.size.width > px(0.) && bounds.size.height > px(0.));
+            cx.simulate_click(bounds.center(), Default::default());
+        }
+        cx.update(|_, cx| {
+            let s = model.read(cx);
+            // The inspector's custom configuration disables both controls.
+            let expected = usize::from(!customized);
+            assert_eq!((s.clicks, s.changes), (expected, expected));
+        });
+    }
+}
+
+#[cfg(all(test, feature = "ui-tests"))]
+#[test]
 fn copied_controls_compose_in_a_clean_host() {
     let mut app = kit::TestAppContext::single();
     app.update(elegant_ui::init);
