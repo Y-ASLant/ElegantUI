@@ -34,7 +34,7 @@ def wait_for(label, check, timeout=18):
     raise RuntimeError(f"Timeout waiting for {label} (last observation {last!r})")
 
 
-def isolated(binary, scale, ime):
+def isolated(binary, scale, ime, nested=False):
     if sys.platform != "linux":
         raise RuntimeError("Use a Linux test environment for X11 and AT-SPI")
     required = [
@@ -49,6 +49,8 @@ def isolated(binary, scale, ime):
     ]
     if ime:
         required.extend(["ibus", "ibus-daemon"])
+    if nested:
+        required.append("weston")
     missing = [name for name in required if not shutil.which(name)]
     if missing:
         raise SystemExit("Missing desktop packages: " + ", ".join(missing))
@@ -119,6 +121,8 @@ def isolated(binary, scale, ime):
         ]
         if ime:
             invocation.append("--ime")
+        if nested:
+            invocation.append("--nested-wayland")
         try:
             subprocess.run(
                 invocation,
@@ -145,9 +149,9 @@ def isolated(binary, scale, ime):
 
 
 def participants(stack):
-    def launch(*args):
+    def launch(*args, env=None):
         with Path(Path(args[0]).name + ".log").open("w", encoding="utf8") as output:
-            child = subprocess.Popen(args, stdout=output, stderr=subprocess.STDOUT)
+            child = subprocess.Popen(args, stdout=output, stderr=subprocess.STDOUT, env=env)
 
         def finish():
             if child.poll() is None:
@@ -164,7 +168,7 @@ def participants(stack):
     return launch
 
 
-def run_session(binary, scale, ime, directory):
+def run_session(binary, scale, ime, directory, nested=False):
     import pyatspi
     from gi.repository import GLib
 
@@ -180,6 +184,18 @@ def run_session(binary, scale, ime, directory):
         launch("openbox")
         launch("/usr/libexec/at-spi-bus-launcher", "--launch-immediately")
         time.sleep(0.8)
+        client = os.environ.copy()
+        if nested:
+            # Only the compositor receives the Xvfb seat. The client cannot
+            # fall back to X11, and its protocol log must show real commits.
+            socket = "wayland-elegant"
+            launch("weston", "--no-config", "--backend=x11", "--renderer=pixman",
+                   "--width=1300", "--height=860", "--idle-time=0", f"--socket={socket}")
+            wait_for("private Wayland socket", (directory / "runtime" / socket).is_socket)
+            for name in ("DISPLAY", "XAUTHORITY", "GPUI_X11_SCALE_FACTOR"):
+                client.pop(name, None)
+            client.update(WAYLAND_DISPLAY=socket, GDK_BACKEND="wayland",
+                          XDG_SESSION_TYPE="wayland", WAYLAND_DEBUG="client")
         if ime:
             launch("ibus-daemon", "-rx", "--panel=disable", "--emoji-extension=disable")
             time.sleep(2)
@@ -218,7 +234,7 @@ def run_session(binary, scale, ime, directory):
 
         wait_for("Orca startup", lambda: "Screen reader on" in speech())
         time.sleep(2)
-        owner = launch(str(binary), "--english")
+        owner = launch(str(binary), "--english", env=client)
 
         def app_window():
             if owner.poll() is not None:
@@ -227,6 +243,12 @@ def run_session(binary, scale, ime, directory):
                         -900:
                     ]
                 )
+            if nested:
+                # Weston sets _NET_WM_NAME. Older xdotool search --name
+                # checks WM_NAME, so inspect the active private window.
+                active = command("xdotool", "getactivewindow")
+                title = command("xdotool", "getwindowname", active)
+                return active if title == "Weston Compositor - screen0" else None
             ids = command(
                 "xdotool",
                 "search",
@@ -244,9 +266,17 @@ def run_session(binary, scale, ime, directory):
                 "xdotool", "getwindowgeometry", "--shell", win
             ).splitlines()
         )
-        for prop, logical in [("WIDTH", 600), ("HEIGHT", 516)]:
+        width, height = (1300, 860) if nested else (600, 516)
+        for prop, logical in [("WIDTH", width), ("HEIGHT", height)]:
             if abs(int(geometry[prop]) - scale * logical) > 1:
                 raise RuntimeError(f"Wrong scaled size: {geometry}")
+        if nested:
+            def committed():
+                wire = (directory / (binary.name + ".log")).read_text("utf8", errors="replace")
+                return all(token in wire for token in (
+                    "wl_keyboard", "Document settings", ".ack_configure(", "wl_surface", ".commit("))
+
+            wait_for("Wayland keyboard and surface", committed)
 
         def nodes():
             ctx = GLib.MainContext.default()
@@ -350,9 +380,8 @@ def run_session(binary, scale, ime, directory):
         pcm = directory / "speech.raw"
         if not pcm.is_file() or not any(pcm.read_bytes()):
             raise RuntimeError("No synthesized audio in the isolated output")
-        print(
-            f"PASS X11 {scale:g}x · AT-SPI focus, Escape, Orca, input and save · {result}"
-        )
+        backend = "nested Wayland" if nested else "X11"
+        print(f"PASS {backend} {scale:g}x · AT-SPI focus, Escape, Orca, input and save · {result}")
 
 
 if __name__ == "__main__":
@@ -360,9 +389,12 @@ if __name__ == "__main__":
     parser.add_argument("binary", type=Path)
     parser.add_argument("--scale", type=float, choices=[1, 1.25, 1.5, 2], default=1.25)
     parser.add_argument("--ime", action="store_true")
+    parser.add_argument("--nested-wayland", action="store_true", help="Weston inside Xvfb at --scale 1")
     parser.add_argument("--session", type=Path, help=argparse.SUPPRESS)
     opts = parser.parse_args()
+    if opts.nested_wayland and (opts.scale != 1 or opts.ime):
+        parser.error("Use --nested-wayland --scale 1 without --ime for the isolated Weston seat")
     if opts.session:
-        run_session(opts.binary.resolve(), opts.scale, opts.ime, opts.session)
+        run_session(opts.binary.resolve(), opts.scale, opts.ime, opts.session, opts.nested_wayland)
     else:
-        isolated(opts.binary.resolve(), opts.scale, opts.ime)
+        isolated(opts.binary.resolve(), opts.scale, opts.ime, opts.nested_wayland)

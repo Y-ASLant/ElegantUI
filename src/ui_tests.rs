@@ -232,15 +232,18 @@ fn caption_and_short_notifications_share_their_content_centerline() {
     app.update(|cx| cx.set_reduce_motion(true));
     let (view, cx) = app.add_window_view(|_, cx| {
         Surface::new(0usize, cx, |_, w, cx| {
-            div().size_full().child(crate::caption::title_row(
-                div().size_full().flex().items_center().child(
-                    div()
-                        .debug_selector(|| "caption-content".into())
-                        .size(px(32.)),
-                ),
-                w,
-                cx,
-            ))
+            div().size_full().child(
+                crate::caption::title_row(
+                    div().size_full().flex().items_center().child(
+                        div()
+                            .debug_selector(|| "caption-content".into())
+                            .size(px(32.)),
+                    ),
+                    w,
+                    cx,
+                )
+                .debug_selector(|| "caption-row".into()),
+            )
         })
     });
     let id = cx.update(|w, cx| {
@@ -253,10 +256,17 @@ fn caption_and_short_notifications_share_their_content_centerline() {
         id
     });
     let button_y = cx.debug_bounds("caption-content").unwrap().center().y;
+    assert_eq!(button_y, cx.debug_bounds("caption-row").unwrap().center().y);
     for name in ["caption-minimize", "caption-maximize", "caption-close"] {
-        let button = cx.debug_bounds(name).expect(name);
-        assert_eq!(button.size.width, px(46.));
-        assert_eq!(button.center().y, button_y, "{name}");
+        // Only Windows delegates native caption hit areas to this row.
+        let button = cx.debug_bounds(name);
+        if cfg!(windows) {
+            let button = button.expect(name);
+            assert_eq!(button.size.width, px(46.));
+            assert_eq!(button.center().y, button_y, "{name}");
+        } else {
+            assert!(button.is_none(), "unexpected Windows caption area {name}");
+        }
     }
     assert_eq!(id, 1);
     let center = cx.debug_bounds("toast-1").unwrap().center().y;
