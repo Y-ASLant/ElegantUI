@@ -322,6 +322,7 @@ def build():
                 ):
                     kind = "constructor"
                 elif re.search(r"\(\s*&(?:mut )?self\b", sig) or method in {
+                    "is_open",
                     "show",
                     "show_at",
                     "measure",

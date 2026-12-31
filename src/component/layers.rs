@@ -157,6 +157,12 @@ struct DialogOptions {
     native: Option<NativeOptions>,
 }
 impl Dialog {
+    /// Whether a Fluent panel, a sheet (including its exit transition), or a
+    /// Kit dialog occupies this window. Useful for guarding a close request.
+    pub fn is_open(w: &mut Window, cx: &mut App) -> bool {
+        w.has_active_dialog(cx) || host(w, cx).is_some_and(|host| host.read(cx).panel_open())
+    }
+
     pub fn new<E: IntoElement>(
         title: impl Into<SharedString>,
         body: impl Fn(&mut Window, &mut App) -> E + 'static,

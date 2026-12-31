@@ -1,10 +1,10 @@
 # Gallery 参数覆盖清单
 
-按 Rustdoc 核对 108 个公开类型，登记 1,415 个方法。面板可配置 621 个，207 个是同一尺寸编辑器的快捷写法，533 个由代码接入，54 个为运行时调用。
+按 Rustdoc 核对 108 个公开类型，登记 1,416 个方法。面板可配置 621 个，207 个是同一尺寸编辑器的快捷写法，533 个由代码接入，55 个为运行时调用。
 
 面板占比以该类型全部登记方法为分母，包含常用属性、选项编辑和专用状态预览。预览状态不会写入组件代码。可视化配置包含组合子项和文本插槽。复杂渲染、状态实体、泛型和回调通过 Rust 接入。查询、绘制、提交等运行时操作由宿主调用。
 
-按签名共登记 1,333 个具名参数（不含接收者），构造与回调单独归类。533 个代码接口提供可复制的 Rust 函数，均在独立项目编译。
+按签名共登记 1,335 个具名参数（不含接收者），构造与回调单独归类。533 个代码接口提供可复制的 Rust 函数，均在独立项目编译。
 
 | 组件 | 已登记 | 面板 | 面板占比 | 尺寸简写 | 代码接入 | 运行时 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -35,7 +35,7 @@
 | [DatePicker](components/DatePicker.md) | 15 | 9 | 60% | 3 | 3 | 0 |
 | [DateTimePicker](components/DateTimePicker.md) | 10 | 4 | 40% | 3 | 3 | 0 |
 | [DescriptionList](components/DescriptionList.md) | 15 | 6 | 40% | 3 | 6 | 0 |
-| [Dialog](components/Dialog.md) | 24 | 14 | 58% | 0 | 9 | 1 |
+| [Dialog](components/Dialog.md) | 25 | 14 | 56% | 0 | 9 | 2 |
 | [Diff](components/Diff.md) | 35 | 22 | 63% | 0 | 13 | 0 |
 | [Dock](components/Dock.md) | 4 | 0 | 0% | 0 | 4 | 0 |
 | [DropdownButton](components/DropdownButton.md) | 19 | 7 | 37% | 3 | 9 | 0 |
@@ -150,7 +150,7 @@
 | [DatePicker](components/DatePicker.md) | `new` | `presets` | `on_change` | — |
 | [DateTimePicker](components/DateTimePicker.md) | `state`、`new` | — | `on_change` | — |
 | [DescriptionList](components/DescriptionList.md) | `new` | `vertical`、`horizontal`、`item`、`child`、`children` | — | — |
-| [Dialog](components/Dialog.md) | `new` | `configure_dialog`、`button_props`、`content`、`trigger` | `on_enter`、`on_ok`、`on_cancel`、`on_close` | `show` |
+| [Dialog](components/Dialog.md) | `new` | `configure_dialog`、`button_props`、`content`、`trigger` | `on_enter`、`on_ok`、`on_cancel`、`on_close` | `is_open`、`show` |
 | [Diff](components/Diff.md) | `new` | `annotations`、`decorations`、`span_highlights`、`gutter_markers`、`text_cursor`、`notice` | `on_add_annotation`、`on_line_hover`、`on_text_hover`、`on_text_click`、`on_line_click`、`on_change` | — |
 | [Dock](components/Dock.md) | `state`、`new` | `tabs` | `on_change` | — |
 | [DropdownButton](components/DropdownButton.md) | `new` | `button`、`dropdown_menu`、`dropdown_menu_with_anchor`、`item`、`items`、`write_to` | `on_click`、`on_change` | — |

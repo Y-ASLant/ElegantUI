@@ -69,6 +69,7 @@ pub(crate) struct Active<T: 'static> {
     born: Instant,
     exit: Option<Instant>,
     focus: FocusHandle,
+    scope: FocusHandle,
     restore: Option<FocusHandle>,
     scroll: ScrollHandle,
 }
@@ -100,6 +101,7 @@ impl<T: 'static> Surface<T> {
             born: cx.background_executor().now(),
             exit: None,
             focus,
+            scope: cx.focus_handle(),
             restore,
             scroll: ScrollHandle::new(),
         });
@@ -160,6 +162,7 @@ impl<T: 'static> Surface<T> {
         let inner = (width - px(2.)).max(px(0.));
         let outside = active.spec.outside;
         let focus = active.focus.clone();
+        let scope = active.scope.clone();
         let body = (active.spec.body)(self, w, cx);
         let accept = active.spec.accept.clone();
         let footer = active.spec.footer.as_ref().map(|draw| {
@@ -189,6 +192,8 @@ impl<T: 'static> Surface<T> {
             .text_size(crate::design::typography::body())
             .role(Role::Dialog)
             .aria_label(active.spec.title.clone())
+            .track_focus(&scope)
+            .tab_group()
             .w(width)
             .items_center()
             .overflow_hidden()
@@ -204,6 +209,11 @@ impl<T: 'static> Surface<T> {
             .shadow(widgets::flyout_shadow(p.dark))
             .child(
                 div()
+                    // Focus an accessible descendant so Narrator announces
+                    // the dialog title as context, not twice as its own name.
+                    .id("panel-heading")
+                    .role(Role::Group)
+                    .track_focus(&focus)
                     .flex()
                     .items_center()
                     .justify_between()
@@ -257,8 +267,6 @@ impl<T: 'static> Surface<T> {
             .relative()
             .flex()
             .items_center()
-            .track_focus(&focus)
-            .tab_group()
             .when(leaving.is_some(), |layer| {
                 layer.capture_key_down(|_, _, cx| cx.stop_propagation())
             })
@@ -290,7 +298,7 @@ impl<T: 'static> Surface<T> {
                         } else {
                             w.focus_next(cx)
                         }
-                        if !focus.contains_focused(w, cx) {
+                        if !scope.contains_focused(w, cx) {
                             focus.focus(w, cx);
                         }
                     }

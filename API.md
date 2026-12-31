@@ -505,6 +505,8 @@ Gallery 的布局覆盖项存放在 `gallery.json` 的 `chrome` 字段中，详�
 
 ## 窗口层
 
+关闭窗口前可用 `Dialog::is_open(w, cx)` 检查当前窗口是否已有 Fluent 面板、侧边面板或 Kit 对话框，防止连续 Alt+F4 重建确认层。默认面板退出动画结束前仍视为打开。初始焦点在弹窗内部，Tab 可访问关闭按钮与内容，Esc 在内层选择器或菜单收起后才关闭弹窗并返回原焦点。
+
 先调用 `elegant_ui::init(cx)`，再用 `kit::open_window` 打开窗口。若自行调用底层开窗接口，需用 `kit::base::Root` 包裹视图。基础控件不要求业务视图继承或嵌套 `Surface<T>`。独立弹层在内部复用原有的弹层处理逻辑，宿主无需提供业务模型。未找到插件时，`Dialog::show` 与 `Menu::show_at` 返回 false，`Toast::show` 返回 None。
 
 ```rust

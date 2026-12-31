@@ -537,10 +537,14 @@ mod ui {
         draw(cx);
         cx.update(|w, cx| {
             assert!(w.has_active_dialog(cx));
+            assert!(Dialog::is_open(w, cx));
             component::dismiss_dialog(w, cx);
         });
         draw(cx);
-        cx.update(|w, cx| assert!(!w.has_active_dialog(cx)));
+        cx.update(|w, cx| {
+            assert!(!w.has_active_dialog(cx));
+            assert!(!Dialog::is_open(w, cx));
+        });
     }
 
     #[test]

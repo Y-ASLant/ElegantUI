@@ -384,6 +384,7 @@ DescriptionList	with_size	quick	fn with_size(self, size: impl Into<ControlSize>)
 DescriptionList	xsmall	alias	fn xsmall(self) -> Self		Sizable	-
 DescriptionList	small	alias	fn small(self) -> Self		Sizable	-
 DescriptionList	large	alias	fn large(self) -> Self		Sizable	-
+Dialog	is_open	runtime	pub fn is_open(w: &mut Window, cx: &mut App) -> bool			-
 Dialog	new	constructor	pub fn new<E: IntoElement>( title: impl Into<SharedString>, body: impl Fn(&mut Window, &mut App) -> E + 'static, ) -> Self	title,body		pub fn create<E: IntoElement>(\n    title: impl Into<SharedString>,\n    body: impl Fn(&mut Window, &mut App) -> E + 'static,\n) -> Dialog {\n    Dialog::new(title, body)\n}
 Dialog	title	text	pub fn title(self, title: impl Into<SharedString>) -> Self			-
 Dialog	footer	slot2	pub fn footer<E: IntoElement>( self, draw: impl Fn(&mut Window, &mut App) -> E + 'static, ) -> Self			-

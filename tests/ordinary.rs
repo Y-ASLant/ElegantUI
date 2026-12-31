@@ -675,6 +675,64 @@ fn choice_width_is_stable_and_compact_height_is_eighteen() {
 }
 
 #[test]
+fn dialog_opens_inside_one_named_accessibility_node_and_restores_the_field() {
+    let mut app = TestAppContext::single();
+    let (model, cx) = setup(&mut app);
+    cx.simulate_accessibility_activation();
+    let focused = |w: &Window| {
+        let tree: serde_json::Value =
+            serde_json::from_str(&w.debug_a11y_tree_json().unwrap()).unwrap();
+        let key = tree["gpui_focus"].as_str().expect("accessible focus");
+        tree["nodes"][key]["aria"].clone()
+    };
+    for sheet in [false, true] {
+        cx.update(|w, cx| {
+            model
+                .read(cx)
+                .input
+                .clone()
+                .update(cx, |input, cx| input.focus(w, cx));
+            w.draw(cx).clear(cx);
+            let dialog = Dialog::new("Discard changes?", |_, _| "A local draft")
+                .footer(|_, _| Button::new("stay").label("Continue editing"));
+            assert!(!Dialog::is_open(w, cx));
+            assert!(if sheet { dialog.sheet() } else { dialog }.show(w, cx));
+            assert!(Dialog::is_open(w, cx));
+            w.draw(cx).clear(cx);
+            w.draw(cx).clear(cx);
+            let tree: serde_json::Value =
+                serde_json::from_str(&w.debug_a11y_tree_json().unwrap()).unwrap();
+            let nodes = tree["nodes"].as_object().unwrap();
+            let titles: Vec<_> = nodes
+                .values()
+                .filter(|n| n["aria"]["label"] == "Discard changes?")
+                .collect();
+            assert_eq!(titles.len(), 1);
+            assert_eq!(titles[0]["aria"]["role"], "Dialog");
+            assert!(
+                titles[0]["children"]
+                    .as_array()
+                    .unwrap()
+                    .contains(&tree["gpui_focus"])
+            );
+            assert_eq!(focused(w)["role"], "Group");
+        });
+        cx.simulate_keystrokes("tab tab");
+        cx.update(|w, cx| {
+            w.draw(cx).clear(cx);
+            assert_eq!(focused(w)["label"], "Continue editing");
+        });
+        cx.simulate_keystrokes("escape");
+        cx.update(|w, cx| {
+            w.draw(cx).clear(cx);
+            w.draw(cx).clear(cx);
+            assert_eq!(focused(w)["role"], "TextInput");
+            assert!(!Dialog::is_open(w, cx));
+        });
+    }
+}
+
+#[test]
 fn long_dialog_keeps_actions_visible_and_enter_submits_once() {
     use std::{cell::Cell, rc::Rc};
     let mut app = TestAppContext::single();

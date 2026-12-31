@@ -55,6 +55,7 @@ pub fn sample<V: Render>(_w: &mut Window, _cx: &mut Context<V>) -> impl IntoElem
 ## 构造与属性 · Construction and properties
 
 ```text
+pub fn is_open(w: &mut Window, cx: &mut App) -> bool
 pub fn new<E: IntoElement>( title: impl Into<SharedString>, body: impl Fn(&mut Window, &mut App) -> E + 'static, ) -> Self
 pub fn title(self, title: impl Into<SharedString>) -> Self
 pub fn footer<E: IntoElement>( self, draw: impl Fn(&mut Window, &mut App) -> E + 'static, ) -> Self

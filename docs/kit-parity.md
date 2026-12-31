@@ -300,7 +300,7 @@
 | 类型或 trait | 公开方法 | 事件入口 | 扁平入口对照 |
 | --- | --- | --- | --- |
 | `AlertDialog` | `button_props` `cancel_text` `cancel_variant` `centered` `close_button` `confirm` `content` `description` `entrance` `footer` `icon` `keyboard` `margin_top` `new` `ok_text` `ok_variant` `overlay_closable` `show_cancel` `title` `trigger` `width` | `on_cancel` `on_close` `on_ok` | 使用模块路径 |
-| `Dialog` | `button_props` `centered` `close_button` `content` `entrance` `footer` `keyboard` `margin_top` `max_w` `new` `overlay` `overlay_closable` `title` `trigger` `w` `width` | `on_cancel` `on_close` `on_ok` | [`Dialog`](components/Dialog.md) 独立封装。封装独有方法名 `close_on_outside` `configure_dialog` `on_enter` `sheet` `show` |
+| `Dialog` | `button_props` `centered` `close_button` `content` `entrance` `footer` `keyboard` `margin_top` `max_w` `new` `overlay` `overlay_closable` `title` `trigger` `w` `width` | `on_cancel` `on_close` `on_ok` | [`Dialog`](components/Dialog.md) 独立封装。封装独有方法名 `close_on_outside` `configure_dialog` `is_open` `on_enter` `sheet` `show` |
 | `DialogAction` | `new` | — | 使用模块路径 |
 | `DialogButtonProps` | `cancel_text` `cancel_variant` `ok_text` `ok_variant` `show_cancel` | `on_cancel` `on_ok` | 使用模块路径 |
 | `DialogClose` | `new` `trigger` | — | 使用模块路径 |
