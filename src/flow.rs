@@ -2,6 +2,9 @@
 use crate::kit::{AnyElement, IntoElement};
 use std::sync::Arc;
 
+mod pages;
+pub use pages::{PageError, PageRequest, PagedResource};
+
 /// A validation message keyed by the same stable ID as its field.
 /// Preserve input while showing errors in the order supplied by the host.
 #[derive(Clone, Debug, PartialEq, Eq)]
