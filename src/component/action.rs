@@ -509,7 +509,17 @@ impl Button {
         } else {
             crate::i18n::icon_label(glyph.as_deref())
         };
+        // Keep the action's accessible name stable. An icon-only spinner
+        // already uses the loading label when no other name is available.
+        let describe_loading = loading
+            && interaction
+                .accessible
+                .as_deref()
+                .filter(|s| !s.trim().is_empty())
+                .unwrap_or(&name)
+                != labels().loading;
         let button = Self::apply_interaction(base::Button::new(id), interaction, name)
+            .when(describe_loading, |b| b.aria_description(labels().loading))
             .when_some(role, |b, role| b.role(role))
             .selected(highlighted)
             .when_some(toggled, |b, on| {

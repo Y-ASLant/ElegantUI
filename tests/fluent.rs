@@ -137,6 +137,45 @@ fn keyboard_and_assistive_technology_receive_actions_instead_of_asset_names() {
 }
 
 #[test]
+fn loading_button_names_the_action_and_describes_progress_only_while_busy() {
+    struct Busy(bool);
+    impl Render for Busy {
+        fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+            Button::new("send").label("Save draft").loading(self.0)
+        }
+    }
+    let mut app = TestAppContext::single();
+    app.update(elegant_ui::init);
+    app.update(|cx| set_locale("en", cx));
+    let (view, cx) = app.add_window_view(|_, _| Busy(false));
+    cx.simulate_accessibility_activation();
+    for busy in [false, true, false] {
+        view.update(cx, |s, cx| {
+            s.0 = busy;
+            cx.notify();
+        });
+        draw(cx);
+        cx.update(|w, _| {
+            let tree: serde_json::Value =
+                serde_json::from_str(&w.debug_a11y_tree_json().unwrap()).unwrap();
+            let button = tree["nodes"]
+                .as_object()
+                .unwrap()
+                .values()
+                .map(|n| &n["aria"])
+                .find(|n| n["label"] == "Save draft")
+                .unwrap();
+            assert_eq!(button["role"], "Button");
+            assert_eq!(
+                button["description"].as_str(),
+                busy.then_some("Loading"),
+                "{button}"
+            );
+        });
+    }
+}
+
+#[test]
 fn locale_mirrors_segments_and_switch_without_changing_keys() {
     let mut app = TestAppContext::single();
     app.update(elegant_ui::init);
