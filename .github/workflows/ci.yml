@@ -101,8 +101,8 @@ jobs:
         run: cargo +stable build --locked -p elegant-ui-gallery ${{ matrix.features }}
       - name: Lint Gallery targets
         run: cargo +stable clippy --locked -p elegant-ui-gallery --all-targets ${{ matrix.test_flags }} -- -D warnings
-      - name: Test Gallery interactions
-        run: cargo +stable test --locked -p elegant-ui-gallery --lib ${{ matrix.test_flags }}
+      - name: Test Gallery interactions and presentation timing
+        run: cargo +stable test --locked -p elegant-ui-gallery --lib --example desktop_metrics ${{ matrix.test_flags }}
       - name: Render real control states with software Direct3D
         id: render_states
         if: matrix.profile == 'default'
@@ -133,17 +133,34 @@ jobs:
         if: matrix.profile == 'default'
         run: |
           python -B -X utf8 tools/test_release.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B -X utf8 tools/test_frames.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B -X utf8 tools/test_native_summary.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -X utf8 tools/release.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -X utf8 tools/reference.py --check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -B -X utf8 tools/check_gallery_locale.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -B -X utf8 tools/inspector.py --check
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -B -X utf8 tools/test_exports.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
           cargo +stable test --manifest-path tools/new-app/Cargo.toml --locked
+      - name: Check the offline documentation library
+        if: matrix.profile == 'default'
+        run: |
+          python -m pip install -r tools/docs-requirements.txt
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -B -X utf8 tools/test_docs.py
       - name: Verify crate contents
         if: matrix.profile == 'default'
         run: |
           cargo +stable package -p elegant-ui --locked
-          python -X utf8 tools/check_package.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -X utf8 tools/check_package.py --acceptance
 
       - name: Compile generated Rust for every Gallery entry
         if: matrix.profile == 'default'
@@ -175,4 +192,4 @@ jobs:
       - name: Run unit tests
         run: cargo test --locked --lib --test experience --no-default-features
       - name: Replay IME, keyboard, accessibility and touch events
-        run: cargo test --locked --example accessibility --test experience --test kit_parity --test boundaries --no-default-features --features ui-tests -- --test-threads=1
+        run: cargo test --locked --lib --example accessibility --test experience --test kit_parity --test boundaries --test ordinary --test inventory --test flow --test monitor --no-default-features --features ui-tests -- --test-threads=1
