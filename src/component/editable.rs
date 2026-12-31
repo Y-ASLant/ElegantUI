@@ -86,6 +86,32 @@ impl DataGridState {
     pub fn cursor(&self) -> (usize, usize) {
         self.cursor
     }
+    /// True when the editor still owns an uncommitted value or IME composition.
+    pub fn is_editing(&self) -> bool {
+        self.editing
+    }
+
+    /// Focus a zero-based cell and reveal it, for example after batch validation.
+    /// Returns false without changing the selection if the coordinates are invalid
+    /// or an editor still owns the draft. Resolve stable row IDs in the host first.
+    pub fn focus_cell(
+        &mut self,
+        row: usize,
+        column: usize,
+        w: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> bool {
+        if self.editing || self.cell(row, column).is_none() {
+            return false;
+        }
+        self.cursor = (row, column);
+        self.anchor = self.cursor;
+        self.error = None;
+        self.scroll.scroll_to_item(row, ScrollStrategy::Nearest);
+        self.focus.focus(w, cx);
+        cx.notify();
+        true
+    }
     fn selected(&self, r: usize, c: usize) -> bool {
         let between = |a: usize, b: usize, i: usize| a.min(b) <= i && i <= a.max(b);
         between(self.anchor.0, self.cursor.0, r) && between(self.anchor.1, self.cursor.1, c)
