@@ -23,7 +23,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -80,7 +80,7 @@ jobs:
             features: --all-features
             test_flags: --all-features
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Install stable Rust
@@ -116,7 +116,7 @@ jobs:
           foreach ($name in 'interactions', 'matrix', 'expanded/report') {
             if (!(Test-Path "target/visual/states/$name.json")) { throw "Missing $name report" }
           }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: >-
           matrix.profile == 'default' && !cancelled() &&
           (steps.render_states.outcome == 'success' ||
@@ -159,7 +159,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Install Linux desktop libraries
