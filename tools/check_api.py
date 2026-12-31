@@ -33,10 +33,11 @@ MIRROR_BASELINES = {
 }
 
 
-def revision(value):
+def revision(value, *, pinned=False):
     if not re.fullmatch(r"[0-9a-f]{40}", value):
         raise ValueError("API baseline requires a full Git commit ID")
-    for candidate in (value, MIRROR_BASELINES.get(value)):
+    # A push/PR base must resolve exactly. Only the checked-in pins have aliases.
+    for candidate in (value, MIRROR_BASELINES.get(value) if pinned else None):
         if candidate and not subprocess.run(
             ["git", "merge-base", "--is-ancestor", candidate, "HEAD"],
             cwd=ROOT, stderr=subprocess.DEVNULL,
@@ -46,7 +47,7 @@ def revision(value):
 
 
 def baselines(base):
-    pinned = revision((ROOT / BASELINE).read_text().strip())
+    pinned = revision((ROOT / BASELINE).read_text().strip(), pinned=True)
     refs = [pinned]
     if base and base != "0" * 40:
         revision(base)
@@ -54,7 +55,7 @@ def baselines(base):
             refs.append(base)
         # Refreshing the pin in a PR must not erase the old compatibility check.
         if git("ls-tree", "--name-only", base, "--", BASELINE).strip():
-            old = revision(git("show", f"{base}:{BASELINE}").decode().strip())
+            old = revision(git("show", f"{base}:{BASELINE}").decode().strip(), pinned=True)
             if old not in refs:
                 refs.append(old)
         plan = "tests/visual/control-states.txt"

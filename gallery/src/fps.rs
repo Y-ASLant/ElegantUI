@@ -9,6 +9,7 @@ use elegant_ui::{
 use gpui_kit::*;
 use std::{
     collections::VecDeque,
+    num::NonZeroU64,
     time::{Duration, Instant},
 };
 
@@ -51,8 +52,10 @@ impl Samples {
             let work = totals.work.saturating_sub(first.work);
             let missed = totals.missed.saturating_sub(first.missed);
             let slots = missed + totals.scheduled.saturating_sub(first.scheduled);
-            self.draw_ms = (count > 0).then(|| work.as_secs_f64() * 1000. / count as f64);
-            self.drop_percent = (slots > 0).then(|| 100. * missed as f64 / slots as f64);
+            self.draw_ms =
+                NonZeroU64::new(count).map(|n| work.as_secs_f64() * 1000. / n.get() as f64);
+            self.drop_percent =
+                NonZeroU64::new(slots).map(|n| 100. * missed as f64 / n.get() as f64);
             let draws = if count > 0 {
                 count
             } else {
@@ -168,6 +171,8 @@ mod tests {
             samples.record(start + Duration::from_millis(800), Default::default()),
             Some(100)
         );
+        assert_eq!(samples.draw_ms, None);
+        assert_eq!(samples.drop_percent, None);
         assert_eq!(
             samples.record(start + Duration::from_secs(2), Default::default()),
             None

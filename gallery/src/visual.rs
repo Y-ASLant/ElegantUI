@@ -354,85 +354,6 @@ fn difference(expected: &RgbImage, actual: &RgbImage) -> Option<String> {
     (mean > 2.0 || changed > 32).then(|| format!("{changed} changed cells, mean {mean:.2}"))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn each_snapshot_pass_restores_its_requested_scale() {
-        use gpui_kit::{IntoElement, Render, TestAppContext, black};
-
-        struct Marker;
-        impl Render for Marker {
-            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-                div().size(px(40.)).bg(black())
-            }
-        }
-
-        let mut app = TestAppContext::single();
-        let (_, cx) = app.add_window_view(|_, _| Marker);
-        for percent in SCALES {
-            let scale = percent as f32 / 100.;
-            for native in [1.25, 1.] {
-                cx.simulate_scale_factor_change(native);
-                cx.update(|w, cx| {
-                    draw_at_scale(w, cx, scale).unwrap();
-                    let side = 40. * scale;
-                    assert!(
-                        w.painted_quads().iter().any(|q| {
-                            q.bounds.size.width.as_f32() == side
-                                && q.bounds.size.height.as_f32() == side
-                        }),
-                        "expected {side}px marker after native scale {native}"
-                    );
-                });
-            }
-        }
-    }
-
-    #[test]
-    fn saved_atlases_match_the_registered_gallery() {
-        let directory = snapshots();
-        assert_eq!(
-            std::fs::read_to_string(directory.join("entries.txt"))
-                .unwrap()
-                .replace("\r\n", "\n"),
-            names()
-        );
-        for label in ["light", "dark"] {
-            for percent in SCALES {
-                let image = image::open(directory.join(format!("{label}-{percent}.png")))
-                    .unwrap()
-                    .into_rgb8();
-                assert_eq!(image.dimensions(), empty_atlas().dimensions());
-                for (i, item) in ENTRIES.iter().enumerate() {
-                    let (x, y) = tile(i);
-                    let sub = image::imageops::crop_imm(&image, x, y, TILE_W, TILE_H).to_image();
-                    let first = sub.get_pixel(2, 2);
-                    assert!(
-                        sub.pixels()
-                            .any(|p| (0..3).any(|c| p[c].abs_diff(first[c]) > 8)),
-                        "empty preview: {label}/{percent}/{}",
-                        item.id
-                    );
-                }
-            }
-        }
-    }
-
-    #[test]
-    fn image_comparison_rejects_missing_control_but_tolerates_rounding() {
-        let reference = RgbImage::from_pixel(TILE_W, TILE_H, Rgb([243; 3]));
-        let mut actual = RgbImage::from_pixel(TILE_W, TILE_H, Rgb([244; 3]));
-        assert!(difference(&reference, &actual).is_none());
-        for x in 27..43 {
-            for y in 15..19 {
-                actual.put_pixel(x, y, Rgb([0, 103, 192]));
-            }
-        }
-        assert!(difference(&reference, &actual).is_some());
-    }
-}
-
 fn window_image(
     view: &Entity<View>,
     chrome: elegant_ui::component::WindowChrome,
@@ -1163,4 +1084,83 @@ async fn capture_cards(view: Entity<View>, cx: &mut gpui_kit::AsyncWindowContext
     println!("CARDS {count} passed");
     println!("CAPTION HOVERS {} passed", count * 2);
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn each_snapshot_pass_restores_its_requested_scale() {
+        use gpui_kit::{IntoElement, Render, TestAppContext, black};
+
+        struct Marker;
+        impl Render for Marker {
+            fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+                div().size(px(40.)).bg(black())
+            }
+        }
+
+        let mut app = TestAppContext::single();
+        let (_, cx) = app.add_window_view(|_, _| Marker);
+        for percent in SCALES {
+            let scale = percent as f32 / 100.;
+            for native in [1.25, 1.] {
+                cx.simulate_scale_factor_change(native);
+                cx.update(|w, cx| {
+                    draw_at_scale(w, cx, scale).unwrap();
+                    let side = 40. * scale;
+                    assert!(
+                        w.painted_quads().iter().any(|q| {
+                            q.bounds.size.width.as_f32() == side
+                                && q.bounds.size.height.as_f32() == side
+                        }),
+                        "expected {side}px marker after native scale {native}"
+                    );
+                });
+            }
+        }
+    }
+
+    #[test]
+    fn saved_atlases_match_the_registered_gallery() {
+        let directory = snapshots();
+        assert_eq!(
+            std::fs::read_to_string(directory.join("entries.txt"))
+                .unwrap()
+                .replace("\r\n", "\n"),
+            names()
+        );
+        for label in ["light", "dark"] {
+            for percent in SCALES {
+                let image = image::open(directory.join(format!("{label}-{percent}.png")))
+                    .unwrap()
+                    .into_rgb8();
+                assert_eq!(image.dimensions(), empty_atlas().dimensions());
+                for (i, item) in ENTRIES.iter().enumerate() {
+                    let (x, y) = tile(i);
+                    let sub = image::imageops::crop_imm(&image, x, y, TILE_W, TILE_H).to_image();
+                    let first = sub.get_pixel(2, 2);
+                    assert!(
+                        sub.pixels()
+                            .any(|p| (0..3).any(|c| p[c].abs_diff(first[c]) > 8)),
+                        "empty preview: {label}/{percent}/{}",
+                        item.id
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn image_comparison_rejects_missing_control_but_tolerates_rounding() {
+        let reference = RgbImage::from_pixel(TILE_W, TILE_H, Rgb([243; 3]));
+        let mut actual = RgbImage::from_pixel(TILE_W, TILE_H, Rgb([244; 3]));
+        assert!(difference(&reference, &actual).is_none());
+        for x in 27..43 {
+            for y in 15..19 {
+                actual.put_pixel(x, y, Rgb([0, 103, 192]));
+            }
+        }
+        assert!(difference(&reference, &actual).is_some());
+    }
 }

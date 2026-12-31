@@ -104,6 +104,7 @@ jobs:
       - name: Test Gallery interactions
         run: cargo +stable test --locked -p elegant-ui-gallery --lib ${{ matrix.test_flags }}
       - name: Render real control states with software Direct3D
+        id: render_states
         if: matrix.profile == 'default'
         run: |
           cargo +stable run --locked -p elegant-ui-gallery --features ui-tests -- --check-states --software
@@ -116,7 +117,10 @@ jobs:
             if (!(Test-Path "target/visual/states/$name.json")) { throw "Missing $name report" }
           }
       - uses: actions/upload-artifact@v4
-        if: always() && matrix.profile == 'default'
+        if: >-
+          matrix.profile == 'default' && !cancelled() &&
+          (steps.render_states.outcome == 'success' ||
+           (steps.render_states.outcome == 'failure' && hashFiles('target/visual/states/**') != ''))
         with:
           name: gallery-state-matrix
           path: target/visual/states/

@@ -260,41 +260,6 @@ pub fn tiles(p: Palette, width: f32, gauges: Vec<Gauge>) -> Div {
                 }))
         }))
 }
-#[cfg(test)]
-mod tests {
-    use super::tile_rows;
-    #[test]
-    fn tiles_fill_every_row() {
-        let six = [false; 6];
-        // Two columns at the usual width, one where only one fits.
-        let (columns, rows) = tile_rows(336., &six);
-        assert_eq!((columns, rows.len()), (2, 3));
-        assert_eq!(tile_rows(172., &six).1.len(), 6);
-        // The last of a row takes what is left of it.
-        assert_eq!(
-            tile_rows(500., &[false; 4]).1,
-            [vec![(0, 1), (1, 1), (2, 1)], vec![(3, 3)]]
-        );
-        assert_eq!(
-            tile_rows(336., &[false, true, false]).1,
-            [vec![(0, 2)], vec![(1, 2)], vec![(2, 2)]]
-        );
-        // One asked to be wide takes the one column there is.
-        assert_eq!(tile_rows(172., &[true]).1, [vec![(0, 1)]]);
-        // No more columns than tiles.
-        assert_eq!(tile_rows(1000., &[false, false]).0, 2);
-        assert!(tile_rows(336., &[]).1.is_empty());
-        for width in 164..=1000 {
-            let wide = [false, true, false, false, true, false, true];
-            let (columns, rows) = tile_rows(width as f32, &wide);
-            for row in &rows {
-                assert_eq!(row.iter().map(|(_, span)| span).sum::<usize>(), columns);
-            }
-            assert_eq!(rows.iter().flatten().count(), wide.len());
-        }
-    }
-}
-
 /// The five taskbar presentations. The host chooses the window or panel.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum StripStyle {
@@ -511,4 +476,39 @@ pub fn composition(
                         .on_click(move |_, w, cx| pick(i, w, cx))
                 }),
         )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::tile_rows;
+    #[test]
+    fn tiles_fill_every_row() {
+        let six = [false; 6];
+        // Two columns at the usual width, one where only one fits.
+        let (columns, rows) = tile_rows(336., &six);
+        assert_eq!((columns, rows.len()), (2, 3));
+        assert_eq!(tile_rows(172., &six).1.len(), 6);
+        // The last of a row takes what is left of it.
+        assert_eq!(
+            tile_rows(500., &[false; 4]).1,
+            [vec![(0, 1), (1, 1), (2, 1)], vec![(3, 3)]]
+        );
+        assert_eq!(
+            tile_rows(336., &[false, true, false]).1,
+            [vec![(0, 2)], vec![(1, 2)], vec![(2, 2)]]
+        );
+        // One asked to be wide takes the one column there is.
+        assert_eq!(tile_rows(172., &[true]).1, [vec![(0, 1)]]);
+        // No more columns than tiles.
+        assert_eq!(tile_rows(1000., &[false, false]).0, 2);
+        assert!(tile_rows(336., &[]).1.is_empty());
+        for width in 164..=1000 {
+            let wide = [false, true, false, false, true, false, true];
+            let (columns, rows) = tile_rows(width as f32, &wide);
+            for row in &rows {
+                assert_eq!(row.iter().map(|(_, span)| span).sum::<usize>(), columns);
+            }
+            assert_eq!(rows.iter().flatten().count(), wide.len());
+        }
+    }
 }

@@ -67,7 +67,7 @@ mise dx
 
 - [检查器](tools/check_api.py)按兼容补丁检查公开签名、字段、关联类型、功能开关和弃用提示。覆盖精简、默认、仅 `models` 和全功能四种 SDK 配置。独立 Gallery 在工作区测试中检查。可用 `python -X utf8 tools/check_api.py --profile minimal` 单独排查。
 - 两版使用同一工具链和各自锁文件生成 Rustdoc JSON。工具链升级导致格式变化时，更新检查器并运行 `python -B -X utf8 tools/test_api.py`。行为变更另按[事件约定](API.md#值回调与身份)补回放测试。
-- Windows CI 对比[固定基线](tools/api-baseline.txt)和 PR 目标提交或推送前的提交。更新基线时仍会检查原基线。缺少历史需补齐。发布后通过独立 PR 将基线更新为已验证的发布提交。
+- Windows CI 对比[固定基线](tools/api-baseline.txt)和 PR 目标提交或推送前的提交。更新基线时仍会检查原基线。公开镜像从 `3246f65` 开始，找不到旧固定基线 `ff2eed1` 时使用该镜像起点，两者的 SDK 源码、构建脚本、资源、清单和锁文件一致。推送前的提交和 PR 目标提交必须按原 SHA 检查，其他缺失的历史需补齐。发布后通过独立 PR 将基线更新为已验证的发布提交。
 - 升级 GPUI Kit 后执行 `python -B -X utf8 tools/kit_parity.py` 更新[属性和事件对照](docs/kit-parity.md)，运行 `python -B -X utf8 tools/kit_catalog.py --upstream` 核对官方目录。同步[交互测试](tests/kit_parity.rs)。
 
 ## 构建矩阵

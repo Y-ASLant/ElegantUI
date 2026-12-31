@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 import check_api as api
 import kit_parity
@@ -12,6 +13,27 @@ import kit_catalog
 
 
 class PolicyTests(unittest.TestCase):
+    def test_only_known_pins_can_use_a_public_mirror_baseline(self):
+        original, mirror = next(iter(api.MIRROR_BASELINES.items()))
+        history = {original, mirror}
+
+        def ancestry(command, **kwargs):
+            self.assertEqual(command[:3], ["git", "merge-base", "--is-ancestor"])
+            self.assertEqual(command[-1], "HEAD")
+            return subprocess.CompletedProcess(command, int(command[3] not in history))
+
+        with patch.object(api.subprocess, "run", side_effect=ancestry):
+            self.assertEqual(api.revision(original, pinned=True), original)
+            history.remove(original)
+            self.assertEqual(api.revision(original, pinned=True), mirror)
+            with self.assertRaisesRegex(ValueError, "Missing API baseline"):
+                api.revision(original)
+            with self.assertRaisesRegex(ValueError, "Missing API baseline"):
+                api.revision("a" * 40, pinned=True)
+            history.clear()
+            with self.assertRaisesRegex(ValueError, "Missing API baseline"):
+                api.revision(original, pinned=True)
+
     def test_catalog_rejects_lost_topics_invalid_imports_and_missing_demos(self):
         rows = [{"topic": "Calendar", "native": "component::calendar::Calendar",
                  "entry": "component::Calendar", "usage": "docs/kit-guide.md", "example": "calendar"}]
