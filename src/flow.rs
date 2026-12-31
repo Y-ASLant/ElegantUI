@@ -27,7 +27,24 @@ pub struct FormModel<T> {
     saved: T,
     draft: T,
     errors: Vec<FieldError>,
+    validation: Validation,
     submitting: bool,
+}
+
+#[derive(Debug, Default)]
+struct Validation {
+    pending: Option<Arc<()>>,
+    errors: Vec<FieldError>,
+}
+
+impl Clone for Validation {
+    fn clone(&self) -> Self {
+        // Copy settled errors, but never keep another view's request alive.
+        Self {
+            pending: None,
+            errors: self.errors.clone(),
+        }
+    }
 }
 
 impl<T: Clone> FormModel<T> {
@@ -36,11 +53,23 @@ impl<T: Clone> FormModel<T> {
             saved: value.clone(),
             draft: value,
             errors: Vec::new(),
+            validation: Validation::default(),
             submitting: false,
         }
     }
     pub fn value(&self) -> &T {
         &self.draft
+    }
+    /// Last successful save (or the constructor value before the first save).
+    pub fn saved(&self) -> &T {
+        &self.saved
+    }
+    /// Useful before navigation, closing a window or discarding a draft.
+    pub fn is_dirty(&self) -> bool
+    where
+        T: PartialEq,
+    {
+        self.draft != self.saved
     }
     pub fn is_submitting(&self) -> bool {
         self.submitting
@@ -48,30 +77,93 @@ impl<T: Clone> FormModel<T> {
     pub fn error(&self, id: &str) -> Option<&str> {
         self.errors
             .iter()
+            .chain(&self.validation.errors)
             .find(|e| e.field == id)
             .map(|e| e.message.as_str())
     }
     /// Clear the edited field's stale error and keep other validation results.
     /// A pending submission owns its draft until `finish`.
     pub fn edit(&mut self, id: &str, edit: impl FnOnce(&mut T)) -> bool {
+        self.edit_fields([id], edit)
+    }
+    /// Apply one edit and clear stale messages on the affected fields.
+    /// Include dependent or removed IDs. Use stable keys, never row positions.
+    /// An edit invalidates any whole-draft validation in flight.
+    pub fn edit_fields(
+        &mut self,
+        fields: impl IntoIterator<Item = impl AsRef<str>>,
+        edit: impl FnOnce(&mut T),
+    ) -> bool {
         if self.submitting {
             return false;
         }
+        self.validation.pending = None;
         edit(&mut self.draft);
-        self.errors.retain(|e| e.field != id);
+        if self.errors.is_empty() && self.validation.errors.is_empty() {
+            return true;
+        }
+        let mut fields = fields.into_iter();
+        if fields.size_hint().1 == Some(1) {
+            // Single-field typing should not allocate a batch index.
+            if let Some(field) = fields.next() {
+                let id = field.as_ref();
+                self.errors.retain(|e| e.field != id);
+                self.validation.errors.retain(|e| e.field != id);
+            }
+        } else {
+            // A paste can change many dependent fields in one transaction.
+            let ids = fields.collect::<Vec<_>>();
+            let affected: std::collections::HashSet<&str> = ids.iter().map(AsRef::as_ref).collect();
+            self.errors.retain(|e| !affected.contains(e.field.as_str()));
+            self.validation
+                .errors
+                .retain(|e| !affected.contains(e.field.as_str()));
+        }
         true
     }
-    /// The first error is the field to focus. An in-flight duplicate returns
-    /// `Ok(None)` and must not produce another write.
+
+    /// Start an optional asynchronous check of the current draft. Deliver
+    /// errors in visual focus order with [`Self::resolve_validation`].
+    /// A second check supersedes the first. Saving freezes the draft.
+    pub fn begin_validation(&mut self) -> Option<Request> {
+        (!self.submitting).then(|| Request::start(&mut self.validation.pending))
+    }
+    /// Whether submitting is temporarily blocked by an asynchronous check.
+    pub fn is_validating(&self) -> bool {
+        self.validation.pending.is_some()
+    }
+    /// Cancel a pending check without editing the draft or clearing existing errors.
+    /// A late result will be ignored. Returns whether a request was pending.
+    pub fn cancel_validation(&mut self) -> bool {
+        self.validation.pending.take().is_some()
+    }
+    /// Accept only the latest check belonging to this unmodified draft.
+    /// Return false for stale or foreign responses. An empty list clears
+    /// asynchronous errors without discarding unrelated local errors.
+    pub fn resolve_validation(&mut self, request: Request, errors: Vec<FieldError>) -> bool {
+        if !request.matches(&self.validation.pending) {
+            return false;
+        }
+        self.validation.pending = None;
+        self.validation.errors = errors;
+        true
+    }
+    /// The first local error, then the first asynchronous error, is the
+    /// field to focus. A pending validation or duplicate submission returns
+    /// `Ok(None)` and must not produce a write.
     pub fn submit(
         &mut self,
         validate: impl FnOnce(&T) -> Vec<FieldError>,
     ) -> Result<Option<&T>, &FieldError> {
-        if self.submitting {
+        if self.submitting || self.is_validating() {
             return Ok(None);
         }
         self.errors = validate(&self.draft);
-        if let Some(error) = self.errors.first() {
+        if let Some(error) = self
+            .errors
+            .first()
+            .or_else(|| self.validation.errors.first())
+        {
             return Err(error);
         }
         self.submitting = true;
@@ -94,6 +186,7 @@ impl<T: Clone> FormModel<T> {
             return None;
         }
         self.errors.clear();
+        self.validation = Validation::default();
         self.draft.clone_from(&self.saved);
         Some(&self.draft)
     }
@@ -105,6 +198,16 @@ impl<T: Clone> FormModel<T> {
 pub struct Request(std::sync::Weak<()>);
 
 impl Request {
+    fn start(slot: &mut Option<Arc<()>>) -> Self {
+        let token = Arc::new(());
+        let request = Self(Arc::downgrade(&token));
+        *slot = Some(token);
+        request
+    }
+    fn matches(&self, slot: &Option<Arc<()>>) -> bool {
+        slot.as_ref()
+            .is_some_and(|live| self.0.ptr_eq(&Arc::downgrade(live)))
+    }
     pub fn is_cancelled(&self) -> bool {
         self.0.strong_count() == 0
     }
@@ -143,11 +246,8 @@ impl<T, E> Resource<T, E> {
     }
     /// Start a request or retry. Superseded tokens become cancelled immediately.
     pub fn begin(&mut self) -> Request {
-        let token = Arc::new(());
-        let request = Request(Arc::downgrade(&token));
-        self.pending = Some(token);
         self.state = LoadState::Loading;
-        request
+        Request::start(&mut self.pending)
     }
     pub fn cancel(&mut self) {
         if self.pending.take().is_some() {
@@ -156,20 +256,20 @@ impl<T, E> Resource<T, E> {
     }
     /// Returns true when the owner should notify its view. A stale result is ignored.
     pub fn resolve(&mut self, request: Request, result: Result<Option<T>, E>) -> bool {
-        if !self
-            .pending
-            .as_ref()
-            .is_some_and(|live| std::sync::Weak::ptr_eq(&request.0, &Arc::downgrade(live)))
-        {
+        if !request.matches(&self.pending) {
             return false;
         }
+        self.publish(result);
+        true
+    }
+
+    fn publish(&mut self, result: Result<Option<T>, E>) {
         self.pending = None;
         self.state = match result {
             Ok(Some(data)) => LoadState::Ready(data),
             Ok(None) => LoadState::Empty,
             Err(error) => LoadState::Failed(error),
         };
-        true
     }
     /// Build only the visible branch. Use the error branch to offer retry.
     pub fn view(
