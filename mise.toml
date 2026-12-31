@@ -82,6 +82,10 @@ run = [
 description = "运行大表和图表性能压力测试"
 run = "cargo test --locked --all-features --test performance -- --ignored --nocapture --test-threads=1"
 
+[tasks.perf-release]
+description = "用 Release 配置复测大表与图表，按顺序执行压力用例"
+run = "cargo test --locked --release --all-features --test performance -- --ignored --nocapture --test-threads=1"
+
 [tasks.frames]
 description = "实窗测量 Gallery 启动、帧耗时和调度错过率"
 run = "cargo run --locked --release -p elegant-ui-gallery --features ui-tests -- --check-frames"

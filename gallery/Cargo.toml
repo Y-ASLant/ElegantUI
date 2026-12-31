@@ -18,6 +18,10 @@ name = "material_probe"
 required-features = ["ui-tests"]
 
 [[example]]
+name = "desktop_metrics"
+required-features = ["ui-tests"]
+
+[[example]]
 name = "display_cycle"
 required-features = ["ui-tests"]
 
