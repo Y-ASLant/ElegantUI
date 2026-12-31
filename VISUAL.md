@@ -2,6 +2,71 @@
 
 按[十二项质量标准](QUALITY.md)区分视觉、交互、组合和可访问性证据。键鼠回放、触摸设备、无障碍树和系统读屏分别验收。
 
+## 0.1.1 候选视觉复核
+
+2027-01-01，Windows 11 x64。使用[独立验证提交](docs/release-review.md#候选包核对)的 Release Gallery 和 `ui-tests`。复测时系统仅报告 GameViewer 虚拟输出。以下缩放由测试程序设置，异 DPI 的实屏迁移另案验证。
+
+| 场景 | 结果 |
+| --- | --- |
+| 快照 | 216 个示例 × 两种主题 × 100%、125%、150%、200%，共 1,728 个基线项，差异为 0。辅助悬停图片单列。 |
+| 卡片与窗口 | 网格、列表各 216 张，标题悬停 864 次，窗口布局和颜色组合 38 项通过。 |
+| 状态与展开关闭 | WARP 软件渲染完成 1,620 个常规状态，异常标记为 0。77 组额外的展开和关闭检查通过，图册校验 216 个条目、1,774 张图。 |
+| 切换与材质 | 3,456 条记录均通过。复算 7 类重点控件后，浅色列表的 DataGrid 最低 53.5%，深色网格的 DataGrid 最低 90.8%。三种失败注入和 16 组浮层检查通过。 |
+| 实窗巡检 | 动效 216 项，中英文配置面板各 216 项。通过检查只表示相应的加载、状态与绘制断言成立。 |
+
+本机可在 `target/rc-win/target/visual/states/index.html` 查看状态图册，在 `target/roadmap/windows/rc-win/visual/` 查看材质 CSV 和各主题复算结果。命令及手工复核要点见下文。
+
+## 原生材质与失败回退
+
+在 `--check-materials` 中，216 个示例按浅深主题、网格与列表、4 种材质交叉采样，共 3,456 条。重点检查有大面积内嵌底色的 7 类控件，背景保留率按 `(255 - 区域平均 alpha) / (255 - 卡片最低 alpha)` 计算，浅色至少 50%，深色至少 70%。这是局部背景透过量的比例，不代表整窗透明度或文字对比度。
+
+独立分段控件增加对比度保护后，浅色亚克力网格中的手风琴也重复叠加了保护色，保留率降到 49.3%。限定父卡片底色后，实测回到 70.1%。两种布局下 7 类控件的亚克力保留率最低为浅色 53.5%、深色 90.8%。卡片背景只在本窗口的当前子树内生效。另以单元测试覆盖独立轨道、普通卡片、悬停卡片、七档不透明度和黑白极值。
+
+`cargo run --locked --release -p elegant-ui-gallery --features ui-tests -- --check-materials` 除了检查透明效果、焦点和主题转换，还在当前窗口的材质提交位置注入一次失败。分别从 Mica 切到 Acrylic、从 Acrylic 切到 Mica Alt、从 Mica Alt 切到 Mica。每次检查 DWM 恢复 `DWMSBT_NONE`、整个客户区 alpha 为 255、接下来三帧不自行重试，显式重试能恢复目标效果。模拟的是调用返回失败，驱动本身不受操作。
+
+在 Windows 11 图形会话使用 PowerShell 7 运行下面的命令。在测试结束前保持测试窗口位于前台，遮挡或移动会中断截图。脚本只采集该进程的客户区。两个纯色衬底由 [测试应用](gallery/examples/material_probe.rs) 自行绘制，脚本不更改系统壁纸、主题或历史记录。
+
+```powershell
+cargo build --locked -p elegant-ui-gallery --features ui-tests --example material_probe
+./tools/check_windows_wallpaper.ps1
+```
+
+在 `target/visual/desktop` 比较 16 张 `backing-*` 原图。每种衬底包括浅深主题下的实色、Mica、Mica Alt、Acrylic。核对标题、辅助文字、错误、选中分段、勾选菜单、Kit 与 Fluent 按钮。Mica 的效果还受系统壁纸及激活状态影响。另用 `cargo test --locked --lib acrylic_text_is_protected` 在纯黑与纯白的最不利背景下分别核对文字对比度，包括直接贴在窗口上的分段控件。
+
+## 组合页面参考
+
+运行 `cargo run --locked -p elegant-ui-gallery --features ui-tests --example quality_pages`。使用 [独立示例](gallery/examples/quality_pages.rs) 在真实窗口依次绘制 480 × 360 和 960 × 640 两档内容区域，分别应用浅色、深色。16 张原图在 `target/visual/pages`，文件名为页面、主题与宽度，例如 `inventory-dark-480.png`。这些页面用于视觉核对，使用固定本地数据。命令检查视口与非空图像，仍需审核截图中的文字、焦点、边界和操作位置。
+
+| 页面 | 核对重点 |
+| --- | --- |
+| settings | 图标、标题和说明共用起边，短说明和开关不重叠，开关状态不影响行高 |
+| inventory | 搜索框和主操作垂直居中。小于 640 逻辑像素时隐藏导出，保留编辑。表头与数值列共用边界 |
+| edit | 真实弹窗中显示错误及恢复路径，错误靠近字段，禁用保存后按钮位置不变，底部操作完整可见 |
+| monitor | 曲线、读数与标题层次分明，窄窗缩短图表，保留采样说明 |
+
+### 三档视口复查
+
+2027-01-01 在独立测试工程中复用 `f673e0b` 的四个页面。保留原库代码，在页面容器上增加测试定位标记。Windows 当前为 100% 缩放，原生窗口分别取 480 × 360、960 × 640、1440 × 900。每档用 12、13、16 px 正文和两种主题，核对 72 张图的尺寸与完整性。与上方参考集重叠的 16 张 13 px 原图均逐字节相同。抽查 16 px 窄窗，库存页隐藏导出，编辑弹窗的错误、取消和保存完整可见。宽窗恢复导出。
+
+同一工程另用 GPUI 的测试窗口分别模拟 100%、125%、150%、200%，合计 288 组。核验有效正文大小与比例、开关可见、搜索和编辑居中偏差不超过 1 个逻辑像素、按钮与表格不相交、弹窗关闭后状态清零、错误文字位于底栏上方，以及曲线与说明的边界。这组检查没有改变显示器 DPI。
+
+测试工程、原图和 SHA-256 清单位于本机 `target/roadmap/windows/rc-win/page-matrix/`。该工程引用独立验证目录 `target/rc-win`。保留这两个目录时，可在测试工程内用以下命令复测。默认的 16 张参考图仍用上方仓库命令重建。
+
+```sh
+cargo test --locked --features ui-tests -- --test-threads=1 --nocapture
+cargo run --locked --features ui-tests
+```
+
+方向布局回归使用 `cargo test --locked --features ui-tests --test fluent navigation_`。核对 LTR、RTL、切换后再回到 LTR，以及 100%、125%、150%、200% 四档缩放。布局测试检查几何、焦点和键盘，`mise states` 还在 680 × 368 原图核对侧栏指示条与按钮焦点环。用 `cargo test --locked -p elegant-ui-gallery --features ui-tests --lib displacing_the_indicator` 验证向内偏移 1 px 和裁去部分焦点环均会报错。
+
+## Windows 跨屏与唤醒通知
+
+2027-01-01，干净候选 `f673e0b` 先在单个虚拟输出上通过尺寸和恢复流程，随后在 AMD 与 NVIDIA 两个活动显示器之间往返，同一窗口保留输入、焦点和画面。两块显示器实际缩放均为 100%，绘制设备为 RTX 3050 Laptop。两次脚本均收到 12 次模拟电源通知回调。显示模式重新枚举时观测到[图表短暂停顿](PERFORMANCE.md#分后端稳态与显示模式变化)，未测试异 DPI 或整机睡眠。
+
+运行 `cargo run --locked -p elegant-ui-gallery --features ui-tests --example display_cycle`。示例只移动自己的原生窗口，依次检查 Win32 监视器与 GPUI 显示器 ID、编辑值、焦点、视口与非空帧。每块屏分别测试 480 × 400 和 720 × 400，返回首屏后最小化再还原。只有一块屏时不计作跨屏验收。
+
+[测试程序](gallery/examples/display_cycle.rs)向本进程 GPUI 平台窗口发送挂起和恢复通知，检查两个回调按顺序各触发一次，并复核窗口。未广播到其他进程，也不让主机进入待机。GPUI 更新平台窗口类名后需要复核定位逻辑。此用例不能检验物理睡眠导致的设备或驱动重建。
+
 ## 在 Windows 桌面运行
 
 在仓库根目录依次运行。重新链接 Gallery 前请关闭已有的同名示例窗口。
