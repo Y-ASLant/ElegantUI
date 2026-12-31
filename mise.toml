@@ -37,6 +37,13 @@ run = "cargo test --locked --workspace --all-targets --all-features --no-fail-fa
 description = "生成组件库的 Rustdoc"
 run = "cargo doc --locked --lib --no-deps"
 
+[tasks.docs-offline]
+description = "检查并生成本地双语参考。先安装 tools/docs-requirements.txt"
+run = [
+  "python -B -X utf8 tools/test_docs.py",
+  "python -B -X utf8 tools/build_docs.py",
+]
+
 [tasks.ci]
 description = "检查格式、Clippy、测试、文档示例和 API 兼容性"
 run = [

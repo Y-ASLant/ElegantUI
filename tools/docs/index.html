@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <title>ElegantUI · 文档</title>
+  <style>@@STYLE@@</style>
+</head>
+<body>
+  <a id="skip" href="#article">跳到正文</a>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="2.5"/><path d="M15 5V4a1 1 0 0 0-1-1H5a2 2 0 0 0-2 2v9a1 1 0 0 0 1 1h1"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+    <symbol id="moon" viewBox="0 0 24 24"><path d="M20.5 14.5A9 9 0 0 1 9.5 3.5a9 9 0 1 0 11 11Z"/></symbol>
+    <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.3 1.3m11.4 11.4L19 19M5 19l1.3-1.3M17.7 6.3 19 5"/></symbol>
+    <symbol id="menu" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="language" viewBox="0 0 24 24"><path d="M2 6h12M8 3v3m3 0C9 14 3 16 3 16m2-7s1 4 6 6m0 6 5-13h1l5 13m-9-4h7"/></symbol>
+    <symbol id="inside" viewBox="0 0 24 24"><path d="M20 5v8H4m5-5-5 5 5 5"/></symbol>
+  </svg>
+  <header>
+    <div class="top">
+      <button id="nav-open" class="icon" aria-controls="drawer" aria-haspopup="dialog"><svg><use href="#menu"/></svg></button>
+      <a class="brand" href="#/README.md">
+        <svg viewBox="0 0 32 32" width="31" height="31" aria-hidden="true">
+          <path fill="#145ac7" d="M4 6a3 3 0 0 1 3-3h21l-4 7H4z"/>
+          <path fill="#1675eb" d="M4 12.5h19l-4 7H4z"/>
+          <path fill="#489af9" d="M4 22h24l-4 7H7a3 3 0 0 1-3-3z"/>
+        </svg>
+        ElegantUI
+      </a>
+      <a id="versions" href="../index.html"><span></span><svg aria-hidden="true"><use href="#down"/></svg></a>
+      <button id="open-search" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k /">
+        <svg aria-hidden="true"><use href="#search"/></svg><span></span><kbd>Ctrl K</kbd>
+      </button>
+      <div class="options">
+        <button id="language-button"><svg aria-hidden="true"><use href="#language"/></svg><span>English</span></button>
+        <button id="contrast" class="icon"><svg aria-hidden="true"><use href="#moon"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <div class="shell">
+    <div id="rail"><nav id="nav"></nav></div>
+    <main>
+      <div id="trail"></div>
+      <article id="article" tabindex="-1"></article>
+      <footer id="revision"></footer>
+    </main>
+    <aside id="contents"><div id="contents-label"></div><nav id="toc"></nav></aside>
+  </div>
+  <dialog id="drawer" aria-labelledby="drawer-title">
+    <div class="drawer-header"><b id="drawer-title">ElegantUI</b><button class="icon dismiss"><svg><use href="#close"/></svg></button></div>
+  </dialog>
+  <dialog id="finder" aria-labelledby="search-label">
+    <div class="query">
+      <svg aria-hidden="true"><use href="#search"/></svg>
+      <label id="search-label" class="sr" for="query"></label>
+      <input id="query" type="search" role="combobox" aria-expanded="true" aria-controls="matches" aria-autocomplete="list" autocomplete="off" spellcheck="false">
+      <button class="dismiss" type="button">Esc</button>
+    </div>
+    <div id="result-info" role="status"></div>
+    <div id="matches" role="listbox"></div>
+    <div id="hint"></div>
+  </dialog>
+  <div id="notice" role="status" class="sr"></div>
+  <noscript>请启用 JavaScript 阅读离线文档。 Enable JavaScript for the offline reference.</noscript>
+  <script type="application/json" id="metadata">@@META@@</script>
+  <script type="application/json" id="documents">@@DATA@@</script>
+  <script>@@SCRIPT@@</script>
+</body>
+</html>
