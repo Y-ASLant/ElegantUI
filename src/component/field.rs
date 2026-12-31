@@ -2,7 +2,7 @@ use super::*;
 use crate::design;
 use crate::theme;
 use crate::widgets::{accent_edge_for, placeholder};
-use gpui_kit::component::input::Input;
+use gpui_kit::component::input::{Input, InputEditsEvent};
 use std::cell::RefCell;
 
 /// The caller owns InputState so selection, IME and undo survive rerenders.
@@ -139,12 +139,17 @@ pub(super) fn watch_field<M: base::input::InputModeKind>(
     let handle = input.read(cx).focus_handle(cx);
     let key = (ElementId::View(input.entity_id()), "text-field-watch");
     let watch = w.use_keyed_state(key, cx, |w, cx: &mut Context<Watch>| {
-        let change = cx.subscribe_in(input, w, |watch, state, event, w, cx| {
-            if matches!(event, InputEvent::Change) {
-                let callback = watch.callback.borrow().clone();
-                if let Some(callback) = callback {
-                    callback(&state.read(cx).value(), w, cx);
-                }
+        let change = cx.subscribe_in(input, w, |watch, _, event: &InputEditsEvent, w, cx| {
+            let Some(callback) = watch.callback.borrow().clone() else {
+                return;
+            };
+            // Enter can be followed by a normalized, zero-length insertion.
+            // It must not clear a validation error. Read the event's snapshot:
+            // a later edit may already have changed the live entity.
+            if let Some((_, text)) = event.edits().iter().rev().find(|(edit, _)| {
+                edit.start_byte != edit.old_end_byte || edit.start_byte != edit.new_end_byte
+            }) {
+                callback(&SharedString::new(text.to_string()), w, cx);
             }
         });
         let observe = cx.observe(input, |watch, state, cx| {

@@ -237,6 +237,43 @@ fn select_inside_a_kit_dialog_receives_option_clicks_above_the_modal_layer() {
 }
 
 #[test]
+fn queued_field_edits_report_their_own_snapshot_once() {
+    struct Changes {
+        input: Entity<InputState>,
+        values: Vec<SharedString>,
+    }
+    impl Render for Changes {
+        fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            TextField::new(&self.input).on_change(
+                cx.listener(|s, value: &SharedString, _, _| s.values.push(value.clone())),
+            )
+        }
+    }
+    let mut app = TestAppContext::single();
+    app.update(ui::init);
+    let (view, cx) = app.add_window_view(|w, cx| Changes {
+        input: cx.new(|cx| InputState::new(w, cx)),
+        values: Vec::new(),
+    });
+    cx.update(|w, cx| {
+        w.draw(cx).clear(cx);
+        view.read(cx).input.clone().update(cx, |input, cx| {
+            input.replace_all("one", w, cx);
+            input.replace_all("二🙂", w, cx);
+            input.set_value("reset", w, cx);
+            input.replace_all("one", w, cx);
+        });
+    });
+    cx.update(|_, cx| {
+        let values = &view.read(cx).values;
+        assert_eq!(
+            values.iter().map(|v| v.as_ref()).collect::<Vec<&str>>(),
+            ["one", "二🙂", "one"]
+        );
+    });
+}
+
+#[test]
 fn observing_input_does_not_accumulate_subscriptions() {
     let mut app = TestAppContext::single();
     let (model, cx) = setup(&mut app);

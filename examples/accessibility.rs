@@ -260,6 +260,26 @@ mod tests {
         });
     }
 
+    // Only the opt-in, synthetic fixture is exported. No desktop input or
+    // system clipboard content is read by this test.
+    fn check_status(w: &Window, expected: &str, stage: &str) {
+        let raw = w.debug_a11y_tree_json().unwrap();
+        let tree: serde_json::Value = serde_json::from_str(&raw).unwrap();
+        let nodes = tree["nodes"].as_object().unwrap();
+        assert_eq!(
+            nodes
+                .values()
+                .filter(|n| n["aria"]["role"] == "Status" && n["aria"]["label"] == expected)
+                .count(),
+            1
+        );
+        if let Some(dir) = std::env::var_os("ELEGANT_A11Y_REPORT_DIR") {
+            let dir = std::path::PathBuf::from(dir);
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join(format!("{stage}.json")), raw).unwrap();
+        }
+    }
+
     fn tap(cx: &mut VisualTestContext, id: u64, selector: &'static str, cancel: bool) {
         let position = cx.debug_bounds(selector).expect(selector).center();
         for phase in [
@@ -317,6 +337,65 @@ mod tests {
         cx.simulate_keystrokes("enter");
         draw(cx);
         cx.update(|_, cx| assert_eq!(view.read(cx).saves, 1));
+    }
+
+    #[test]
+    fn pasted_unicode_survives_repeated_cancel_and_is_undone_as_one_edit() {
+        use kit::component::input::{Paste, Undo};
+        let mut app = TestAppContext::single();
+        let (view, cx) = session(&mut app, true);
+        let name = cx.update(|_, cx| view.read(cx).name.clone());
+        let text = "库存🙂・帳票 · Report ".repeat(64);
+        // TestAppContext has an isolated clipboard, separate from the desktop.
+        cx.write_to_clipboard(kit::ClipboardItem::new_string(text.clone()));
+        cx.dispatch_action(Paste);
+        draw(cx);
+        for (preedit, scale) in [("拼音", 1.), ("にほん", 1.25), ("한국어", 1.5), ("🙂", 2.)]
+        {
+            cx.update(|w, cx| {
+                assert_eq!(name.read(cx).value().as_ref(), text);
+                name.update(cx, |input, cx| {
+                    input.replace_and_mark_text_in_range(None, preedit, None, w, cx);
+                });
+            });
+            cx.simulate_scale_factor_change(scale);
+            draw(cx);
+            cx.simulate_keystrokes("enter escape");
+            draw(cx);
+            cx.update(|w, cx| {
+                let input = name.read(cx);
+                assert!(!input.is_composing());
+                assert!(input.focus_handle(cx).is_focused(w));
+                assert_eq!(input.value().as_ref(), text);
+                assert_eq!(view.read(cx).saves, 0);
+            });
+        }
+        cx.dispatch_action(Undo);
+        draw(cx);
+        cx.update(|w, cx| {
+            let i = name.read(cx);
+            assert!(i.value().is_empty());
+            assert!(!i.is_composing(), "undo resurrected a marked range");
+            assert!(i.focus_handle(cx).is_focused(w));
+            assert_eq!(view.read(cx).changes, 2);
+        });
+        cx.simulate_keystrokes("enter");
+        draw(cx);
+        cx.update(|w, cx| {
+            assert_eq!(view.read(cx).changes, 2);
+            assert!(view.read(cx).invalid);
+            assert_eq!(view.read(cx).saves, 0);
+            check_status(w, "Enter a document name", "name-error");
+        });
+        cx.simulate_input("approved");
+        draw(cx);
+        cx.simulate_keystrokes("enter");
+        draw(cx);
+        cx.update(|w, cx| {
+            let model = view.read(cx);
+            assert_eq!(model.saves, 1);
+            check_status(w, "Saved · 1 · approved · PNG", "name-saved");
+        });
     }
 
     #[test]

@@ -285,6 +285,81 @@ mod ui {
     }
 
     #[test]
+    fn escape_cancels_preedit_then_the_search_then_the_dialog() {
+        use kit::EntityInputHandler;
+        use std::{cell::RefCell, rc::Rc};
+
+        let mut app = TestAppContext::single();
+        let (model, cx) = setup(&mut app);
+        let inputs = Rc::new(RefCell::new(Vec::new()));
+        let observed = inputs.clone();
+        let _subscription = cx.update(|w, cx| {
+            model.read(cx).focus.clone().focus(w, cx);
+            let subscription = cx.observe_new::<InputState>(move |_, _, cx| {
+                observed.borrow_mut().push(cx.weak_entity());
+            });
+            let owner = model.downgrade();
+            assert!(
+                Dialog::new("Documents", move |_, _| {
+                    let owner = owner.clone();
+                    div().debug_selector(|| "document-format".into()).child(
+                        Select::new("document")
+                            .search_placeholder("Search")
+                            .item("doc", "中🙂文档")
+                            .item("folder", "中🙂文件夹")
+                            .on_change(move |_, _, cx| {
+                                owner.update(cx, |demo, _| demo.picks += 1).unwrap();
+                            }),
+                    )
+                })
+                .show(w, cx)
+            );
+            subscription
+        });
+        draw(cx);
+        let trigger = cx.debug_bounds("document-format").unwrap();
+        cx.simulate_click(trigger.origin + point(px(10.), px(12.)), Default::default());
+        draw(cx);
+        cx.simulate_input("中🙂");
+        let search = cx.update(|w, cx| {
+            let field = inputs
+                .borrow()
+                .iter()
+                .filter_map(|h| h.upgrade())
+                .find(|f| f.read(cx).focus_handle(cx).is_focused(w))
+                .expect("search input has focus");
+            field.update(cx, |input, cx| {
+                input.replace_and_mark_text_in_range(None, "wen", Some(3..3), w, cx);
+            });
+            field
+        });
+        cx.simulate_scale_factor_change(1.5);
+        draw(cx);
+        cx.simulate_keystrokes("enter");
+        draw(cx);
+        cx.update(|_, cx| assert!(search.read(cx).is_composing()));
+        cx.simulate_keystrokes("escape");
+        draw(cx);
+        assert!(cx.debug_bounds("choice-search").is_some());
+        cx.update(|w, cx| {
+            assert_eq!(search.read(cx).value().as_ref(), "中🙂");
+            assert!(!search.read(cx).is_composing());
+            assert!(search.read(cx).focus_handle(cx).is_focused(w));
+        });
+        cx.simulate_keystrokes("escape");
+        draw(cx);
+        assert!(cx.debug_bounds("choice-search").is_none());
+        assert!(cx.debug_bounds("document-format").is_some());
+        cx.simulate_keystrokes("escape");
+        draw(cx);
+        assert!(cx.debug_bounds("document-format").is_none());
+        cx.update(|w, cx| {
+            assert_eq!(model.read(cx).picks, 0);
+            assert!(model.read(cx).focus.is_focused(w));
+        });
+    }
+
+    #[test]
     fn confirming_ime_preedit_does_not_also_confirm_a_filtered_option() {
         use kit::EntityInputHandler;
         use std::{cell::RefCell, rc::Rc};
