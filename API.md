@@ -341,10 +341,13 @@ fn weekly() -> impl IntoElement {
 
 ## 值、回调与身份
 
+文本控件的 `on_change` 接收本次编辑完成时的值。连续排队的两次编辑按各自的快照回调，`set_value` 仍用于无通知同步。没有插入或移除任何内容的空编辑不触发值回调，避免回车后的空通知清掉刚出现的错误。需要处理原生按键、焦点和其他通知时继续使用 `on_event`。
+
 - **受控值**　`BindValue::bind(self, cx, |view| &mut view.enabled)` 在渲染时读取字段，用户更改后通过弱引用回写，仅在值变化时通知视图。支持 Switch、Checkbox、Radio、Toggle、Select、Segments、Collapsible 和 Rating。绑定和显式回调共用一个处理器，后设置的生效。需要拒绝、转换或延迟提交时使用显式回调。
 - **实体状态**　滑块的范围、拖动和键盘由 `SliderState` 管理。使用 `Slider::new(&self.volume).write_to(cx, |view| &mut view.last_volume)` 将变化写入 `SliderValue` 字段，初始值由实体提供。写回不会反向重设实体。提交最终值使用 `on_release`。
 - **表单与异步**　`flow::FormModel` 持有草稿、按字段标识索引的错误和上次保存值。提交时用返回的首个错误定位焦点，保存后调用 `finish`，重置时把草稿同步回输入实体。`flow::Resource` 的 `begin` 为每次请求创建令牌，`resolve` 拒绝过期结果。取消或销毁宿主会使弱令牌失效，后台操作自行检查取消信号。
-- **组合与局部样式**　使用 `layout::row()`、`column()`、`stack()` 和 `spacer()` 组合收缩布局。工具栏、表单行可以用 `layout::row_for(cx)` 跟随当前语言镜像子项顺序。用 `ThemeStyle::with_accent`、`with_density` 和 `with_radius` 构造主题。调用 `preview_palette(cx)` 获取副本，显式应用到需要预览的控件，其他窗口沿用原配置。启用高对比度时，局部预览保留当前无障碍配色。
+- **组合与阅读方向**　使用 `layout::column()`、`stack()` 和 `spacer()` 组合收缩布局。工具栏和表单行分别用 `layout::toolbar_for(cx)`、`layout::row_for(cx)` 跟随当前语言。时间轴等固定顺序可用 `layout::toolbar()` 或 `layout::row()`。`layout::navigation` 的数组顺序和回调索引始终保持稳定。RTL 下顶部从右向左排列，侧栏指示条靠右，垂直方向仍从上向下。方向键移动焦点，Enter 确认选择。
+- **局部样式**　用 `ThemeStyle::with_accent`、`with_density` 和 `with_radius` 构造主题。调用 `preview_palette(cx)` 获取副本，显式应用到需要预览的控件，其他窗口沿用原配置。启用高对比度时，局部预览保留当前无障碍配色。
 
 通用的 `OnChange` 统一了回调签名。业务代码应根据控件选择提交时机。
 
@@ -450,6 +453,29 @@ fn views(w: &mut Window, cx: &mut App) -> (Entity<ListState>, Entity<TreeState>,
 
 `layout::instance(id, cx, build)` 在父元素的 ID 生效后执行构建闭包。Gallery 的有状态示例通过它隔离 `use_keyed_state`。单个实例使用 `sample(w, cx)`，循环内用 `sample_with_id(key, cx)` 传入稳定业务键。需要跨页面保留草稿时，请由宿主持有实体。
 
+### 动态明细与异步校验
+
+[库存编辑器](tools/acceptance/inventory.rs)用商品 ID 找到详情，再按批次 ID 生成 `A/stock`、`A/reserved` 这样的稳定字段路径。位置只用于当前投影中的点击和定位。
+
+1. `FormModel::edit_fields` 一次修改一个批次，同时传入关联和已删除的字段路径。改库存时也清除依赖它的预留量错误。只重排时保留对应批次的错误。筛选暂时隐藏的字段仍参与整单校验。永久删除或明确不参与提交的字段同时从草稿和错误集合移除。
+2. `begin_validation` 返回请求令牌。检查开始时保存草稿快照，收到结果时先调用 `resolve_validation`。只有返回 `true` 才处理结果。编辑、取消、重置、后续检查和销毁都会使旧令牌失效。复制表单保留已确定的错误，副本不继承在途校验。
+3. `submit` 在检查未结束或保存中返回 `Ok(None)`，不发起写入。校验失败时先返回本地首错，再考虑异步错误。界面按显示顺序合并多类提示时，焦点与文字应使用同一字段。先恢复该字段所在的页和折叠区域，再用 `DataGridState::focus_cell` 定位。已有单元格输入时先确认或取消，避免覆盖组字。
+4. 整单写入成功才调用 `finish(Ok(()))`。服务端回传新版本时也可用该快照重建表单。失败用 `finish(Err(...))` 保留草稿。离开前同时检查 `is_dirty()` 和 `DataGridState::is_editing()`。确认放弃后先 `reset` 再同步输入实体。保存中不可重置。
+
+### 分页数据源
+
+[商品目录](tools/acceptance/inventory/catalog.rs)用 Grid 呈现商品，[告警记录](tools/acceptance/monitor/alerts.rs)用 DataTable 委托呈现告警。它们都需要把请求范围、查询条件和总量关联起来，用同一套规则拒绝迟到的结果。业务查询、稳定键、认证和实际 I/O 由应用负责。
+
+| 操作 | `flow::PagedResource<Q, T, E>` 的约定 |
+| --- | --- |
+| 定位行 | `request(query, row)` 按非零页长对齐，任务读取 `query()` 和左闭右开区间 `range()`。查询值应包含数据源、过滤、排序和影响顺序的版本。相同在途请求与命中缓存均返回 `None`，由 `state()` 区分。 |
+| 更新视图 | 发出请求后就按 `rows()` 更新可操作的数据，加载时清除旧页。用商品键或 `TableDelegate::row_key` 恢复选择，不能沿用行号。 |
+| 接收结果 | `resolve(job, Ok((total, rows)))` 中总量是过滤后全部记录数，最后一页允许不足一页。长度不符返回 `PageError::RowCount` 状态，加载失败不会显示半页。返回值仅表示是否接收了本次结果。 |
+| 快速跳转 | 只有最新请求可改变总量、错误与缓存。后台可检查 `is_cancelled()` 提前停止。应用仍需终止可取消的网络任务。`cancel` 取消未决请求，`retry` 绕过缓存重试当前页。 |
+| 缓存失效 | 限定最近使用的页数，容量 0 仅保留当前结果。换查询或总量变化时清空旧缓存。同总量的数据被写入或重排后，调用 `invalidate` 再重试，或更换查询版本。 |
+
+完整接入步骤见[独立应用](CONTRIBUTING.md#解包后的独立应用)，可执行的小型示例见[分页模块](src/flow/pages.rs)和[状态测试](tests/flow.rs)。
+
 ## 尺寸和变体
 
 使用 GPUI Kit 的 `Sizable` 与 `Disableable`。按钮、输入框和选择器的标准高度按 `xsmall()`、`small()`、`medium()`、`large()` 分别为 20、24、32、40 逻辑像素。也可用 `with_size(px(28.))`。开关、键帽和状态标签按同一档位调整原始比例。Spinner 接收像素时按直径处理。
@@ -539,6 +565,15 @@ fn open_editor(w: &mut Window, cx: &mut App) {
 ## 兼容与迁移
 
 在 0.x 兼容版本线内保留已发布入口。弃用时保留旧实现或转发到新入口，使用 `#[deprecated(since = "版本号", note = "迁移方法")]`，在本节记录替代调用。至少经过一个包含弃用提示的发布版本，才考虑在下一条不兼容版本线移除。1.0 起移除需要主版本升级。当前自动检查按兼容变更执行，单独修改版本号不会放宽检查。版本规划和弃用窗口由维护者审核。
+
+### 从 0.1.0 升级到 0.1.1 候选
+
+保留原有 GPUI Kit 1.2.0 依赖、默认功能、主题格式和已有调用。只有采用新能力时才需修改宿主。可以先使用路径依赖指向候选包解压目录。升级前保留宿主清单、锁文件和一份可恢复的配置。检查下列变化后，再按[独立宿主验证步骤](CONTRIBUTING.md#升级与回退演练)运行。
+
+- 输入控件的 `on_change` 按编辑时的值发送。空操作不产生更改通知。依赖未更改按键的代码应使用 `on_event`。原有 Enter 提交路径保留。
+- 动态表单与分页均为可选项，简单表单继续使用 `edit`、`submit` 和 `finish`。恢复选择时如需按业务键回填可用 `Grid::set_selected_key`，该操作不会额外派发用户选择事件。
+- 使用 `layout::toolbar_for(cx)` 获得跟随阅读方向的工具栏。固定物理顺序的时间轴仍用 `layout::toolbar()`。密集阶梯曲线、材质回退与错误文字会有可见差异，按新版本重新核对截图。
+- 回退时一并恢复尚未使用新接口的应用代码、旧清单和锁文件，再执行 `cargo build --locked`。直接依赖可用 `elegant-ui = "=0.1.0"` 精确锁定。不要把候选源码里的新 API 复制到仍使用 0.1.0 的宿主。
 
 ### 0.1.0 首发前的调整
 
