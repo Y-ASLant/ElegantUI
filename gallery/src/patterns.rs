@@ -291,7 +291,7 @@ pub(super) fn details(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyE
 
 pub(super) fn toolbar(ui: &View, _: &mut Window, cx: &mut Context<View>) -> AnyElement {
     let state = &ui.model().examples.patterns;
-    layout::toolbar()
+    layout::toolbar_for(cx)
         .child(
             ui.btn(
                 "arrange",

@@ -214,6 +214,124 @@ fn locale_mirrors_segments_and_switch_without_changing_keys() {
     }
 }
 
+struct Navigation {
+    placement: elegant_ui::layout::Placement,
+    selected: usize,
+}
+
+impl Render for Navigation {
+    fn render(&mut self, w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let owner = cx.weak_entity();
+        let tabs = elegant_ui::layout::navigation(
+            "test",
+            &[
+                ("first", "Home", "AppsIcon"),
+                ("second", "Preferences", "SettingsIcon"),
+                ("third", "Help", "InfoIcon"),
+            ],
+            self.selected,
+            self.placement,
+            w,
+            cx,
+            move |index, _, cx| {
+                owner
+                    .update(cx, |view, cx| {
+                        view.selected = index;
+                        cx.notify();
+                    })
+                    .unwrap();
+            },
+        );
+        div().flex().flex_col().w_full().child(tabs).child(
+            layout::toolbar_for(cx)
+                .child(div().debug_selector(|| "sort".into()).w(px(72.)))
+                .child(div().debug_selector(|| "filter".into()).w(px(48.))),
+        )
+    }
+}
+
+fn verify_navigation(placement: elegant_ui::layout::Placement) {
+    use elegant_ui::layout::Placement;
+    let mut app = TestAppContext::single();
+    app.update(elegant_ui::init);
+    app.update(|cx| cx.set_reduce_motion(true));
+    let (view, cx) = app.add_window_view(|_, _| Navigation {
+        placement,
+        selected: 0,
+    });
+    for (locale, rtl, scale, width) in [
+        ("en-US", false, 1., 480.),
+        ("ar-EG", true, 1.25, 960.),
+        ("he", true, 1.5, 480.),
+        ("zh-CN", false, 2., 960.),
+    ] {
+        let prior = cx.update(|w, cx| w.focused(cx));
+        cx.simulate_resize(size(px(width), px(240.)));
+        cx.simulate_scale_factor_change(scale);
+        cx.update(|w, cx| {
+            set_locale(locale, cx);
+            w.refresh();
+        });
+        draw(cx);
+        if let Some(focused) = prior {
+            cx.update(|w, _| assert!(focused.is_focused(w), "{locale}"));
+        }
+        let sort = cx.debug_bounds("sort").unwrap();
+        let filter = cx.debug_bounds("filter").unwrap();
+        assert_eq!(sort.left() > filter.left(), rtl, "{locale}");
+        assert_eq!(
+            if rtl { sort.right() } else { sort.left() },
+            if rtl { px(width) } else { px(0.) }
+        );
+        let first = cx.debug_bounds("navigation-test-first").unwrap();
+        let second = cx.debug_bounds("navigation-test-second").unwrap();
+        let track = cx.debug_bounds("navigation-test").unwrap();
+        let selected = cx.update(|_, cx| view.read(cx).selected);
+        let active = if selected == 0 { first } else { second };
+        let current = cx.debug_bounds("navigation-test-marker").unwrap();
+        let next = if placement == Placement::Top {
+            assert_eq!(first.left() > second.left(), rtl, "{locale}");
+            assert!(
+                (current.center().x - active.center().x).abs() <= px(1.),
+                "{locale}"
+            );
+            if rtl { "left" } else { "right" }
+        } else {
+            assert!(first.bottom() <= second.top());
+            assert_eq!(
+                if rtl { current.right() } else { current.left() },
+                if rtl { track.right() } else { track.left() },
+                "{locale}"
+            );
+            assert!((current.center().y - active.center().y).abs() <= px(1.));
+            "down"
+        };
+        cx.simulate_click(first.center(), Default::default());
+        draw(cx);
+        cx.simulate_keystrokes(next);
+        cx.update(|_, cx| assert_eq!(view.read(cx).selected, 0, "{locale}"));
+        cx.simulate_keystrokes("enter");
+        cx.simulate_event(kit::KeyUpEvent {
+            keystroke: kit::Keystroke::parse("enter").unwrap(),
+        });
+        draw(cx);
+        cx.update(|w, cx| {
+            assert_eq!(view.read(cx).selected, 1, "{locale}");
+            assert!(w.focused(cx).is_some());
+        });
+    }
+}
+
+#[test]
+fn top_navigation_tracks_the_logical_start_and_keyboard_order() {
+    verify_navigation(elegant_ui::layout::Placement::Top);
+}
+
+#[test]
+fn side_navigation_moves_the_indicator_without_reversing_rows() {
+    verify_navigation(elegant_ui::layout::Placement::Side);
+}
+
 struct Groups {
     reverse: bool,
 }

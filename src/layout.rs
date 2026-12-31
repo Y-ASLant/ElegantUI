@@ -2,7 +2,7 @@
 use super::*;
 use crate::design;
 use crate::i18n::labels;
-use gpui_kit::base::{Tab, Tabs};
+use gpui_kit::base::{LogicalStyledExt, Tab, Tabs};
 
 /// A shrinkable horizontal group with the standard related-control gap.
 pub fn row() -> Div {
@@ -16,9 +16,7 @@ pub fn row() -> Div {
 /// A horizontal group that mirrors the order of its children in RTL locales.
 /// Use `row()` for fixed physical order, for example a media timeline.
 pub fn row_for(cx: &App) -> Div {
-    row().when(gpui_kit::base::LayoutDirection::global(cx).is_rtl(), |d| {
-        d.flex_row_reverse()
-    })
+    row().flex_row_dir(cx).justify_flex_start()
 }
 
 /// A vertical group using the same spacing as a row. Override with `gap`.
@@ -81,6 +79,7 @@ pub fn panel(p: Palette) -> Div {
         .bg(p.layer)
         .overflow_hidden()
 }
+/// A toolbar with fixed physical order. Use [`toolbar_for`] for reading order.
 pub fn toolbar() -> Div {
     div()
         .flex()
@@ -88,6 +87,10 @@ pub fn toolbar() -> Div {
         .gap_2()
         .flex_shrink_0()
         .h(theme::dimension("toolbarHeight"))
+}
+/// A toolbar that starts on the right in right-to-left locales.
+pub fn toolbar_for(cx: &App) -> Div {
+    toolbar().flex_row_dir(cx).justify_flex_start()
 }
 pub fn heading(p: Palette, text: impl Into<SharedString>) -> Div {
     div()
@@ -235,6 +238,7 @@ pub fn navigation(
 ) -> impl IntoElement {
     let p = Palette::current(cx);
     let top = place == Placement::Top;
+    let rtl = gpui_kit::base::LayoutDirection::global(cx).is_rtl();
     let gap = f32::from(design::navigation::GAP);
     let mut start = 0.;
     let mut target = 0.;
@@ -270,6 +274,7 @@ pub fn navigation(
     let length = theme::dimension("navigationIndicatorWidth");
     let thickness = theme::dimension("navigationIndicatorHeight");
     Tabs::new(id)
+        .debug_selector(|| format!("navigation-{id}"))
         .axis(if top {
             Axis::Horizontal
         } else {
@@ -279,6 +284,8 @@ pub fn navigation(
         .flex()
         .gap(px(gap))
         .flex_shrink_0()
+        // Keep the logical order for Kit's roving focus and accessibility.
+        .when(top, |d| d.flex_row_dir(cx).justify_flex_start())
         .when(!top, |d| d.flex_col().w(px(156.)))
         .children(
             items
@@ -290,6 +297,7 @@ pub fn navigation(
                     let hover = if chosen { p.hover_strong } else { p.hover };
                     let press = if chosen { p.hover_strong } else { p.press };
                     Tab::new(key)
+                        .debug_selector(|| format!("navigation-{id}-{key}"))
                         .set_position(index + 1, items.len())
                         .selected(chosen)
                         .focus_visible(move |s| s.shadow(widgets::keyboard_outline(p)))
@@ -309,7 +317,10 @@ pub fn navigation(
                         .when(top, |d| d.w(px(slots[index])))
                         .when(!top, |d| {
                             crate::icon_motion::action_icon(
-                                d.relative().justify_start().px(design::navigation::INSET),
+                                d.relative()
+                                    .flex_row_dir(cx)
+                                    .justify_flex_start()
+                                    .px(design::navigation::INSET),
                                 glyph,
                                 p.ink,
                                 px(16.),
@@ -329,20 +340,18 @@ pub fn navigation(
         .when(selected < items.len(), |d| {
             d.child(
                 div()
+                    .debug_selector(|| format!("navigation-{id}-marker"))
                     .absolute()
                     .rounded(design::radius::INDICATOR)
                     .bg(p.accent)
                     .when(top, |d| {
-                        d.bottom(px(2.))
-                            .left(px(offset) - length / 2.)
-                            .w(length)
-                            .h(thickness)
+                        let start = px(offset) - length / 2.;
+                        let d = if rtl { d.right(start) } else { d.left(start) };
+                        d.bottom(px(2.)).w(length).h(thickness)
                     })
                     .when(!top, |d| {
-                        d.left_0()
-                            .top(px(offset) - length / 2.)
-                            .h(length)
-                            .w(thickness)
+                        let d = if rtl { d.right_0() } else { d.left_0() };
+                        d.top(px(offset) - length / 2.).h(length).w(thickness)
                     }),
             )
         })

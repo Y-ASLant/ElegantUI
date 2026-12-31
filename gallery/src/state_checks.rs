@@ -14,6 +14,22 @@ pub(super) fn check(id: &str, case: &str, frame: &RgbaImage) -> Result<(), Strin
     let at = |x, y| color(frame, x, y);
     let bg = at(75, 170);
     match id {
+        "side_nav" if matches!(case, "light" | "rtl") => {
+            // The 156px rail is centred. Probe both edges away from text and
+            // the antialiased caps. A one-pixel inward shift loses the edge.
+            let left = (frame.width() - 156) / 2;
+            let right = frame.width() - left - 1;
+            let (start, end) = if case == "rtl" {
+                (right, left)
+            } else {
+                (left, right)
+            };
+            for y in 160..168 {
+                if contrast_ratio(at(start, y), bg) < 3. || contrast_ratio(at(end, y), bg) >= 3. {
+                    return Err(format!("misplaced {case} navigation indicator at y={y}"));
+                }
+            }
+        }
         "otp_input" if hc => {
             // Six empty cells have a left and right edge on the center scanline.
             let mut edge = false;
@@ -64,6 +80,12 @@ pub(super) fn check(id: &str, case: &str, frame: &RgbaImage) -> Result<(), Strin
             }
         }
         "button" if case == "focus" => {
+            // Verify both horizontal strokes across the straight part of the ring.
+            for y in [165, 166, 201, 202] {
+                if !(315..365).all(|x| contrast_ratio(at(x, y), bg) >= 3.) {
+                    return Err(format!("clipped focus ring at y={y}"));
+                }
+            }
             // Find the two outside strokes independently of the system font width.
             let left = (190..330).find(|&x| contrast_ratio(at(x, 184), bg) >= 3.);
             let right = (350..490)
@@ -90,6 +112,34 @@ pub(super) fn check(id: &str, case: &str, frame: &RgbaImage) -> Result<(), Strin
         _ => {}
     }
     Ok(())
+}
+
+#[test]
+fn displacing_the_indicator_or_clipping_a_focus_stroke_fails_review() {
+    let paper = image::Rgba([255; 4]);
+    let ink = image::Rgba([0, 0, 0, 255]);
+    let mut frame = RgbaImage::from_pixel(680, 368, paper);
+    for y in 156..172 {
+        frame.put_pixel(417, y, ink);
+    }
+    assert!(check("side_nav", "rtl", &frame).is_ok());
+    assert!(check("side_nav", "light", &frame).is_err());
+    for y in 156..172 {
+        frame.put_pixel(417, y, paper);
+        frame.put_pixel(416, y, ink);
+    }
+    assert!(check("side_nav", "rtl", &frame).is_err());
+    for y in [165, 166, 201, 202] {
+        for x in 300..380 {
+            frame.put_pixel(x, y, ink);
+        }
+    }
+    for x in [287, 288, 391, 392] {
+        frame.put_pixel(x, 184, ink);
+    }
+    assert!(check("button", "focus", &frame).is_ok());
+    frame.put_pixel(340, 202, paper);
+    assert!(check("button", "focus", &frame).is_err());
 }
 
 #[test]
