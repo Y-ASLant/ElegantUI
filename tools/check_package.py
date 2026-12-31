@@ -3,7 +3,9 @@ import argparse
 import os
 import posixpath
 import re
+import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import tomllib
@@ -102,7 +104,48 @@ def check_archive_files(files, sources):
         raise ValueError(f"Unexpected crate files: {sorted(extra)}")
 
 
-def verify(offline, contents_only=False):
+APPS = ("settings", "inventory", "monitor")
+
+
+def unpack_sdk(archive, sdk):
+    with tarfile.open(archive) as crate:
+        for entry in crate:
+            if not entry.isfile() or not entry.name.startswith(sdk.name + "/"):
+                raise ValueError(entry.name)
+            dest = (sdk.parent / entry.name).resolve()
+            if not dest.is_relative_to(sdk.resolve()):
+                raise ValueError(entry.name)
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            with dest.open("xb") as output:
+                shutil.copyfileobj(crate.extractfile(entry), output)
+
+
+def copy_apps(source, bins):
+    bins.mkdir(parents=True, exist_ok=True)
+    for name in (*APPS, "support"):
+        if name in APPS:
+            shutil.copyfile(source / f"{name}.rs", bins / f"{name}.rs")
+        for module in (source / name).glob("*.rs"):
+            (bins / name).mkdir(exist_ok=True)
+            shutil.copyfile(module, bins / name / module.name)
+
+
+def export_apps(work, destination):
+    """Retain only the verified, standalone apps, package and consumer lockfile."""
+    destination.mkdir(parents=True, exist_ok=False)
+    for file in ("Cargo.toml", "Cargo.lock"):
+        shutil.copyfile(work / file, destination / file)
+    shutil.copytree(work / NAME, destination / NAME)
+    copy_apps(work / "src/bin", destination / "src/bin")
+    (destination / ".gitignore").write_text("/target/\n/*.bin\n", encoding="utf-8")
+    print(f"Exported {NAME} and three apps to {destination}. Run cargo run --locked --bin inventory there.")
+
+
+def verify(offline, contents_only=False, acceptance=False, desktop=False, workloads=False, export=None):
+    if export is not None:
+        if export.exists():
+            raise SystemExit(f"Use a new directory for the app export: {export}")
+        acceptance = True
     flags = ["--offline"] if offline else []
     target = Path(os.environ.get("CARGO_TARGET_DIR", ROOT / "target"))
     archive = target / "package" / (NAME + ".crate")
@@ -111,15 +154,7 @@ def verify(offline, contents_only=False):
     with tempfile.TemporaryDirectory(prefix="elegant-host-") as work:
         work = Path(work)
         sdk = work / NAME
-        with tarfile.open(archive) as crate:
-            for entry in crate:
-                if not entry.isfile():
-                    raise ValueError(entry.name)
-                dest = (work / entry.name).resolve()
-                if not dest.is_relative_to(sdk.resolve()):
-                    raise ValueError(entry.name)
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                dest.write_bytes(crate.extractfile(entry).read())
+        unpack_sdk(archive, sdk)
         # Keep the full source documentation checked even when not redistributed.
         sources = set(source_files(ROOT))
         check_release_files(ROOT, PACKAGE)
@@ -145,6 +180,8 @@ edition = "2024"
 exclude = ["{NAME}"]
 [dependencies]
 elegant-ui = {{path = "{NAME}", default-features = false}}
+[features]
+ui-tests = ["elegant-ui/ui-tests"]
 [profile.dev]
 debug = 0
 """, encoding="utf-8")
@@ -159,8 +196,46 @@ debug = 0
         for template in ["minimal", "themed", "workbench"]:
             file = template + ".rs"
             (bins / file).write_bytes((sdk / "examples" / file).read_bytes())
+        if acceptance:
+            copy_apps(ROOT / "tools/acceptance", bins)
         subprocess.run(["cargo", "check", *flags, "--bins", "--message-format", "short"],
                        cwd=work, check=True)
+        if acceptance:
+            app_flags = ["--features", "ui-tests"]
+            for name in APPS:
+                app_flags.extend(["--bin", name])
+            subprocess.run(
+                ["cargo", "test", *flags, *app_flags],
+                cwd=work, check=True,
+            )
+            if desktop:
+                subprocess.run(["cargo", "build", *flags, *app_flags], cwd=work, check=True)
+                images = target / "visual/consumers"
+                images.mkdir(parents=True, exist_ok=True)
+                for name in APPS:
+                    snapshot = work / f"{name}.png"
+                    subprocess.run(
+                        ["cargo", "run", *flags, "--bin", name, "--features", "ui-tests",
+                         "--", "smoke.bin", "--smoke"],
+                        cwd=work, check=True, timeout=60,
+                        env=dict(os.environ, ELEGANT_HOST_SNAPSHOT=str(snapshot.resolve())),
+                    )
+                    if sys.platform == "linux":
+                        # The host checks its scene. check_linux_apps.py verifies
+                        # actual pixels using a private Xvfb framebuffer.
+                        continue
+                    if not snapshot.is_file() or not snapshot.stat().st_size:
+                        raise ValueError(f"{name} did not produce a native frame")
+                    shutil.copyfile(snapshot, images / snapshot.name)
+        if workloads:
+            tests = work / "tests"
+            tests.mkdir()
+            (tests / "workloads.rs").write_bytes((ROOT / "tools/acceptance/workloads.rs").read_bytes())
+            subprocess.run(
+                ["cargo", "test", *flags, "--release", "--features", "elegant-ui/ui-tests",
+                 "--test", "workloads", "--", "--nocapture", "--test-threads=1"],
+                cwd=work, check=True,
+            )
         # Generate from the checkout, compile against the unpacked SDK alone.
         # Gallery-only programs are checked in a separate host by test_exports.py.
         entries = [row for row in catalog(offline=offline).values() if row["independent"]]
@@ -174,11 +249,25 @@ debug = 0
         subprocess.run(["cargo", "check", *flags, "--bin", "generated",
                         "--message-format", "short"], cwd=work, check=True)
         print(f"Verified {NAME} in an isolated host, README, 3 templates and {len(entries)} standalone programs.")
+        if export is not None:
+            export_apps(work, export)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--offline", action="store_true")
-    parser.add_argument("--contents-only", action="store_true", help="skip host compilation")
+    parser.add_argument("--export-apps", type=Path, metavar="NEW_DIR",
+                        help="run acceptance and retain three tested apps with the unpacked SDK")
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--contents-only", action="store_true", help="skip host compilation")
+    scope.add_argument("--acceptance", action="store_true",
+                       help="also run downstream application tests against the unpacked SDK")
+    scope.add_argument("--desktop", action="store_true",
+                       help="run acceptance tests and inspect two native frames per consumer")
+    scope.add_argument("--workloads", action="store_true",
+                       help="run Release measurements of filled tables and a bounded paging host")
     args = parser.parse_args()
-    verify(args.offline, args.contents_only)
+    if args.export_apps is not None and (args.contents_only or args.workloads):
+        parser.error("--export-apps is for application checks, optionally with --desktop")
+    verify(args.offline, args.contents_only, args.acceptance or args.desktop,
+           args.desktop, args.workloads, args.export_apps)
