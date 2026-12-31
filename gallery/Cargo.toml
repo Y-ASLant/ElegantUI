@@ -9,6 +9,18 @@ name = "gallery"
 path = "src/main.rs"
 test = false
 
+[[example]]
+name = "quality_pages"
+required-features = ["ui-tests"]
+
+[[example]]
+name = "material_probe"
+required-features = ["ui-tests"]
+
+[[example]]
+name = "display_cycle"
+required-features = ["ui-tests"]
+
 [features]
 default = ["syntax-highlighting"]
 syntax-highlighting = ["elegant-ui/syntax-highlighting"]
@@ -25,6 +37,6 @@ sysinfo = { version = "0.31", default-features = false, features = ["system"] }
 image = { version = "0.25", optional = true, default-features = false, features = ["png"] }
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", optional = true, features = ["Win32_Graphics_Dwm"] }
+windows = { version = "0.62", optional = true, features = ["Win32_Graphics_Dwm", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging"] }
 raw-window-handle = { version = "0.6", optional = true }
 async-channel = { version = "2", optional = true }
