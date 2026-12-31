@@ -3,6 +3,8 @@
 从名称进入组件页面。示例链接定位到画廊中的真实渲染函数。完整的继承方法和类型定义见本地 Rustdoc。
 Open a component for its constructor, callbacks, usage and live demo source. Run `cargo doc --locked --lib --no-deps` for inherited methods and supporting types.
 
+[按任务选组件 · Choose by task](../tasks.md)
+
 [默认尺寸与状态](../defaults.md) · [使用画廊](../gallery-guide.md) · [Gallery guide](../gallery-guide.en.md) · [Kit integration](../kit-guide.en.md)
 
 | Component | 示例 · Example | 用法 · Usage |
