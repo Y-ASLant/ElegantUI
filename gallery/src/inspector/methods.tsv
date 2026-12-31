@@ -553,6 +553,7 @@ Grid	reset_columns	runtime	pub fn reset_columns(&mut self, cx: &mut Context<'_, 
 Grid	visible_columns	runtime	pub fn visible_columns(&self) -> impl Iterator<Item = usize> + '_			-
 Grid	column_width	runtime	pub fn column_width(&self, i: usize) -> Option<Pixels>			-
 Grid	selected	runtime	pub fn selected(&self) -> Vec<String>			-
+Grid	set_selected_key	runtime	pub fn set_selected_key( &mut self, key: Option<&str>, cx: &mut Context<'_, Self>, ) -> bool			-
 Grid	visible_rows	runtime	pub fn visible_rows(&self) -> impl Iterator<Item = &Row>			-
 Grid	expand	runtime	pub fn expand(&mut self, key: SharedString, cx: &mut Context<'_, Self>)			-
 Grid	sort_by	runtime	pub fn sort_by(&mut self, column: usize, cx: &mut Context<'_, Self>)			-

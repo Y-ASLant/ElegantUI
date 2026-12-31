@@ -379,6 +379,46 @@ fn grid(app: &mut TestAppContext) -> (Entity<Grid>, &mut Ui) {
 }
 
 #[test]
+fn restoring_a_visible_key_is_silent_and_resets_the_range_anchor() {
+    let mut app = app();
+    let (view, cx) = grid(&mut app);
+    let events = Rc::new(RefCell::new(Vec::new()));
+    let log = events.clone();
+    let _sub = cx.update(|_, cx| {
+        cx.subscribe(&view, move |_, event: &GridEvent, _| {
+            if let GridEvent::Selection(keys) = event {
+                log.borrow_mut().push(keys.clone());
+            }
+        })
+    });
+    view.update(cx, |g, cx| {
+        assert!(g.set_selected_key(Some("B"), cx));
+        g.set_filter(0, "B", cx);
+        assert!(!g.set_selected_key(Some("A"), cx));
+        assert!(!g.set_selected_key(Some("missing"), cx));
+        assert_eq!(g.selected(), ["B"]);
+        g.set_filter(0, "", cx);
+    });
+    draw(cx);
+    assert!(events.borrow().is_empty());
+    cx.simulate_click(
+        point(px(28.), px(109.)),
+        kit::Modifiers {
+            shift: true,
+            ..Default::default()
+        },
+    );
+    view.update(cx, |g, cx| {
+        assert_eq!(g.selected(), ["B", "C"]);
+        assert!(g.set_selected_key(None, cx));
+        assert!(g.selected().is_empty());
+        assert_eq!(g.export_tsv(true), "Name");
+    });
+    cx.run_until_parked();
+    assert_eq!(events.borrow().len(), 1);
+}
+
+#[test]
 fn deletion_clears_selection_once_but_filtering_keeps_it() {
     for patch in [false, true] {
         let mut app = app();

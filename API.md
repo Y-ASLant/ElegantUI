@@ -13,6 +13,7 @@
 - 输入法组字时，Enter 不提交表单、自动补全候选或单元格。Esc 取消标记文本并保留已输入的前缀。
 - `AutoComplete` 在下方空间不足且上方空间更大时向上展开。菜单限高后可滚动，键盘移动会让活动候选进入可见区域。
 - `Grid::selected()` 返回仍存在的选中键，包含临时筛选隐藏或折叠的记录。删除记录或移除其祖先时同步清理失效键，选择发生变化时发送一次 `GridEvent::Selection`。`export_tsv(true)` 只导出可见的选中行。
+- `Grid::set_selected_key(Some(key), cx)` 按当前可见行恢复单选和键盘锚点，不滚动、不回发选择事件。键不存在或已过滤时返回 `false` 并保留原选择。传 `None` 清空。切页或拒绝离开时由宿主以已确认的业务 ID 同步。
 - `gesture::grip` 从手柄内捕获鼠标与触摸。释放后提交，丢失按压、`Esc` 和触摸取消走 `Phase::Cancel`。表格列宽恢复时不发送 `GridEvent::ColumnsChanged`。`gesture::split` 支持 Tab 聚焦和左右方向键，按住 Shift 微调。
 - [文档设置示例](examples/accessibility.rs)演示输入实体、只在确认后提交、状态播报与键盘调整窗格。查看[平台验证记录](docs/accessibility.md)。
 

@@ -339,6 +339,7 @@ set_children	设置子项	Set children
 set_disabled	设置禁用	Set disabled
 set_filter	设置筛选	Set filter
 set_filter_background	后台筛选	Set filter background
+set_selected_key	按行键恢复选择	Restore selection by row key
 set_value	设置数值	Set value
 set_visible	设置可见性	Set visible
 sheet	抽屉样式	Sheet

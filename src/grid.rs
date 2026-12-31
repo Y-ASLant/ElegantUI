@@ -240,6 +240,26 @@ impl Grid {
             self.primary.iter().cloned().collect()
         }
     }
+
+    /// Replace the selection and keyboard anchor with one visible key, or
+    /// clear them with `None`. A missing or filtered key leaves both unchanged
+    /// and returns `false`. Scans the current projection without scrolling.
+    ///
+    /// This is for restoring controlled state after paging or cancelling a
+    /// navigation request. It does not emit a user `GridEvent::Selection`.
+    pub fn set_selected_key(&mut self, key: Option<&str>, cx: &mut Context<Self>) -> bool {
+        let position = key.and_then(|k| self.shown.iter().position(|item| item.row.key() == k));
+        if key.is_some() && position.is_none() {
+            return false;
+        }
+        self.cursor = position;
+        self.primary = key.map(str::to_owned);
+        self.picks.select(key);
+        self.update_selection();
+        cx.notify();
+        true
+    }
+
     pub fn visible_rows(&self) -> impl Iterator<Item = &Row> {
         self.shown.iter().map(|item| item.row.as_ref())
     }

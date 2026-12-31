@@ -1,10 +1,10 @@
 # Gallery 参数覆盖清单
 
-按 Rustdoc 核对 108 个公开类型，登记 1,416 个方法。面板可配置 621 个，207 个是同一尺寸编辑器的快捷写法，533 个由代码接入，55 个为运行时调用。
+按 Rustdoc 核对 108 个公开类型，登记 1,417 个方法。面板可配置 621 个，207 个是同一尺寸编辑器的快捷写法，533 个由代码接入，56 个为运行时调用。
 
 面板占比以该类型全部登记方法为分母，包含常用属性、选项编辑和专用状态预览。预览状态不会写入组件代码。可视化配置包含组合子项和文本插槽。复杂渲染、状态实体、泛型和回调通过 Rust 接入。查询、绘制、提交等运行时操作由宿主调用。
 
-按签名共登记 1,335 个具名参数（不含接收者），构造与回调单独归类。533 个代码接口提供可复制的 Rust 函数，均在独立项目编译。
+按签名共登记 1,337 个具名参数（不含接收者），构造与回调单独归类。533 个代码接口提供可复制的 Rust 函数，均在独立项目编译。
 
 | 组件 | 已登记 | 面板 | 面板占比 | 尺寸简写 | 代码接入 | 运行时 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -45,7 +45,7 @@
 | [FontChooser](components/FontChooser.md) | 3 | 0 | 0% | 0 | 2 | 1 |
 | [Form](components/Form.md) | 17 | 8 | 47% | 3 | 6 | 0 |
 | [FormField](components/FormField.md) | 15 | 14 | 93% | 0 | 1 | 0 |
-| [Grid](components/Grid.md) | 21 | 1 | 5% | 0 | 1 | 19 |
+| [Grid](components/Grid.md) | 22 | 1 | 5% | 0 | 1 | 20 |
 | [GridLayout](components/GridLayout.md) | 7 | 2 | 29% | 0 | 5 | 0 |
 | [GroupBox](components/GroupBox.md) | 6 | 2 | 33% | 0 | 4 | 0 |
 | [HoverCard](components/HoverCard.md) | 9 | 4 | 44% | 0 | 5 | 0 |
@@ -160,7 +160,7 @@
 | [FontChooser](components/FontChooser.md) | `new`、`for_role` | — | — | `selected` |
 | [Form](components/Form.md) | `vertical`、`new` | `children`、`child`、`field` | `on_submit` | — |
 | [FormField](components/FormField.md) | `new` | — | — | — |
-| [Grid](components/Grid.md) | `new` | — | — | `set_children`、`replace_rows`、`set_filter`、`set_visible`、`move_column`、`reset_columns`、`visible_columns`、`column_width`、`selected`、`visible_rows`、`expand`、`sort_by`、`sort_by_background`、`set_filter_background`、`patch_rows`、`is_updating`、`is_sorting`、`export_tsv`、`focus_handle` |
+| [Grid](components/Grid.md) | `new` | — | — | `set_children`、`replace_rows`、`set_filter`、`set_visible`、`move_column`、`reset_columns`、`visible_columns`、`column_width`、`selected`、`set_selected_key`、`visible_rows`、`expand`、`sort_by`、`sort_by_background`、`set_filter_background`、`patch_rows`、`is_updating`、`is_sorting`、`export_tsv`、`focus_handle` |
 | [GridLayout](components/GridLayout.md) | `new` | `item`、`items`、`write_to` | `on_change` | — |
 | [GroupBox](components/GroupBox.md) | `new` | `id`、`title_style`、`content_style` | — | — |
 | [HoverCard](components/HoverCard.md) | `new` | `trigger`、`trigger_style`、`content` | `on_open_change` | — |

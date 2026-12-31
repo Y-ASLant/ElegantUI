@@ -92,6 +92,7 @@ pub fn reset_columns(&mut self, cx: &mut Context<'_, Self>)
 pub fn visible_columns(&self) -> impl Iterator<Item = usize> + '_
 pub fn column_width(&self, i: usize) -> Option<Pixels>
 pub fn selected(&self) -> Vec<String>
+pub fn set_selected_key( &mut self, key: Option<&str>, cx: &mut Context<'_, Self>, ) -> bool
 pub fn visible_rows(&self) -> impl Iterator<Item = &Row>
 pub fn expand(&mut self, key: SharedString, cx: &mut Context<'_, Self>)
 pub fn sort_by(&mut self, column: usize, cx: &mut Context<'_, Self>)
