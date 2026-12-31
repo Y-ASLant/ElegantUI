@@ -1,6 +1,6 @@
 # GPUI Kit 组件接口对照
 
-从 Windows 默认构建的 gpui-component 1.2.0 与 ElegantUI 0.1.0 Rustdoc 生成。共核对 75 个公开模块的来源路径。
+从 Windows 默认构建的 gpui-component 1.2.0 与 ElegantUI 0.1.1 Rustdoc 生成。共核对 75 个公开模块的来源路径。
 
 表中的原生类型保留 Kit 的属性、委托、键盘和事件实现。子模块、外部类型与扩展 trait 通过对应模块访问。方法表统计组件包内类型的公开固有方法及 trait 声明，单列 on_ 回调。
 

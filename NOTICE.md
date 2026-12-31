@@ -4,6 +4,8 @@ Modified 2026-12-26 for ElegantUI. Changes include removing application and samp
 
 Modified 2026-12-27 for window materials, motion, input and visual regression testing. ElegantUI now uses GPUI Kit from crates.io. See `VISUAL.md` in the source repository.
 
+Modified 2026-12-31 for Windows window teardown, optional DXGI presentation statistics, material fallback and contrast. Other changes include accessible panel focus, text edit snapshots, paged data, form validation and stepped chart reduction.
+
 The theme, motion configuration, hotkey catalog, test cases and spin arrows in resources are included in this distribution.
 
 Icon assets are provided by GPUI Kit Assets. The Lucide and Feather notices are in [LICENSE-LUCIDE](LICENSE-LUCIDE). GPUI Kit is an external dependency under Apache-2.0.

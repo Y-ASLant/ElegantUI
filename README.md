@@ -2,7 +2,9 @@
 
 基于 GPUI Kit 的 Rust 桌面组件库，提供 Fluent 风格的表单、导航、弹层、表格和图表。
 
-[English](README.en.md) · [组件索引](docs/components/README.md) · [API 指南](API.md) · [交互示例](GALLERY.md) · [变更记录](CHANGELOG.md)
+[English](README.en.md) · [按任务选组件](docs/tasks.md) · [组件索引](docs/components/README.md) · [API 指南](API.md) · [交互示例](GALLERY.md) · [变更记录](CHANGELOG.md)
+
+需要按版本查找组件、方法或平台限制时，可在本机[生成可搜索的离线文档](docs/maintenance.md#离线查阅--offline-reference)。缺陷复现与维护安排见[版本与反馈](docs/maintenance.md)。
 
 ## 快速开始
 
@@ -26,7 +28,9 @@ cargo gallery --release
 elegant-ui = { path = "../ElegantUI" }
 ```
 
-`0.1.0` 发布到 crates.io 后，可改用 `cargo add elegant-ui@0.1.0` 或 `elegant-ui = "0.1.0"`。无需语法高亮时可设置 `default-features = false`。详见[功能开关](API.md#功能开关)。
+已发布的 [0.1.0](https://crates.io/crates/elegant-ui/0.1.0) 可用 `cargo add elegant-ui@0.1.0` 安装。需要固定该版本时使用 `elegant-ui = "=0.1.0"` 并保留锁文件。
+
+本分支为 0.1.1 候选。体验新增的分页与异步校验时先使用上述路径依赖。发布后可改为 `cargo add elegant-ui@0.1.1` 或 `elegant-ui = "0.1.1"`。无需语法高亮时可设置 `default-features = false`。详见[功能开关](API.md#功能开关)。
 
 ## 使用组件
 

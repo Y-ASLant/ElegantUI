@@ -2,7 +2,9 @@
 
 Fluent-style forms, navigation, overlays, tables and charts for Rust desktop apps built with GPUI Kit.
 
-[中文](README.md) · [Components](docs/components/README.md) · [Kit integration](docs/kit-guide.en.md) · [Examples](GALLERY.en.md) · [Changelog](CHANGELOG.md)
+[中文](README.md) · [Choose by task](docs/tasks.md) · [Components](docs/components/README.md) · [Kit integration](docs/kit-guide.en.md) · [Examples](GALLERY.en.md) · [Changelog](CHANGELOG.md)
+
+Build a [searchable offline reference](docs/maintenance.md#离线查阅--offline-reference) for a specific checkout. See [versions and feedback](docs/maintenance.md) for platform coverage, issue reports and the maintenance schedule.
 
 ## Quick start
 
@@ -26,7 +28,9 @@ For an app next to the ElegantUI checkout, add this dependency to the app’s `C
 elegant-ui = { path = "../ElegantUI" }
 ```
 
-Once `0.1.0` is on crates.io, use `cargo add elegant-ui@0.1.0` or `elegant-ui = "0.1.0"`. Set `default-features = false` to omit syntax highlighting. See [Cargo features](API.md#功能开关).
+Install the published [0.1.0](https://crates.io/crates/elegant-ui/0.1.0) with `cargo add elegant-ui@0.1.0`. To pin that exact version use `elegant-ui = "=0.1.0"` and keep your lockfile.
+
+This checkout targets 0.1.1. Use the path dependency above for new pagination and validation APIs until publication. After publication use `cargo add elegant-ui@0.1.1` or `elegant-ui = "0.1.1"`. Set `default-features = false` to omit syntax highlighting. See [Cargo features](API.md#功能开关).
 
 ## Use a component
 

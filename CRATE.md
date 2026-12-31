@@ -5,13 +5,15 @@ ElegantUI brings Fluent-style controls, forms, navigation, overlays, tables, cha
 
 ## 快速接入 · Quick start
 
+请先确认所选版本已在 [crates.io](https://crates.io/crates/elegant-ui) 发布。For an existing 0.1.0 application, see the [upgrade notes](https://github.com/Y-ASLant/ElegantUI/blob/main/API.md).
+
 ```sh
-cargo add elegant-ui@0.1.0
+cargo add elegant-ui@0.1.1
 ```
 
 ```toml
 [dependencies]
-elegant-ui = "0.1.0"
+elegant-ui = "0.1.1"
 ```
 
 ```rust
