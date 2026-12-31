@@ -220,11 +220,14 @@ def build(catalog_path=None):
             re.search(rf"\b{re.escape(name)}\b", code) for code in (snippet, snippet_en)
         ):
             raise ValueError(f"{name}: unrelated example {sample}")
+        keyed = "pub fn sample_with_id" in snippet
         lines += [
             "## 最小示例 · Example",
             "",
-            "在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。",
-            "Call `sample` in a GPUI view. Give sibling instances unique IDs.",
+            "单个示例调用 `sample(w, cx)`。循环和可重排列表中使用 `sample_with_id(key, cx)`，传入稳定的业务键。"
+            if keyed else "在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。",
+            "Use `sample(w, cx)` once or `sample_with_id(key, cx)` with a stable key in a loop or reorderable list."
+            if keyed else "Call `sample` in a GPUI view. Give sibling instances unique IDs.",
             "",
             "```rust",
             snippet,

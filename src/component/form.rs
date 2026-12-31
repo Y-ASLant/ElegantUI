@@ -3,7 +3,154 @@ use super::*;
 use crate::design;
 use crate::theme;
 use gpui_kit::component::{form as kit_form, label as kit_label};
-pub use kit_form::Field as FormField;
+
+/// A Kit field with an accessible group and live validation feedback.
+/// Use a plain label or give custom label views their own accessible names.
+#[derive(IntoElement)]
+pub struct FormField {
+    field: kit_form::Field,
+    body: FieldControls,
+}
+
+impl Default for FormField {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl FormField {
+    pub fn new() -> Self {
+        Self {
+            field: kit_form::Field::new(),
+            body: FieldControls::default(),
+        }
+    }
+
+    pub fn label(mut self, label: impl Into<kit_form::FieldBuilder>) -> Self {
+        let label = label.into();
+        self.body.name = match &label {
+            kit_form::FieldBuilder::String(text) => Some(text.clone()),
+            _ => None,
+        };
+        self.field = self.field.label(label);
+        self
+    }
+
+    pub fn label_fn<F, E>(mut self, label: F) -> Self
+    where
+        E: IntoElement,
+        F: Fn(&mut Window, &mut App) -> E + 'static,
+    {
+        self.body.name = None;
+        self.field = self.field.label_fn(label);
+        self
+    }
+
+    pub fn description_fn<F, E>(mut self, description: F) -> Self
+    where
+        E: IntoElement,
+        F: Fn(&mut Window, &mut App) -> E + 'static,
+    {
+        self.field = self.field.description_fn(description);
+        self
+    }
+
+    /// Sets the visual marker and its spoken equivalent. Validation belongs to the host.
+    pub fn required(mut self, value: bool) -> Self {
+        self.body.required = value;
+        self.field = self.field.required(value);
+        self
+    }
+
+    /// A nonempty error replaces the hint and is announced as a status.
+    pub fn error(mut self, error: impl Into<SharedString>) -> Self {
+        let error = error.into();
+        self.body.error = (!error.trim().is_empty()).then_some(error);
+        self
+    }
+
+    kit_options!(field; label_indent(indent: bool), description(description: impl Into<kit_form::FieldBuilder>),
+        visible(visible: bool), col_span(col_span: u16), col_start(col_start: i16), col_end(col_end: i16));
+
+    pub fn items_start(mut self) -> Self {
+        self.field = self.field.items_start();
+        self
+    }
+    pub fn items_center(mut self) -> Self {
+        self.field = self.field.items_center();
+        self
+    }
+    pub fn items_end(mut self) -> Self {
+        self.field = self.field.items_end();
+        self
+    }
+}
+
+impl Styled for FormField {
+    fn style(&mut self) -> &mut StyleRefinement {
+        self.field.style()
+    }
+}
+
+impl ParentElement for FormField {
+    fn extend(&mut self, children: impl IntoIterator<Item = AnyElement>) {
+        self.body.controls.extend(children);
+    }
+}
+
+impl From<FormField> for kit_form::Field {
+    fn from(field: FormField) -> Self {
+        let mut inner = field.field;
+        if let Some(error) = &field.body.error {
+            inner = inner.error(error.clone());
+        }
+        inner.child(field.body)
+    }
+}
+
+impl RenderOnce for FormField {
+    fn render(self, _: &mut Window, _: &mut App) -> impl IntoElement {
+        kit_form::Field::from(self)
+    }
+}
+
+#[derive(Default, IntoElement)]
+struct FieldControls {
+    name: Option<SharedString>,
+    required: bool,
+    error: Option<SharedString>,
+    controls: Vec<AnyElement>,
+}
+
+impl RenderOnce for FieldControls {
+    fn render(self, w: &mut Window, _: &mut App) -> impl IntoElement {
+        let group = div()
+            .id("field-controls")
+            .w_full()
+            .min_w_0()
+            .children(self.controls);
+        if !w.is_a11y_active() {
+            return group.into_any_element();
+        }
+        let labels = crate::i18n::labels();
+        group
+            .relative()
+            .role(Role::Group)
+            .when_some(self.name, |d, name| d.aria_label(name))
+            .when(self.required, |d| d.aria_description(labels.required))
+            .when_some(self.error, |d, error| {
+                d.child(
+                    LiveRegion::new("field-error", error)
+                        .absolute()
+                        .size(px(1.))
+                        .overflow_hidden()
+                        .text_color(transparent_black()),
+                )
+            })
+            .into_any_element()
+    }
+}
+
 type Submit = Rc<dyn Fn(&mut Window, &mut App)>;
 
 #[derive(IntoElement)]
@@ -166,15 +313,18 @@ impl Form {
         self.inner = self.inner.label_width(width);
         self
     }
-    pub fn children(mut self, fields: impl IntoIterator<Item = FormField>) -> Self {
-        self.inner = self.inner.children(fields);
+    pub fn children(
+        mut self,
+        fields: impl IntoIterator<Item = impl Into<kit_form::Field>>,
+    ) -> Self {
+        self.inner = self.inner.children(fields.into_iter().map(Into::into));
         self
     }
     pub fn columns(mut self, count: usize) -> Self {
         self.inner = self.inner.columns(count.clamp(1, u16::MAX as usize));
         self
     }
-    pub fn child(mut self, field: FormField) -> Self {
+    pub fn child(mut self, field: impl Into<kit_form::Field>) -> Self {
         self.inner = self.inner.child(field);
         self
     }

@@ -131,3 +131,18 @@ mod view {
         }
     }
 }
+
+#[test]
+fn form_accepts_native_fields_and_accessible_fields() {
+    use elegant_ui::kit::component::form as native;
+    let _ = Form::new("record")
+        .child(native::Field::new().label("First"))
+        .children([native::Field::new().label("Second")])
+        .child(FormField::new().required(true).label("Third"))
+        .children([FormField::new().label("Fourth")]);
+    let _: native::Field = FormField::new()
+        .label("Name")
+        .child(Label::new("Project"))
+        .into();
+    let _ = native::Form::new().child(FormField::new().label("Native"));
+}

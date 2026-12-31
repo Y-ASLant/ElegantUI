@@ -356,7 +356,7 @@ impl RenderOnce for Rating {
             .when(self.disabled, |rating| {
                 rating.opacity(design::opacity::DISABLED)
             })
-            .color(self.color.unwrap_or_else(|| Palette::current(cx).accent))
+            .color(control_color(self.color).unwrap_or_else(|| Palette::current(cx).accent))
             .with_size(self.size)
             .disabled(self.disabled)
             .when_some(self.change, |d, f| d.on_click(move |n, w, cx| f(n, w, cx)))

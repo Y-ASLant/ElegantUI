@@ -4,9 +4,9 @@
 
 ## 使用与默认行为 · Usage and defaults
 
-关闭，未提供说明时只显示开关。切换布尔状态。悬停时滑块会变大，最右侧展示禁用状态。
+默认关闭。高对比模式优先使用主题强调色。切换布尔状态。悬停时滑块会变大，最右侧展示禁用状态。
 
-Initially unchecked. Write the next bool back to the model. The label names the control for assistive technology.
+Initially unchecked. Write the next bool back to the model. High contrast takes priority over custom colors.
 
 Toggle a setting and read the new value.
 

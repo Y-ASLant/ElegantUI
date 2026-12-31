@@ -53,7 +53,7 @@ PUBLIC.update(
         "Rc": "std::rc::Rc",
         "UnwindSafe": "std::panic::UnwindSafe",
         "RefUnwindSafe": "std::panic::RefUnwindSafe",
-        "Field": "FormField",
+        "Field": "kit::component::form::Field",
         "AlertVariant": "kit::component::alert::AlertVariant",
         "TagVariant": "kit::component::tag::TagVariant",
         "Icon": "kit::component::Icon",

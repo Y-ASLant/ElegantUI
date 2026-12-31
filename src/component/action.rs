@@ -461,7 +461,7 @@ impl Button {
             on_click,
         } = self;
         let disabled = disabled || preview == PreviewState::Disabled;
-        if let Some(color) = accent {
+        if let Some(color) = control_color(accent) {
             p.accent = color;
             p.on_accent = theme::accent_ink(color, p.dark);
         }
@@ -729,7 +729,7 @@ impl Switch {
             on_change,
             show_label,
         } = self;
-        if let Some(color) = color {
+        if let Some(color) = control_color(color) {
             p.accent = color;
             p.on_accent = theme::accent_ink(color, p.dark);
         }

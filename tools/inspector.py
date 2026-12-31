@@ -151,7 +151,6 @@ def classify(name, method, sig, active):
     returned = {
         "SearchableList": "List<D>",
         "DataTable": "DataTable<D>",
-        "FormField": "Field",
     }.get(name, name)
     if not re.search(r"-> (Self|" + re.escape(returned) + r")$", sig):
         return "template"

@@ -13,7 +13,7 @@
 | [AccordionItem](components/AccordionItem.md) | 内容 | 可用 | — | 初始关闭，未指定无障碍名称时使用标题 |
 | [Alert](components/Alert.md) | Medium | — | — | 中性，关闭后由宿主移除 |
 | [Attachment](components/Attachment.md) | Medium | — | — | 默认已完成，失败时可提供重试 |
-| [AutoComplete](components/AutoComplete.md) | Medium | 可用 | — | 提示项由宿主提供，输入文字和确认候选分开发送 |
+| [AutoComplete](components/AutoComplete.md) | Medium | 可用 | — | 提示项由宿主提供，组字时不确认候选。菜单按可用空间翻转、滚动 |
 | [Avatar](components/Avatar.md) | Medium | 可用 | — | 无图像时回退到名称缩写，默认无状态点 |
 | [Badge](components/Badge.md) | Medium | — | — | 默认显示圆点，指定零计数时隐藏，默认上限 99 |
 | [Breadcrumb](components/Breadcrumb.md) | Medium | 可用 | — | 最后一项代表当前页，祖先项可激活 |
@@ -31,7 +31,7 @@
 | [Combobox](components/Combobox.md) | Medium | 可用 | — | 已选键由状态提供，默认等高，搜索无结果显示空提示 |
 | [Command](components/Command.md) | Medium | — | — | 初始没有条目，高亮与确认分离 |
 | [CommandItem](components/CommandItem.md) | 内容 | 可用 | — | 宿主提供稳定键与文字，禁用项不可确认 |
-| [DataGrid](components/DataGrid.md) | Medium | 可用 | — | 光标从首格开始，宿主验证整批编辑 |
+| [DataGrid](components/DataGrid.md) | Medium | 可用 | — | 光标从首格开始，组字期间不提交单元格。宿主验证整批编辑 |
 | [DataTable](components/DataTable.md) | Medium | — | — | 委托提供行列，范围选择需显式启用 |
 | [DatePicker](components/DatePicker.md) | Medium | 可用 | — | 由日期实体决定单日或范围，未选时显示占位 |
 | [DateTimePicker](components/DateTimePicker.md) | Medium | 可用 | — | 由日期实体提供初值和时间精度 |
@@ -44,9 +44,9 @@
 | [Empty](components/Empty.md) | Medium | — | — | 使用本地化默认标题，说明和操作可选 |
 | [FileDropZone](components/FileDropZone.md) | Medium | 可用 | — | 等待路径或选择请求，文件读取及上传由宿主完成 |
 | [FontChooser](components/FontChooser.md) | 内容 | — | — | 由调用方提供当前字体与候选范围 |
-| [Form](components/Form.md) | Medium | — | — | 字段按传入顺序排列，提交和输入变更分开 |
-| [FormField](components/FormField.md) | 内容 | — | — | 内容由字段构造器提供，错误与必填标记按需显示 |
-| [Grid](components/Grid.md) | 内容 | — | — | 构造时传入行与列，选择依赖稳定行键 |
+| [Form](components/Form.md) | Medium | — | — | 字段按传入顺序排列，组字和编辑不会触发表单提交 |
+| [FormField](components/FormField.md) | 内容 | — | — | 必填标记仅作提示，字段组关联名称与必填说明。非空错误通过状态区域报告 |
+| [Grid](components/Grid.md) | 内容 | — | — | 选择依赖稳定行键。筛选与折叠保留选择，删除记录清除对应选择 |
 | [GridLayout](components/GridLayout.md) | 内容 | — | — | 从布局实体读取区域与选中项 |
 | [GroupBox](components/GroupBox.md) | 内容 | — | — | 由宿主组合标题和内容 |
 | [HoverCard](components/HoverCard.md) | 内容 | — | — | 等待悬停，触发器和内容分别配置 |
@@ -97,7 +97,7 @@
 | [StatusBar](components/StatusBar.md) | 内容 | — | — | 左右区域由宿主填充 |
 | [StatusPill](components/StatusPill.md) | Medium | — | — | 中性，默认仅展示状态 |
 | [Stepper](components/Stepper.md) | Medium | 可用 | — | 调用方给定初值与范围，越界时限制到端点，步长为一 |
-| [Switch](components/Switch.md) | Medium | 可用 | — | 关闭，未提供说明时只显示开关 |
+| [Switch](components/Switch.md) | Medium | 可用 | — | 默认关闭。高对比模式优先使用主题强调色 |
 | [TabBar](components/TabBar.md) | Medium | — | — | 默认未指定选中索引，由宿主维护选项 |
 | [Tag](components/Tag.md) | Medium | 可用 | — | 中性，未提供操作时没有移除行为 |
 | [TextField](components/TextField.md) | Medium | 可用 | 可编辑 | 输入实体提供原文，默认空占位，可编辑 |

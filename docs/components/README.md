@@ -11,7 +11,7 @@ Open a component for its constructor, callbacks, usage and live demo source. Run
 | [Accordion](Accordion.md) | 手风琴 · Accordion | 默认单开，未指定展开键时读取子项 open<br>Store expanded keys in the host. Explicit group keys override individual open flags. on_toggle_click receives indices in display order. |
 | [Alert](Alert.md) | 内联提示 · Alert | 中性，关闭后由宿主移除<br>Inline message with optional title and close action. The parent controls visibility. |
 | [Attachment](Attachment.md) | 附件 · Attachment | 默认已完成，失败时可提供重试<br>Supply upload state, progress, retry and removal handlers. No network access is implied. |
-| [AutoComplete](AutoComplete.md) | 自动补全 · Autocomplete | 提示项由宿主提供，输入文字和确认候选分开发送<br>The host supplies suggestions. Changes start queries and confirmation accepts a match. |
+| [AutoComplete](AutoComplete.md) | 自动补全 · Autocomplete | 提示项由宿主提供，组字时不确认候选。菜单按可用空间翻转、滚动<br>IME preedit never confirms a suggestion. Results flip above the field or scroll to fit the viewport. |
 | [Avatar](Avatar.md) | 头像 · Avatar | 无图像时回退到名称缩写，默认无状态点<br>The name supplies fallback initials. Provide an optional image, status and activation handler. |
 | [Badge](Badge.md) | 徽标 · Badge | 默认显示圆点，指定零计数时隐藏，默认上限 99<br>Choose a numeric count or a dot. Configure the count cap and whether zero should appear. Use inline(true) next to text. The default overlays the trailing corner of an icon. |
 | [BreadcrumbItem](BreadcrumbItem.md) | 面包屑 · Breadcrumb | 可用祖先项可覆盖组回调<br>An enabled ancestor can own its on_click action. In that case the group does not dispatch a second navigation request. |
@@ -29,7 +29,7 @@ Open a component for its constructor, callbacks, usage and live demo source. Run
 | [Combobox](Combobox.md) | 可搜索选择框 · Combo box | 已选键由状态提供，默认等高，搜索无结果显示空提示<br>Search is enabled by the state helper. A custom render_trigger owns its contents, including the clear button. Listen for committed keys separately from free text. Enable variable_item_height(true) for individually sized rows. |
 | [CommandItem](CommandItem.md) | 命令面板 · Command palette | 宿主提供稳定键与文字，禁用项不可确认<br>Keep a stable command key. Use label for filtering and child to render custom content. Disabled commands cannot be confirmed. |
 | [Command](Command.md) | 命令面板 · Command palette | 初始没有条目，高亮与确认分离<br>Use header, footer and empty for custom slots. on_change reports the highlighted key. Only on_confirm executes a command. |
-| [DataGrid](DataGrid.md) | 可编辑表格 · Editable grid | 光标从首格开始，宿主验证整批编辑<br>Use numeric_columns([1]) to align quantities. Enter or F2 starts editing. Tab commits and advances, Shift+Tab goes back. A failed paste leaves all original values in place. |
+| [DataGrid](DataGrid.md) | 可编辑表格 · Editable grid | 光标从首格开始，组字期间不提交单元格。宿主验证整批编辑<br>Use numeric_columns([1]) to align quantities. Enter or F2 starts editing. After composition, Tab commits and advances, Shift+Tab goes back. A failed paste leaves all original values in place. |
 | [DataTable](DataTable.md) | 通用数据表 · Data table | 委托提供行列，范围选择需显式启用<br>Implement the table delegate for column metadata, sorting and cell rendering. For a small, manually composed table, use Table. For controlled cell edits, use DataGrid. |
 | [DatePicker](DatePicker.md) | 日期选择 · Date picker | 由日期实体决定单日或范围，未选时显示占位<br>Keep DatePickerState outside render. Use range state to collect two dates. |
 | [DateTimePicker](DateTimePicker.md) | 日期时间选择器 · Date and time | 由日期实体提供初值和时间精度<br>Set minute or second precision when creating the underlying calendar state. |
@@ -42,10 +42,10 @@ Open a component for its constructor, callbacks, usage and live demo source. Run
 | [Empty](Empty.md) | 空状态 · Empty state | 使用本地化默认标题，说明和操作可选<br>Supply a title and optionally a description, icon and recovery action. |
 | [FileDropZone](FileDropZone.md) | 文件拖放区 · Drop zone | 等待路径或选择请求，文件读取及上传由宿主完成<br>The callback receives local paths only. Browsing, reads, retries and uploads belong to the host. |
 | [FontChooser](FontChooser.md) | 字体选择器 · Font chooser | 由调用方提供当前字体与候选范围<br>The default constructor previews fonts. The role-aware constructor filters incompatible faces. |
-| [FormField](FormField.md) | 表单 · Form | 内容由字段构造器提供，错误与必填标记按需显示<br>Pair an accessible label with a child control. Keep validation errors with the field. |
-| [Form](Form.md) | 表单 · Form | 字段按传入顺序排列，提交和输入变更分开<br>Add fields in reading order. Submit actions are separate from field changes. |
+| [FormField](FormField.md) | 表单 · Form | 必填标记仅作提示，字段组关联名称与必填说明。非空错误通过状态区域报告<br>Group the field label, required hint and validation status with the control. The host validates the value. |
+| [Form](Form.md) | 表单 · Form | 字段按传入顺序排列，组字和编辑不会触发表单提交<br>Add fields in reading order. Enter submits after composition ends, unless a child handles it. |
 | [GridLayout](GridLayout.md) | 自由网格 · Freeform grid | 从布局实体读取区域与选中项<br>The host applies changes to pane positions and dimensions. Respect minimum dimensions. |
-| [Grid](Grid.md) | 两万行表格 · Large grid | 构造时传入行与列，选择依赖稳定行键<br>The first column remains pinned. Use background scheduling for large data and retain row keys. |
+| [Grid](Grid.md) | 两万行表格 · Large grid | 选择依赖稳定行键。筛选与折叠保留选择，删除记录清除对应选择<br>The first column stays pinned. Filtering preserves selected keys. Deleting rows clears their selection. |
 | [GroupBox](GroupBox.md) | 分组框 · Group box | 由宿主组合标题和内容<br>Keep grouped controls in a titled container and choose a visual variant. |
 | [HoverCard](HoverCard.md) | 悬停卡片 · Hover card | 等待悬停，触发器和内容分别配置<br>Configure independent opening and closing delays. Keep important commands accessible by keyboard. |
 | [InputGroup](InputGroup.md) | 组合输入框 · Input group | 由子输入实体提供内容，禁用传给输入与直接附属按钮<br>Use one InputGroupInput or InputGroupTextarea with a host-owned editing entity. Place addons at logical inline or block edges. Direct InputGroupButton children inherit disabled state. |
@@ -95,7 +95,7 @@ Open a component for its constructor, callbacks, usage and live demo source. Run
 | [StatusBar](StatusBar.md) | 状态栏 · Status bar | 左右区域由宿主填充<br>Place current status and optional controls in separate slots. |
 | [StatusPill](StatusPill.md) | 状态标签 · Status pill | 中性，默认仅展示状态<br>Neutral by default. Use button to make the entire rounded face interactive. |
 | [Stepper](Stepper.md) | 数字步进 · Numeric stepper | 调用方给定初值与范围，越界时限制到端点，步长为一<br>Pass inclusive limits and an initial integer. The default step is one. Use StepIndicator for a sequence of workflow steps. |
-| [Switch](Switch.md) | 开关 · Switch | 关闭，未提供说明时只显示开关<br>Initially unchecked. Write the next bool back to the model. The label names the control for assistive technology. |
+| [Switch](Switch.md) | 开关 · Switch | 默认关闭。高对比模式优先使用主题强调色<br>Initially unchecked. Write the next bool back to the model. High contrast takes priority over custom colors. |
 | [TabBar](TabBar.md) | 标签栏 · Tab bar | 默认未指定选中索引，由宿主维护选项<br>Keep a stable selected tab key even when dragging tabs into a different order. |
 | [Tag](Tag.md) | 标签 · Tag | 中性，未提供操作时没有移除行为<br>Stable ID and optional removal action. Handle removal in the parent collection. |
 | [TextField](TextField.md) | 输入框 · Text input | 输入实体提供原文，默认空占位，可编辑<br>Own an InputState per field. Prefix, suffix and tokens are separate from typed text. Use appearance, bordered and focus_bordered to control the frame. |

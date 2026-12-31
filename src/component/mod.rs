@@ -7,6 +7,12 @@ use crate::{Palette, widgets};
 use gpui_kit::{prelude::FluentBuilder as _, *};
 use std::rc::Rc;
 
+/// High contrast owns semantic control fills. Keep the user's color in the
+/// builder so it applies again when high contrast is disabled.
+fn control_color(color: Option<Hsla>) -> Option<Hsla> {
+    color.filter(|_| !crate::theme::ThemeStyle::current().high_contrast)
+}
+
 // Only use this for one-to-one options on a retained Kit builder. Methods
 // that translate state, callbacks or defaults belong in the control itself.
 macro_rules! kit_options {

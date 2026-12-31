@@ -324,11 +324,10 @@ impl List {
         // A platform can forward the candidate key before committing preedit.
         // Never turn that same key into a list action or a parent form submit.
         let key = event.keystroke.key.as_str();
-        if matches!(key, "enter" | "escape" | "home" | "end" | "up" | "down")
-            && self
-                .input
-                .as_ref()
-                .is_some_and(|input| input.read(cx).is_composing())
+        if self
+            .input
+            .as_ref()
+            .is_some_and(|input| super::field::composing(input, key, cx))
         {
             cx.stop_propagation();
             return;
@@ -457,22 +456,15 @@ impl List {
                 }
             }
         }
-        let capped = wanted.min(limit);
-        let above = room_below < capped && room_above > room_below;
-        let h = capped
-            .min(if above { room_above } else { room_below })
-            .max(px(12.));
-        let anchor = if layout.rtl {
-            bounds.right() - width
-        } else {
-            bounds.left()
-        };
-        let left = anchor.min(vp.width - width - px(8.)).max(px(8.));
+        let (popup, above) = layout.popup_bounds(bounds, vp, size(width, wanted.min(limit)));
+        let left = popup.left();
+        let width = popup.size.width;
+        let h = popup.size.height;
         let clip = h * fraction;
         let top = if above {
-            bounds.top() - px(4.) - clip
+            popup.bottom() - clip
         } else {
-            bounds.bottom() + px(4.)
+            popup.top()
         };
         let active = self.active(cx);
         let list = self.clone();
@@ -592,7 +584,6 @@ impl List {
         };
         let rows = if let Some(input) = &self.input {
             let popup = self.state.clone();
-            let search = input.clone();
             div()
                 .flex()
                 .flex_col()
@@ -603,18 +594,6 @@ impl List {
                         .w_full()
                         .flex_shrink_0()
                         .debug_selector(|| "choice-search".into())
-                        // GPUI dispatches actions before raw key events. If
-                        // Escape reaches us during composition, cancel only
-                        // the marked range and keep the committed query.
-                        .capture_action(move |_: &base::input::Escape, w, cx| {
-                            if search.read(cx).is_composing() {
-                                use gpui_kit::EntityInputHandler;
-                                search.update(cx, |input, cx| {
-                                    input.replace_and_mark_text_in_range(None, "", None, w, cx);
-                                });
-                                cx.stop_propagation();
-                            }
-                        })
                         .child(
                             SearchField::new(input)
                                 .placeholder(self.search.placeholder.clone().unwrap_or_default())

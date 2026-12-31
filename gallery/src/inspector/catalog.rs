@@ -203,7 +203,7 @@ configure!(Editor, size, disable, [accessibility_id: text, aria_label: text, tab
 configure!(Empty, size, enabled, [description: text, icon: icon, action: text]);
 configure!(FileDropZone, size, disable, [label: text, progress: fraction, error: text]);
 configure!(Form, size, enabled, [layout: axis, label_text_size: rems, horizontal: px, label_layout: axis, label_width: px, columns: count, footer: text]);
-configure_item!(FormField, [label: text, label_indent: bool, label_fn: slot2, description: text, description_fn: slot2, error: text, visible: bool, required: bool, items_start: flag, items_end: flag, items_center: flag, col_span: count, col_start: count, col_end: count]);
+configure_item!(FormField, [label: text, label_fn: slot2, description_fn: slot2, required: bool, error: text, label_indent: bool, description: text, visible: bool, col_span: count, col_start: count, col_end: count, items_start: flag, items_center: flag, items_end: flag]);
 configure!(Grid, fixed, enabled, [multi_select: bool]);
 configure!(GridLayout, fixed, enabled, [row_height: px, gap: px]);
 configure!(GroupBox, fixed, enabled, [title: text, footer: text]);
@@ -1146,7 +1146,7 @@ fn guidance(name: &str, english: bool) -> &'static str { match name {
     "AccordionItem" => if english { "Set open for the initial row description, or supply expanded keys on the group. Use title, title_style and content_style to customize each row. Use accessibility_label for custom headers and accessibility_id for a stable automation identifier." } else { "初始关闭，未指定无障碍名称时使用标题" },
     "Alert" => if english { "Inline message with optional title and close action. The parent controls visibility." } else { "默认尺寸 Medium · 中性，关闭后由宿主移除" },
     "Attachment" => if english { "Supply upload state, progress, retry and removal handlers. No network access is implied." } else { "默认尺寸 Medium · 默认已完成，失败时可提供重试" },
-    "AutoComplete" => if english { "The host supplies suggestions. Changes start queries and confirmation accepts a match." } else { "默认尺寸 Medium · 提示项由宿主提供，输入文字和确认候选分开发送" },
+    "AutoComplete" => if english { "IME preedit never confirms a suggestion. Results flip above the field or scroll to fit the viewport." } else { "默认尺寸 Medium · 提示项由宿主提供，组字时不确认候选。菜单按可用空间翻转、滚动" },
     "Avatar" => if english { "The name supplies fallback initials. Provide an optional image, status and activation handler." } else { "默认尺寸 Medium · 无图像时回退到名称缩写，默认无状态点" },
     "Badge" => if english { "Choose a numeric count or a dot. Configure the count cap and whether zero should appear. Use inline(true) next to text. The default overlays the trailing corner of an icon." } else { "默认尺寸 Medium · 默认显示圆点，指定零计数时隐藏，默认上限 99" },
     "Breadcrumb" => if english { "The final crumb denotes the current location. Ancestors request navigation by key." } else { "默认尺寸 Medium · 最后一项代表当前页，祖先项可激活" },
@@ -1164,7 +1164,7 @@ fn guidance(name: &str, english: bool) -> &'static str { match name {
     "Combobox" => if english { "Search is enabled by the state helper. A custom render_trigger owns its contents, including the clear button. Listen for committed keys separately from free text. Enable variable_item_height(true) for individually sized rows." } else { "默认尺寸 Medium · 已选键由状态提供，默认等高，搜索无结果显示空提示" },
     "Command" => if english { "Use header, footer and empty for custom slots. on_change reports the highlighted key. Only on_confirm executes a command." } else { "默认尺寸 Medium · 初始没有条目，高亮与确认分离" },
     "CommandItem" => if english { "Keep a stable command key. Use label for filtering and child to render custom content. Disabled commands cannot be confirmed." } else { "宿主提供稳定键与文字，禁用项不可确认" },
-    "DataGrid" => if english { "Use numeric_columns([1]) to align quantities. Enter or F2 starts editing. Tab commits and advances, Shift+Tab goes back. A failed paste leaves all original values in place." } else { "默认尺寸 Medium · 光标从首格开始，宿主验证整批编辑" },
+    "DataGrid" => if english { "Use numeric_columns([1]) to align quantities. Enter or F2 starts editing. After composition, Tab commits and advances, Shift+Tab goes back. A failed paste leaves all original values in place." } else { "默认尺寸 Medium · 光标从首格开始，组字期间不提交单元格。宿主验证整批编辑" },
     "DataTable" => if english { "Implement the table delegate for column metadata, sorting and cell rendering. For a small, manually composed table, use Table. For controlled cell edits, use DataGrid." } else { "默认尺寸 Medium · 委托提供行列，范围选择需显式启用" },
     "DatePicker" => if english { "Keep DatePickerState outside render. Use range state to collect two dates." } else { "默认尺寸 Medium · 由日期实体决定单日或范围，未选时显示占位" },
     "DateTimePicker" => if english { "Set minute or second precision when creating the underlying calendar state." } else { "默认尺寸 Medium · 由日期实体提供初值和时间精度" },
@@ -1177,9 +1177,9 @@ fn guidance(name: &str, english: bool) -> &'static str { match name {
     "Empty" => if english { "Supply a title and optionally a description, icon and recovery action." } else { "默认尺寸 Medium · 使用本地化默认标题，说明和操作可选" },
     "FileDropZone" => if english { "The callback receives local paths only. Browsing, reads, retries and uploads belong to the host." } else { "默认尺寸 Medium · 等待路径或选择请求，文件读取及上传由宿主完成" },
     "FontChooser" => if english { "The default constructor previews fonts. The role-aware constructor filters incompatible faces." } else { "由调用方提供当前字体与候选范围" },
-    "Form" => if english { "Add fields in reading order. Submit actions are separate from field changes." } else { "默认尺寸 Medium · 字段按传入顺序排列，提交和输入变更分开" },
-    "FormField" => if english { "Pair an accessible label with a child control. Keep validation errors with the field." } else { "内容由字段构造器提供，错误与必填标记按需显示" },
-    "Grid" => if english { "The first column remains pinned. Use background scheduling for large data and retain row keys." } else { "构造时传入行与列，选择依赖稳定行键" },
+    "Form" => if english { "Add fields in reading order. Enter submits after composition ends, unless a child handles it." } else { "默认尺寸 Medium · 字段按传入顺序排列，组字和编辑不会触发表单提交" },
+    "FormField" => if english { "Group the field label, required hint and validation status with the control. The host validates the value." } else { "必填标记仅作提示，字段组关联名称与必填说明。非空错误通过状态区域报告" },
+    "Grid" => if english { "The first column stays pinned. Filtering preserves selected keys. Deleting rows clears their selection." } else { "选择依赖稳定行键。筛选与折叠保留选择，删除记录清除对应选择" },
     "GridLayout" => if english { "The host applies changes to pane positions and dimensions. Respect minimum dimensions." } else { "从布局实体读取区域与选中项" },
     "GroupBox" => if english { "Keep grouped controls in a titled container and choose a visual variant." } else { "由宿主组合标题和内容" },
     "HoverCard" => if english { "Configure independent opening and closing delays. Keep important commands accessible by keyboard." } else { "等待悬停，触发器和内容分别配置" },
@@ -1230,7 +1230,7 @@ fn guidance(name: &str, english: bool) -> &'static str { match name {
     "StatusBar" => if english { "Place current status and optional controls in separate slots." } else { "左右区域由宿主填充" },
     "StatusPill" => if english { "Neutral by default. Use button to make the entire rounded face interactive." } else { "默认尺寸 Medium · 中性，默认仅展示状态" },
     "Stepper" => if english { "Pass inclusive limits and an initial integer. The default step is one. Use StepIndicator for a sequence of workflow steps." } else { "默认尺寸 Medium · 调用方给定初值与范围，越界时限制到端点，步长为一" },
-    "Switch" => if english { "Initially unchecked. Write the next bool back to the model. The label names the control for assistive technology." } else { "默认尺寸 Medium · 关闭，未提供说明时只显示开关" },
+    "Switch" => if english { "Initially unchecked. Write the next bool back to the model. High contrast takes priority over custom colors." } else { "默认尺寸 Medium · 默认关闭。高对比模式优先使用主题强调色" },
     "TabBar" => if english { "Keep a stable selected tab key even when dragging tabs into a different order." } else { "默认尺寸 Medium · 默认未指定选中索引，由宿主维护选项" },
     "Tag" => if english { "Stable ID and optional removal action. Handle removal in the parent collection." } else { "默认尺寸 Medium · 中性，未提供操作时没有移除行为" },
     "TextField" => if english { "Own an InputState per field. Prefix, suffix and tokens are separate from typed text. Use appearance, bordered and focus_bordered to control the frame." } else { "默认尺寸 Medium · 输入实体提供原文，默认空占位，可编辑" },

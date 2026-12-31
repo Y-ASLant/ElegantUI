@@ -171,4 +171,4 @@ jobs:
       - name: Run unit tests
         run: cargo test --locked --lib --test experience --no-default-features
       - name: Replay IME, keyboard, accessibility and touch events
-        run: cargo test --locked --example accessibility --test experience --test kit_parity --no-default-features --features ui-tests -- --test-threads=1
+        run: cargo test --locked --example accessibility --test experience --test kit_parity --test boundaries --no-default-features --features ui-tests -- --test-threads=1

@@ -1,4 +1,4 @@
-//! The three modules are populated directly from the clipboard exporter.
+//! The modules are populated directly from the clipboard exporter.
 use elegant_ui::prelude::*;
 
 struct ExportForm {
@@ -160,4 +160,70 @@ fn copied_controls_compose_in_a_clean_host() {
         assert_eq!(form.saved.len(), 2, "one click and one Enter");
         assert_eq!(form.saved[0], form.saved[1]);
     });
+}
+
+#[cfg(all(test, feature = "ui-tests"))]
+#[test]
+fn copied_forms_keep_distinct_state_even_from_the_same_call_site() {
+    use std::{cell::RefCell, rc::Rc};
+    struct Pair {
+        explicit: bool,
+        reversed: bool,
+    }
+    impl Render for Pair {
+        fn render(&mut self, w: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+            let mut column = div().flex().flex_col();
+            for key in if self.reversed {
+                ["two", "one"]
+            } else {
+                ["one", "two"]
+            } {
+                column = if self.explicit {
+                    column.child(form::sample_with_id(key, cx))
+                } else {
+                    column.child(div().id(key).child(form::sample(w, cx)))
+                };
+            }
+            column
+        }
+    }
+    for explicit in [false, true] {
+        let mut app = kit::TestAppContext::single();
+        app.update(elegant_ui::init);
+        let seen = Rc::new(RefCell::new(Vec::new()));
+        let watch = seen.clone();
+        let _subscription = app.update(|cx| {
+            cx.observe_new::<InputState>(move |_, _, cx| watch.borrow_mut().push(cx.weak_entity()))
+        });
+        let (view, cx) = app.add_window_view(|_, _| Pair {
+            explicit,
+            reversed: false,
+        });
+        cx.simulate_resize(kit::size(px(640.), px(520.)));
+        let render = |cx: &mut kit::VisualTestContext| {
+            cx.update(|w, cx| {
+                w.refresh();
+                w.draw(cx).clear(cx);
+                w.draw(cx).clear(cx);
+            })
+        };
+        render(cx);
+        let fields = seen
+            .borrow()
+            .iter()
+            .filter_map(|v| v.upgrade())
+            .collect::<Vec<_>>();
+        assert_eq!(fields.len(), 2);
+        cx.update(|w, cx| fields[0].update(cx, |state, cx| state.set_value("Edited", w, cx)));
+        view.update(cx, |s, cx| {
+            s.reversed = true;
+            cx.notify()
+        });
+        render(cx);
+        assert_eq!(seen.borrow().len(), 2, "reordering must reuse both editors");
+        cx.update(|_, cx| {
+            assert_eq!(fields[0].read(cx).value().as_ref(), "Edited");
+            assert!(fields[1].read(cx).value().is_empty());
+        });
+    }
 }

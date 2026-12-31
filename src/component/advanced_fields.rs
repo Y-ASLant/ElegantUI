@@ -362,6 +362,8 @@ impl AutoComplete {
 struct Completion {
     active: Option<SharedString>,
     closed: bool,
+    anchor: std::cell::Cell<Bounds<Pixels>>,
+    scroll: ScrollHandle,
 }
 impl RenderOnce for AutoComplete {
     fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
@@ -402,12 +404,16 @@ impl RenderOnce for AutoComplete {
         };
         let input = TextField::new(&self.input)
             .with_size(self.size)
-            .placeholder(self.placeholder)
+            .placeholder(self.placeholder.clone())
             .disabled(self.disabled)
             .on_change({
                 let state = state.clone();
                 move |text, w, cx| {
-                    state.update(cx, |s, _| *s = Completion::default());
+                    state.update(cx, |s, _| {
+                        s.active = None;
+                        s.closed = false;
+                        s.scroll.set_offset(Point::default());
+                    });
                     if let Some(f) = &self.change {
                         f(text, w, cx);
                     }
@@ -415,19 +421,50 @@ impl RenderOnce for AutoComplete {
                 }
             });
         let p = Palette::current(cx);
-        let mut root = div().id(id).relative().w_full().child(input);
+        let measure = state.clone();
+        let row = height(self.size);
+        let mut root = div().id(id).relative().w_full().child(input).child(
+            canvas(
+                move |bounds, w, cx| {
+                    if measure.read(cx).anchor.replace(bounds) != bounds && open {
+                        w.defer(cx, |w, _| w.refresh());
+                    }
+                },
+                |_, _, _, _| {},
+            )
+            // A parent can stretch the wrapper to the whole window. Measure
+            // the field itself so unused space stays available for suggestions.
+            .absolute()
+            .top_0()
+            .left_0()
+            .w_full()
+            .h(row),
+        );
         if !open {
             return root;
         }
-        let layout = widgets::OptionLayout::new(height(self.size), cx);
+        let layout = widgets::OptionLayout::new(row, cx);
+        let anchor = state.read(cx).anchor.get();
+        if anchor.size.width <= px(0.) || anchor.size.height <= px(0.) {
+            return root;
+        }
+        let (bounds, _) = layout.popup_bounds(
+            anchor,
+            w.viewport_size(),
+            size(anchor.size.width, layout.height(items.len())),
+        );
         let pop = div()
             .absolute()
-            .top(height(self.size) + design::space::scaled(design::space::COMPACT))
-            .left_0()
-            .w_full()
+            .top(bounds.top())
+            .left(bounds.left())
+            .w(bounds.size.width)
+            .h(bounds.size.height)
             .id("suggestions")
+            .track_scroll(&state.read(cx).scroll)
+            .overflow_y_scroll()
             .debug_selector(|| "suggestions-list".into())
             .role(Role::ListBox)
+            .aria_label(self.placeholder)
             .occlude()
             .bg(widgets::flyout_background(p.flyout))
             .rounded(design::radius::surface())
@@ -460,9 +497,12 @@ impl RenderOnce for AutoComplete {
                     .id(value.clone())
                     .role(Role::ListBoxOption)
                     .aria_selected(i == current)
+                    .aria_position_in_set(i)
+                    .aria_size_of_set(items.len())
                     .aria_label(value.clone())
                     .debug_selector(move || format!("suggestion-{i}"))
                     .h(layout.pitch)
+                    .flex_shrink_0()
                     .flex()
                     .items_center()
                     .on_mouse_down(MouseButton::Left, move |_, w, cx| {
@@ -478,14 +518,38 @@ impl RenderOnce for AutoComplete {
                     )
             }));
         root = root
-            .child(deferred(pop).with_priority(base::POPUP_PRIORITY + 1))
+            .when(
+                w.is_a11y_active()
+                    && w.last_input_was_keyboard()
+                    && !self.input.read(cx).is_composing(),
+                |d| {
+                    d.child(
+                        LiveRegion::new("suggestion-cursor", items[current].clone())
+                            .absolute()
+                            .size(px(1.))
+                            .overflow_hidden()
+                            .text_color(transparent_black()),
+                    )
+                },
+            )
+            .child(
+                deferred(anchored().position(Point::default()).child(pop))
+                    .with_priority(base::POPUP_PRIORITY + 1),
+            )
             .capture_key_down(move |e, w, cx| {
+                if super::field::composing(&self.input, &e.keystroke.key, cx) {
+                    cx.stop_propagation();
+                    return;
+                }
                 match e.keystroke.key.as_str() {
-                    "up" => state.update(cx, |s, _| {
-                        s.active = Some(items[current.saturating_sub(1)].clone())
-                    }),
-                    "down" => state.update(cx, |s, _| {
-                        s.active = Some(items[(current + 1).min(items.len() - 1)].clone())
+                    "up" | "down" => state.update(cx, |s, _| {
+                        let index = if e.keystroke.key == "up" {
+                            current.saturating_sub(1)
+                        } else {
+                            (current + 1).min(items.len() - 1)
+                        };
+                        s.active = Some(items[index].clone());
+                        s.scroll.scroll_to_item(index);
                     }),
                     "enter" => choose(&items[current], w, cx),
                     "escape" => state.update(cx, |s, _| s.closed = true),

@@ -187,6 +187,10 @@ impl DataGridState {
         let mods = e.keystroke.modifiers;
         let command = mods.control || mods.platform;
         if self.editing {
+            if super::field::composing(&self.editor, key, cx) {
+                cx.stop_propagation();
+                return;
+            }
             match key {
                 "enter" | "tab" | "escape" => {
                     if self.finish(key != "escape", w, cx) && key == "tab" {

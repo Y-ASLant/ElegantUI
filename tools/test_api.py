@@ -124,6 +124,30 @@ class PolicyTests(unittest.TestCase):
                                env={**os.environ, "RUSTC_BOOTSTRAP": "probe"})
                 return out / "probe.json"
 
+            # The native Field must remain accepted. A different conversion
+            # target, an extra constraint, or a changed return value still fails.
+            def form_signature(name, param, output="Self"):
+                source = ("pub mod form { pub mod field { pub struct Field; } } "
+                          "use form::field::Field; pub struct Form; impl Form { "
+                          f"pub fn child(self, field: {param}) -> {output} {{ loop {{}} }} }}")
+                doc = json.loads(build(name, source).read_bytes())
+                signature, = api.signatures(doc)["probe::Form::child"]
+                return signature.replace("probe::form::field::Field", "gpui_component::form::field::Field")
+
+            old_field = form_signature("native_field", "Field")
+            widened = form_signature("wider", "impl Into<Field>")
+            self.assertTrue(api.accepts_native_field(old_field, widened))
+            self.assertFalse(api.accepts_native_field(widened, old_field))
+            for name, param, output in [
+                ("wrong_target", "impl Into<u32>", "Self"),
+                ("extra_bound", "impl Into<Field> + Send", "Self"),
+                ("lost_builder", "impl Into<Field>", "bool"),
+            ]:
+                self.assertFalse(api.accepts_native_field(old_field, form_signature(name, param, output)))
+            old_iter = form_signature("items", "impl IntoIterator<Item = Field>")
+            new_iter = form_signature("wider_items", "impl IntoIterator<Item = impl Into<Field>>")
+            self.assertTrue(api.accepts_native_field(old_iter, new_iter))
+
             original = """pub fn select(_: bool) {} pub enum Mode { A } pub trait Widget {}
                 pub struct Button { pub visible: bool }
                 impl Button { pub fn on_change(self, f: impl Fn(&u32)) {} }

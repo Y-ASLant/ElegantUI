@@ -18,7 +18,9 @@ use std::{
     time::Instant,
 };
 
-const ROW: f32 = 30.;
+fn row_height() -> Pixels {
+    design::layout::extent(30.)
+}
 const EDGE: f32 = 5.;
 const MIN_WIDTH: f32 = 66.;
 
@@ -85,7 +87,7 @@ impl Grid {
             order: (0..columns.len()).collect(),
             defaults: columns.clone(),
             columns,
-            roots: share(roots).into(),
+            roots: unique_rows(roots).0.into(),
             row_positions: None,
             ties: vec![],
             pending: None,
@@ -123,17 +125,40 @@ impl Grid {
         cx: &mut Context<Self>,
     ) {
         let key = key.into();
-        if rows.is_empty() {
-            Arc::make_mut(&mut self.children).remove(&key);
+        let (rows, keys) = unique_rows(rows);
+        let children = Arc::make_mut(&mut self.children);
+        let old = if rows.is_empty() {
+            children.remove(&key)
         } else {
-            Arc::make_mut(&mut self.children).insert(key, share(rows));
+            children.insert(key.clone(), rows)
+        };
+        if !self.children.contains_key(&key) {
+            self.collapsed.remove(&key);
+        }
+        if let Some(old) = old {
+            self.discard_rows(missing_keys(&old, &keys), cx);
         }
         self.rebuild();
         cx.notify();
     }
     pub fn replace_rows(&mut self, rows: Vec<Row>, cx: &mut Context<Self>) {
         self.invalidate_sort();
-        self.roots = share(rows).into();
+        let (rows, keys) = unique_rows(rows);
+        // Flat tables can be very large. Reuse the deduplication index and
+        // inspect only selected keys and the range anchor, not every old row.
+        let removed = if self.children.is_empty() {
+            self.selection
+                .iter()
+                .map(String::as_str)
+                .chain(self.picks.anchor())
+                .filter(|key| !keys.contains(*key))
+                .map(|key| SharedString::from(key.to_owned()))
+                .collect()
+        } else {
+            missing_keys(&self.roots, &keys)
+        };
+        self.discard_rows(removed, cx);
+        self.roots = rows.into();
         self.row_positions = None;
         self.order_roots();
         self.rebuild();
@@ -206,6 +231,8 @@ impl Grid {
     pub fn column_width(&self, i: usize) -> Option<Pixels> {
         self.columns.get(i).map(|c| c.width)
     }
+    /// Selected keys in the dataset, including temporarily filtered or folded rows.
+    /// Removing a record drops its key. Export is limited to visible rows.
     pub fn selected(&self) -> Vec<String> {
         if self.picks.holds(self.primary.as_deref()) {
             self.picks.keys().to_vec()
@@ -308,6 +335,44 @@ impl Grid {
             .set_offset(Point::default());
     }
 
+    /// Remove detached subtrees, stale range anchors and deleted selections.
+    /// Filtering and folding only change the projection and never call this.
+    fn discard_rows(
+        &mut self,
+        mut removed: HashSet<SharedString>,
+        cx: &mut Context<Self>,
+    ) -> HashSet<SharedString> {
+        if removed.is_empty() {
+            return removed;
+        }
+        if !self.children.is_empty() {
+            let mut pending = removed.iter().cloned().collect::<Vec<_>>();
+            let branches = Arc::make_mut(&mut self.children);
+            while let Some(key) = pending.pop() {
+                if let Some(rows) = branches.remove(&key) {
+                    for row in rows {
+                        if removed.insert(row.key.clone()) {
+                            pending.push(row.key.clone());
+                        }
+                    }
+                }
+            }
+        }
+        self.collapsed.retain(|key| !removed.contains(key));
+        let changed = self
+            .selection
+            .iter()
+            .any(|key| removed.contains(key.as_str()));
+        self.primary = self
+            .picks
+            .forget(self.primary.as_deref(), |key| removed.contains(key));
+        if changed {
+            self.update_selection();
+            cx.emit(GridEvent::Selection(self.selected()));
+        }
+        removed
+    }
+
     /// Replace or append roots by stable key, preserving unaffected row data.
     /// Removals are applied first. Only the last update per key is retained.
     pub fn patch_rows(
@@ -319,15 +384,31 @@ impl Grid {
         let order = self.pending.as_ref().and_then(|(s, _)| *s).or(self.sort);
         self.invalidate_sort();
         self.valid_order = false;
-        let roots = Arc::make_mut(&mut self.roots);
         if !removed.is_empty() {
-            let removed: HashSet<_> = removed.iter().collect();
-            roots.retain(|r| !removed.contains(&r.key));
-            Arc::make_mut(&mut self.children).retain(|k, _| !removed.contains(k));
-        }
-        if !removed.is_empty() {
+            let removed: HashSet<_> = removed.iter().cloned().collect();
+            Arc::make_mut(&mut self.roots).retain(|row| !removed.contains(&row.key));
+            let removed = self.discard_rows(removed, cx);
+            if !self.children.is_empty() {
+                let collapsed = &mut self.collapsed;
+                Arc::make_mut(&mut self.children).retain(|parent, rows| {
+                    rows.retain(|row| !removed.contains(&row.key));
+                    if rows.is_empty() {
+                        collapsed.remove(parent);
+                        return false;
+                    }
+                    true
+                });
+            }
             self.row_positions = None;
+            // Keep the old order usable until the background job finishes,
+            // without exposing deleted rows or rerunning filters on the UI thread.
+            Rc::make_mut(&mut self.shown).retain(|item| !removed.contains(&item.row.key));
+            self.cursor = self
+                .primary
+                .as_deref()
+                .and_then(|key| self.shown.iter().position(|item| item.row.key() == key));
         }
+        let roots = Arc::make_mut(&mut self.roots);
         let positions = self.row_positions.get_or_insert_with(|| {
             roots
                 .iter()
@@ -480,19 +561,11 @@ impl Grid {
         self.install(self.projection(self.sort).collect(rows, shown));
     }
     fn install(&mut self, shown: Vec<Visible>) {
-        if self.primary.is_some() {
-            // A temporarily hidden single selection is kept by Picks.
-            if !self.picks.is_empty() {
-                let keys: HashSet<_> = shown.iter().map(|v| v.row.key()).collect();
-                self.primary = self
-                    .picks
-                    .retain(self.primary.as_deref(), |key| keys.contains(key));
-            }
-            self.cursor = shown
-                .iter()
-                .position(|v| Some(v.row.key()) == self.primary.as_deref());
-            self.update_selection();
-        }
+        // A projection may change without the underlying selection changing.
+        self.cursor = self
+            .primary
+            .as_deref()
+            .and_then(|key| shown.iter().position(|v| v.row.key() == key));
         self.shown = Rc::new(shown);
     }
 
@@ -544,9 +617,10 @@ impl Grid {
         let m = event.keystroke.modifiers;
         let at = self.cursor;
         let last = self.shown.len().saturating_sub(1);
-        let page = (f32::from(self.vertical.0.borrow().base_handle.bounds().size.height) / ROW)
-            .floor()
-            .max(1.) as usize;
+        let page = (f32::from(self.vertical.0.borrow().base_handle.bounds().size.height)
+            / f32::from(row_height()))
+        .floor()
+        .max(1.) as usize;
         match event.keystroke.key.as_str() {
             "a" if self.multi && (m.control || m.platform) => {
                 let order = self
@@ -795,10 +869,17 @@ fn stable_sort(rows: &mut [Arc<Row>], order: Sort) -> Vec<std::ops::Range<usize>
     ties
 }
 
-fn share(mut rows: Vec<Row>) -> Vec<Arc<Row>> {
+fn unique_rows(mut rows: Vec<Row>) -> (Vec<Arc<Row>>, HashSet<SharedString>) {
     let mut seen = HashSet::with_capacity(rows.len());
     rows.retain(|r| seen.insert(r.key.clone()));
-    rows.into_iter().map(Arc::new).collect()
+    (rows.into_iter().map(Arc::new).collect(), seen)
+}
+
+fn missing_keys(old: &[Arc<Row>], keys: &HashSet<SharedString>) -> HashSet<SharedString> {
+    old.iter()
+        .filter(|row| !keys.contains(&row.key))
+        .map(|row| row.key.clone())
+        .collect()
 }
 fn field(row: &Row, column: usize) -> &str {
     if column == 0 {
@@ -841,7 +922,7 @@ impl Render for Grid {
         let columns = &columns[first..end];
         let shift = shift + skipped;
         let header = div()
-            .h(px(34.))
+            .h(design::layout::extent(34.))
             .flex_shrink_0()
             .flex()
             .border_b_1()
@@ -867,6 +948,7 @@ impl Render for Grid {
             .collect::<Vec<_>>();
         let owner = cx.weak_entity();
         let row_count = data.len();
+        let pitch = row_height();
         let list = uniform_list("grid-rows", data.len(), move |range, _, _| {
             range
                 .map(|i| {
@@ -876,6 +958,7 @@ impl Render for Grid {
                     let chosen = selected.contains(row.key());
                     let expand = owner.clone();
                     let pick = owner.clone();
+                    let pick_key = key.clone();
                     let closed = item.closed;
                     div()
                         .id(key.clone())
@@ -888,7 +971,7 @@ impl Render for Grid {
                         .relative()
                         .flex()
                         .items_center()
-                        .h(px(ROW))
+                        .h(pitch)
                         .rounded(design::radius::inset())
                         .whitespace_nowrap()
                         .map(|d| {
@@ -982,8 +1065,14 @@ impl Render for Grid {
                         )
                         .on_click(move |ev, w, cx| {
                             let _ = pick.update(cx, |grid, cx| {
-                                grid.focus.focus(w, cx);
-                                grid.choose(i, ev.modifiers(), cx);
+                                if grid
+                                    .shown
+                                    .get(i)
+                                    .is_some_and(|item| item.row.key == pick_key)
+                                {
+                                    grid.focus.focus(w, cx);
+                                    grid.choose(i, ev.modifiers(), cx);
+                                }
                             });
                         })
                 })

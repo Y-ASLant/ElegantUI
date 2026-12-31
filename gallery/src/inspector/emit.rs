@@ -181,9 +181,9 @@ impl Props {
         chain
     }
 
-    fn sample_source(&self) -> Option<String> {
+    fn sample_source(&self) -> Option<(String, bool)> {
         if self.picker() {
-            return Some(self.select_source());
+            return Some((self.select_source(), true));
         }
         let name = sample_name(self.id)?;
         let source = samples::source()?;
@@ -217,6 +217,7 @@ impl Props {
         for slot in 0..self.items.len() {
             replacements.push((format!(".nested(props, {slot})"), self.child_edits(slot)));
         }
+        let scoped = body.contains(".use_keyed_state(") || helper.contains(".use_keyed_state(");
         let mut rest = body;
         let mut body = String::new();
         while let Some((offset, token, value)) = replacements
@@ -229,8 +230,11 @@ impl Props {
             rest = &rest[offset + token.len()..];
         }
         body.push_str(rest);
-        Some(format!(
-            "pub fn sample<V: Render>({window}: &mut Window, {context}: &mut Context<V>) -> {body}\n{helper}\n"
+        Some((
+            format!(
+                "pub fn sample<V: Render>({window}: &mut Window, {context}: &mut Context<V>) -> {body}\n{helper}\n"
+            ),
+            scoped,
         ))
     }
 
@@ -263,7 +267,30 @@ impl Props {
     }
 
     pub(super) fn component_source(&self) -> String {
-        if let Some(source) = self.sample_source() {
+        if let Some((source, scoped)) = self.sample_source() {
+            let source = if scoped {
+                // Build during layout so an enclosing row's ID also scopes state.
+                let body = source
+                    .strip_prefix("pub fn sample")
+                    .expect("sample builder");
+                format!(
+                    r#"#[track_caller]
+pub fn sample<V: Render>(_w: &mut Window, cx: &mut Context<V>) -> kit::AnyElement {{
+    sample_with_id(core::panic::Location::caller(), cx)
+}}
+
+/// For loops and reorderable lists, pass a stable business key.
+pub fn sample_with_id<V: Render>(
+    id: impl Into<ElementId>, cx: &Context<V>,
+) -> kit::AnyElement {{
+    layout::instance(id, cx, |w, cx| build_sample(w, cx).into_any_element())
+}}
+
+fn build_sample{body}"#
+                )
+            } else {
+                source
+            };
             return format!("use elegant_ui::prelude::*;\n\n{source}");
         }
         if self.kind == Scenario {

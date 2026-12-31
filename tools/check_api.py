@@ -272,12 +272,57 @@ def signatures(doc):
     return result
 
 
+def accepts_native_field(original, candidate):
+    """Validate the one-way widening from Kit Field to impl Into<Kit Field>.
+
+    Compare exact argument types (including iterator Item) and retain the
+    receiver, return type, header and every explicit generic constraint.
+    """
+    old_sig, old_params, old_header = json.loads(original)
+    new_sig, new_params, new_header = json.loads(candidate)
+    if old_header != new_header or old_params["where_predicates"] != new_params["where_predicates"]:
+        return False
+    params = old_params["params"] + new_params["params"]
+    if not all(p["kind"].get("type", {}).get("is_synthetic") for p in params):
+        return False
+    field = {"resolved_path": {"path": "gpui_component::form::field::Field", "args": None}}
+
+    def bound(path, args, constraints):
+        return {"impl_trait": [{"trait_bound": {
+            "generic_params": [], "modifier": "none",
+            "trait": {"path": path, "args": {"angle_bracketed": {
+                "args": args, "constraints": constraints}}},
+        }}]}
+
+    def iterator(item):
+        return bound("core::iter::traits::collect::IntoIterator", [], [
+            {"name": "Item", "args": None, "binding": {"equality": {"type": item}}}
+        ])
+
+    converted = bound("core::convert::Into", [{"type": field}], [])
+    for previous, widened in [(field, converted), (iterator(field), iterator(converted))]:
+        if old_sig["inputs"] == [{"generic": "Self"}, previous]:
+            return new_sig == {**old_sig, "inputs": [{"generic": "Self"}, widened]}
+    return False
+
+
 def check_signatures(old, new):
     before, after = signatures(old), signatures(new)
-    # Path removals and public re-exports are resolved by cargo-semver-checks.
-    # Also retain trait implementations whose associated value type is public.
-    changed = [name for name, types in before.items()
-               if (name in after or " as " in name) and not types <= after.get(name, set())]
+    # cargo-semver-checks handles path removals and public re-exports.
+    # Require an exact match for all other changes, including trait impls.
+    changed = []
+    for name, types in before.items():
+        if name not in after and " as " not in name:
+            continue
+        candidates = after.get(name, set())
+        for original in types - candidates:
+            if name in {"elegant_ui::component::Form::child", "elegant_ui::component::Form::children"} and any(
+                accepts_native_field(original, candidate) for candidate in candidates
+            ):
+                print(f"Verified native Field input retained by {name}")
+                continue
+            changed.append(name)
+            break
     if changed:
         raise ValueError("Changed public signatures:\n" + "\n".join(sorted(changed)))
     print(f"Checked {len(before)} signature groups", flush=True)

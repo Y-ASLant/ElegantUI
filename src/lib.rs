@@ -153,11 +153,16 @@ pub fn apply(mode: kit::component::ThemeMode, window: &mut Window, cx: &mut App)
     theme::apply(mode, window, cx);
     scrollbar::style_library(Palette::current(cx).dark, cx);
 }
+struct WidgetSlot {
+    focus: FocusHandle,
+    anchor: Rc<Cell<Bounds<Pixels>>>,
+    mounted: bool,
+}
+
 struct Navigation {
     located: Option<(String, Instant)>,
     palette: Palette,
-    anchors: Rc<RefCell<HashMap<SharedString, Bounds<Pixels>>>>,
-    widget_focus: RefCell<HashMap<SharedString, FocusHandle>>,
+    widgets: RefCell<HashMap<SharedString, WidgetSlot>>,
     icon_motions: icon_motion::IconMotions,
 }
 struct Overlay<T: 'static> {
@@ -193,8 +198,7 @@ impl<T: 'static> Surface<T> {
             nav: Navigation {
                 located: None,
                 palette: Palette::current(cx),
-                anchors: Default::default(),
-                widget_focus: Default::default(),
+                widgets: Default::default(),
                 icon_motions: Default::default(),
             },
             overlay: Overlay {
@@ -244,6 +248,10 @@ impl<T: 'static> Render for Surface<T> {
         {
             self.overlay.select_leaving = None;
         }
+        let panel = self.panel_layer(window, cx);
+        let menu = self.menu_layer(window, cx);
+        let toasts = self.toast_layer(window, cx);
+        self.finish_widgets(window);
         div()
             .relative()
             .size_full()
@@ -251,9 +259,9 @@ impl<T: 'static> Render for Surface<T> {
             .text_color(self.nav.palette.ink)
             .text_size(crate::design::typography::body())
             .child(content)
-            .children(self.panel_layer(window, cx))
-            .children(self.menu_layer(window, cx))
-            .children(self.toast_layer(window, cx))
+            .children(panel)
+            .children(menu)
+            .children(toasts)
             .children(self.select_overlay(window, cx))
     }
 }

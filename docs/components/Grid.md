@@ -4,9 +4,9 @@
 
 ## 使用与默认行为 · Usage and defaults
 
-构造时传入行与列，选择依赖稳定行键。点击打开数据，拖动滚动条或点击表头排序。评分列使用自定义热力规则。
+选择依赖稳定行键。筛选与折叠保留选择，删除记录清除对应选择。点击打开数据，拖动滚动条或点击表头排序。评分列使用自定义热力规则。
 
-The first column remains pinned. Use background scheduling for large data and retain row keys.
+The first column stays pinned. Filtering preserves selected keys. Deleting rows clears their selection.
 
 Scroll and sort a grid with twenty thousand records.
 
@@ -14,13 +14,23 @@ Scroll and sort a grid with twenty thousand records.
 
 ## 最小示例 · Example
 
-在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
-Call `sample` in a GPUI view. Give sibling instances unique IDs.
+单个示例调用 `sample(w, cx)`。循环和可重排列表中使用 `sample_with_id(key, cx)`，传入稳定的业务键。
+Use `sample(w, cx)` once or `sample_with_id(key, cx)` with a stable key in a loop or reorderable list.
 
 ```rust
 use elegant_ui::prelude::*;
 
-pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+#[track_caller]
+pub fn sample<V: Render>(_w: &mut Window, cx: &mut Context<V>) -> kit::AnyElement {
+    sample_with_id(core::panic::Location::caller(), cx)
+}
+
+/// For loops and reorderable lists, pass a stable business key.
+pub fn sample_with_id<V: Render>(id: impl Into<ElementId>, cx: &Context<V>) -> kit::AnyElement {
+    layout::instance(id, cx, |w, cx| build_sample(w, cx).into_any_element())
+}
+
+fn build_sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
     let grid = w.use_keyed_state("large", cx, |_, cx| {
         Grid::new(
             vec![Column::new("title", "文档", px(200.))],
@@ -40,7 +50,17 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
 ```rust
 use elegant_ui::prelude::*;
 
-pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+#[track_caller]
+pub fn sample<V: Render>(_w: &mut Window, cx: &mut Context<V>) -> kit::AnyElement {
+    sample_with_id(core::panic::Location::caller(), cx)
+}
+
+/// For loops and reorderable lists, pass a stable business key.
+pub fn sample_with_id<V: Render>(id: impl Into<ElementId>, cx: &Context<V>) -> kit::AnyElement {
+    layout::instance(id, cx, |w, cx| build_sample(w, cx).into_any_element())
+}
+
+fn build_sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
     let grid = w.use_keyed_state("large", cx, |_, cx| {
         Grid::new(
             vec![Column::new("title", "Documents", px(200.))],

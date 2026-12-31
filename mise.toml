@@ -63,7 +63,7 @@ run = "cargo run --locked --example accessibility --no-default-features --"
 [tasks.accessibility-check]
 description = "回放组合输入、焦点、读屏语义、缩放和触摸手势"
 run = [
-  "cargo test --locked --features ui-tests --test fluent --test kit_parity --example accessibility -- --test-threads=1",
+  "cargo test --locked --features ui-tests --test fluent --test kit_parity --test boundaries --example accessibility -- --test-threads=1",
   "cargo test --locked -p elegant-ui-gallery --features ui-tests --lib -- touch_ divider_clamps inspector_announces --test-threads=1",
 ]
 

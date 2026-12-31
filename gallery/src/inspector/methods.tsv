@@ -516,9 +516,9 @@ Form	new	constructor	pub fn new(id: impl Into<ElementId>) -> Self	id		pub fn cre
 Form	horizontal	px	pub fn horizontal(self, label_width: Pixels) -> Self			-
 Form	label_layout	axis	pub fn label_layout(self, axis: Axis) -> Self			-
 Form	label_width	px	pub fn label_width(self, width: Pixels) -> Self			-
-Form	children	template	pub fn children(self, fields: impl IntoIterator<Item = FormField>) -> Self			pub fn configure(\n    control: Form,\n    fields: impl IntoIterator<Item = FormField>,\n) -> Form {\n    control.children(fields)\n}
+Form	children	template	pub fn children( self, fields: impl IntoIterator<Item = impl Into<Field>>, ) -> Self			pub fn configure(\n    control: Form,\n    fields: impl IntoIterator<Item = impl Into<kit::component::form::Field>>,\n) -> Form {\n    control.children(fields)\n}
 Form	columns	count	pub fn columns(self, count: usize) -> Self			-
-Form	child	template	pub fn child(self, field: FormField) -> Self			pub fn configure(control: Form, field: FormField) -> Form {\n    control.child(field)\n}
+Form	child	template	pub fn child(self, field: impl Into<Field>) -> Self			pub fn configure(\n    control: Form,\n    field: impl Into<kit::component::form::Field>,\n) -> Form {\n    control.child(field)\n}
 Form	field	template	pub fn field( self, label: impl Into<SharedString>, control: impl IntoElement, ) -> Self			pub fn configure(\n    form: Form,\n    label: impl Into<SharedString>,\n    control: impl IntoElement,\n) -> Form {\n    form.field(label, control)\n}
 Form	footer	text	pub fn footer(self, view: impl IntoElement) -> Self			-
 Form	on_submit	event	pub fn on_submit( self, label: impl Into<SharedString>, submit: impl Fn(&mut Window, &mut App) + 'static, ) -> Self			pub fn listen(control: Form) -> Form {\n    control.on_submit("Save", |_window, _cx| {\n        eprintln!("Form.on_submit");\n    })\n}
@@ -526,21 +526,21 @@ Form	with_size	quick	fn with_size(self, size: impl Into<ControlSize>) -> Self		S
 Form	xsmall	alias	fn xsmall(self) -> Self		Sizable	-
 Form	small	alias	fn small(self) -> Self		Sizable	-
 Form	large	alias	fn large(self) -> Self		Sizable	-
-FormField	new	constructor	pub fn new() -> Field			pub fn create() -> FormField {\n    FormField::new()\n}
-FormField	label	text	pub fn label(self, label: impl Into<FieldBuilder>) -> Field			-
-FormField	label_indent	bool	pub fn label_indent(self, indent: bool) -> Field			-
-FormField	label_fn	slot2	pub fn label_fn<F, E>(self, label: F) -> Field where E: IntoElement, F: Fn(&mut Window, &mut App) -> E + 'static,			-
-FormField	description	text	pub fn description(self, description: impl Into<FieldBuilder>) -> Field			-
-FormField	description_fn	slot2	pub fn description_fn<F, E>(self, description: F) -> Field where E: IntoElement, F: Fn(&mut Window, &mut App) -> E + 'static,			-
-FormField	error	text	pub fn error(self, error: impl Into<SharedString>) -> Field			-
-FormField	visible	bool	pub fn visible(self, visible: bool) -> Field			-
-FormField	required	bool	pub fn required(self, required: bool) -> Field			-
-FormField	items_start	flag	pub fn items_start(self) -> Field			-
-FormField	items_end	flag	pub fn items_end(self) -> Field			-
-FormField	items_center	flag	pub fn items_center(self) -> Field			-
-FormField	col_span	count	pub fn col_span(self, col_span: u16) -> Field			-
-FormField	col_start	count	pub fn col_start(self, col_start: i16) -> Field			-
-FormField	col_end	count	pub fn col_end(self, col_end: i16) -> Field			-
+FormField	new	constructor	pub fn new() -> Self			pub fn create() -> FormField {\n    FormField::new()\n}
+FormField	label	text	pub fn label(self, label: impl Into<FieldBuilder>) -> Self			-
+FormField	label_fn	slot2	pub fn label_fn<F, E>(self, label: F) -> Self where E: IntoElement, F: Fn(&mut Window, &mut App) -> E + 'static,			-
+FormField	description_fn	slot2	pub fn description_fn<F, E>(self, description: F) -> Self where E: IntoElement, F: Fn(&mut Window, &mut App) -> E + 'static,			-
+FormField	required	bool	pub fn required(self, value: bool) -> Self			-
+FormField	error	text	pub fn error(self, error: impl Into<SharedString>) -> Self			-
+FormField	label_indent	bool	pub fn label_indent(self, indent: bool) -> Self			-
+FormField	description	text	pub fn description(self, description: impl Into<FieldBuilder>) -> Self			-
+FormField	visible	bool	pub fn visible(self, visible: bool) -> Self			-
+FormField	col_span	count	pub fn col_span(self, col_span: u16) -> Self			-
+FormField	col_start	count	pub fn col_start(self, col_start: i16) -> Self			-
+FormField	col_end	count	pub fn col_end(self, col_end: i16) -> Self			-
+FormField	items_start	flag	pub fn items_start(self) -> Self			-
+FormField	items_center	flag	pub fn items_center(self) -> Self			-
+FormField	items_end	flag	pub fn items_end(self) -> Self			-
 Grid	new	constructor	pub fn new( columns: Vec<Column>, roots: Vec<Row>, cx: &mut Context<'_, Self>, ) -> Self	columns,roots,cx		pub fn create(\n    columns: Vec<Column>,\n    roots: Vec<Row>,\n    cx: &mut Context<'_, Grid>,\n) -> Grid {\n    Grid::new(columns, roots, cx)\n}
 Grid	multi_select	bool	pub fn multi_select(self, enabled: bool) -> Self			-
 Grid	set_children	runtime	pub fn set_children( &mut self, key: impl Into<SharedString>, rows: Vec<Row>, cx: &mut Context<'_, Self>, )			-

@@ -268,7 +268,7 @@ fn arc_start(elapsed: Duration) -> f32 {
 
 impl RenderOnce for Spinner {
     fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
-        let color = self.color.unwrap_or_else(|| Palette::current(cx).accent);
+        let color = control_color(self.color).unwrap_or_else(|| Palette::current(cx).accent);
         let track = color.opacity(crate::design::opacity::TRACK);
         let size = match self.size {
             ControlSize::Size(s) => f32::from(s).max(6.),

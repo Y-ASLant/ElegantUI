@@ -147,7 +147,7 @@ def verify(data, workspace):
         verify_hosted(hosted, workspace / "hosted")
     # This project does not depend on a gallery model or a direct GPUI dependency.
     sources = (ROOT / "tools/consumer.rs").read_text(encoding="utf8")
-    for name in ["input", "button", "select"]:
+    for name in ["input", "button", "select", "form"]:
         sources += f"\npub mod {name} {{\n{data[name]['component']}\n}}\n"
     (out / "workflow.rs").write_text(sources, encoding="utf8")
     topics = list(

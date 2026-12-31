@@ -87,7 +87,7 @@ impl RenderOnce for Textarea {
         let pad = (height(self.size) * 0.2).clamp(px(4.), px(10.));
         let inset = design::space::scaled(design::space::FIELD);
         let label = self.label.unwrap_or_else(|| self.placeholder.clone());
-        div()
+        field::guard_ime(div(), &self.state)
             .relative()
             .w_full()
             .when(self.disabled, |d| d.opacity(design::opacity::DISABLED))

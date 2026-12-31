@@ -41,6 +41,37 @@ pub fn spacer() -> Div {
     div().flex_1().min_w_0().min_h_0()
 }
 
+/// Build a keyed subtree during layout, after the ancestors' IDs are in scope.
+/// Use a stable data key in loops, so reordering does not move local input state.
+pub fn instance<V: Render>(
+    id: impl Into<ElementId>,
+    cx: &Context<V>,
+    build: impl FnOnce(&mut Window, &mut Context<V>) -> AnyElement + 'static,
+) -> AnyElement {
+    div()
+        .id(id)
+        .min_w_0()
+        .child(Instance {
+            owner: cx.entity(),
+            build,
+        })
+        .into_any_element()
+}
+
+#[derive(IntoElement)]
+struct Instance<V: Render, F: FnOnce(&mut Window, &mut Context<V>) -> AnyElement + 'static> {
+    owner: Entity<V>,
+    build: F,
+}
+
+impl<V: Render, F: FnOnce(&mut Window, &mut Context<V>) -> AnyElement + 'static> RenderOnce
+    for Instance<V, F>
+{
+    fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
+        self.owner.update(cx, |_, cx| (self.build)(w, cx))
+    }
+}
+
 pub fn panel(p: Palette) -> Div {
     div()
         .relative()

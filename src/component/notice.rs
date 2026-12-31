@@ -97,10 +97,11 @@ impl RenderOnce for Badge {
         } else {
             8.
         }) * scale;
-        let fill = self.color.unwrap_or_else(|| tone(self.status, p));
+        let custom = control_color(self.color);
+        let fill = custom.unwrap_or_else(|| tone(self.status, p));
         let ink = match self.status {
-            Status::Error if self.color.is_none() => p.on_danger,
-            Status::Busy if self.color.is_none() => p.on_accent,
+            Status::Error if custom.is_none() => p.on_danger,
+            Status::Busy if custom.is_none() => p.on_accent,
             _ => theme::legible_ink(fill, p.background),
         };
         let mark = div()
@@ -252,8 +253,9 @@ impl Tag {
 impl RenderOnce for Tag {
     fn render(self, _: &mut Window, cx: &mut App) -> impl IntoElement {
         let p = Palette::current(cx);
-        let color = self.color.unwrap_or_else(|| tone(self.status, p));
-        let neutral = self.color.is_none() && self.status == Status::Neutral;
+        let custom = control_color(self.color);
+        let color = custom.unwrap_or_else(|| tone(self.status, p));
+        let neutral = custom.is_none() && self.status == Status::Neutral;
         use crate::design::{self, radius, space};
         let h = (height(self.size) - space::ICON_TEXT).max(px(20.));
         let border = design::border_width();
@@ -593,7 +595,8 @@ impl Progress {
 impl RenderOnce for Progress {
     fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
         let p = Palette::current(cx);
-        let color = self.color.unwrap_or_else(|| tone(self.status, p));
+        let custom = control_color(self.color);
+        let color = custom.unwrap_or_else(|| tone(self.status, p));
         let h = match self.size {
             ControlSize::XSmall | ControlSize::Small => px(2.),
             ControlSize::Medium => px(3.),

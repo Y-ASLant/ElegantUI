@@ -138,6 +138,30 @@ impl Picks {
         self.keep(rows, key)
     }
 
+    pub(crate) fn anchor(&self) -> Option<&str> {
+        self.anchor.as_deref()
+    }
+
+    /// Data deletion is permanent, unlike a filtered or collapsed row.
+    pub(crate) fn forget(
+        &mut self,
+        focus: Option<&str>,
+        removed: impl Fn(&str) -> bool,
+    ) -> Option<String> {
+        if self.anchor.as_deref().is_some_and(&removed) {
+            self.anchor = None;
+        }
+        self.keys.retain(|key| !removed(key));
+        let next = focus
+            .filter(|key| !removed(key))
+            .map(str::to_owned)
+            .or_else(|| self.keys.last().cloned());
+        if self.keys.len() < 2 {
+            self.keys.clear();
+        }
+        next
+    }
+
     /// Keeps the picks the list still shows (`shown`), after a search, a fold
     /// or a process that exited, and returns the row to select. A single
     /// selection is left to the list, which keeps a selected row it hides.

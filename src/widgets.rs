@@ -37,6 +37,13 @@ pub(crate) struct Toast<T: 'static> {
     pub(crate) leaving: Option<Instant>,
 }
 
+// A trigger renews its binding on each render. A menu that was explicitly
+// relisted can have different rows from the ones still shown in the trigger.
+struct SelectBinding<T: 'static> {
+    current: Cell<Option<Pick<T>>>,
+    original: Option<(Vec<String>, Option<usize>)>,
+}
+
 /// A drop-down list that is open, and where its button is.
 pub struct OpenSelect<T: 'static> {
     pub(crate) id: SharedString,
@@ -48,6 +55,8 @@ pub struct OpenSelect<T: 'static> {
     pub(crate) active: usize,
     pub(crate) anchor: Bounds<Pixels>,
     pub(crate) pick: Pick<T>,
+    // A manually opened popup has no owning trigger.
+    binding: Option<SelectBinding<T>>,
     pub(crate) opened: Instant,
     pub(crate) scroll: ScrollHandle,
     /// An option that acts even while it is the selected one (one opening a
@@ -84,6 +93,11 @@ impl<T: 'static> OpenSelect<T> {
         listing: bool,
     ) {
         let same = options == self.options;
+        if let Some(binding) = &mut self.binding
+            && binding.original.is_none()
+        {
+            binding.original = Some((std::mem::take(&mut self.options), self.selected));
+        }
         self.options = options;
         self.selected = selected;
         self.pick = pick;
@@ -298,6 +312,42 @@ impl OptionLayout {
 
     pub(crate) fn height(self, count: usize) -> Pixels {
         self.pitch * count as f32 + (self.border + self.vertical) * 2.
+    }
+
+    /// Position a popup in window coordinates. Use the space above its trigger
+    /// if it cannot fit below, and constrain both axes to the viewport.
+    pub(crate) fn popup_bounds(
+        self,
+        trigger: Bounds<Pixels>,
+        viewport: Size<Pixels>,
+        wanted: Size<Pixels>,
+    ) -> (Bounds<Pixels>, bool) {
+        let margin = px(8.).min(viewport.width / 2.).min(viewport.height / 2.);
+        let gap = px(4.);
+        let below = viewport.height - margin - trigger.bottom() - gap;
+        let above = trigger.top() - margin - gap;
+        let flip = below < wanted.height && above > below;
+        let height = wanted
+            .height
+            .min(if flip { above } else { below }.max(px(12.)))
+            .min(viewport.height - margin * 2.)
+            .max(px(0.));
+        let width = wanted.width.min(viewport.width - margin * 2.).max(px(0.));
+        let x = if self.rtl {
+            trigger.right() - width
+        } else {
+            trigger.left()
+        };
+        let y = if flip {
+            trigger.top() - gap - height
+        } else {
+            trigger.bottom() + gap
+        };
+        let origin = point(
+            x.min(viewport.width - margin - width).max(margin),
+            y.min(viewport.height - margin - height).max(margin),
+        );
+        (Bounds::new(origin, size(width, height)), flip)
     }
 
     pub(crate) fn face(self, p: Palette, selected: bool, active: bool) -> Stateful<Div> {
@@ -655,14 +705,43 @@ impl<T: 'static> Surface<T> {
         button.build(self.nav.palette)
     }
 
-    /// A persistent focus handle for a control drawn every frame.
+    /// Stable while the control is drawn. Request it on every render.
     pub fn focus_for(&self, id: &str, cx: &App) -> FocusHandle {
-        self.nav
-            .widget_focus
-            .borrow_mut()
-            .entry(SharedString::from(id.to_owned()))
-            .or_insert_with(|| cx.focus_handle())
+        self.widget_slot(SharedString::from(id.to_owned()), cx)
+            .focus
             .clone()
+    }
+
+    fn widget_slot(&self, id: SharedString, cx: &App) -> std::cell::RefMut<'_, WidgetSlot> {
+        std::cell::RefMut::map(self.nav.widgets.borrow_mut(), |widgets| {
+            let slot = widgets.entry(id).or_insert_with(|| WidgetSlot {
+                focus: cx.focus_handle(),
+                anchor: Default::default(),
+                mounted: false,
+            });
+            slot.mounted = true;
+            slot
+        })
+    }
+
+    pub(crate) fn finish_widgets(&mut self, window: &Window) {
+        let widgets = self.nav.widgets.get_mut();
+        widgets.retain(|_, slot| std::mem::take(&mut slot.mounted));
+        if let Some(open) = &mut self.overlay.select
+            && open.window == window.window_handle().window_id()
+            && let Some(binding) = &open.binding
+        {
+            if let Some(pick) = binding.current.take() {
+                open.pick = pick;
+                if let Some(slot) = widgets.get(&open.id) {
+                    open.anchor = slot.anchor.get();
+                }
+            } else {
+                // Never animate an obsolete menu or invoke its captured handler.
+                self.overlay.select = None;
+                self.overlay.select_leaving = None;
+            }
+        }
     }
 
     /// The toggle itself: 40×20, outline only when off, accent when on; the
@@ -858,12 +937,32 @@ impl<T: 'static> Surface<T> {
     ) -> AnyElement {
         let id: SharedString = id.into();
         let p = self.nav.palette;
-        let open = self.overlay.select.as_ref().is_some_and(|s| s.id == id);
         let name = name.into();
-        let focus = self.focus_for(&id, cx);
+        let (focus, anchor) = {
+            let slot = self.widget_slot(id.clone(), cx);
+            (slot.focus.clone(), slot.anchor.clone())
+        };
         let pick: Pick<T> = Rc::new(pick);
-        let anchors = self.nav.anchors.clone();
-        let anchor_id = id.clone();
+        let open = !disabled
+            && self.overlay.select.as_ref().is_some_and(|open| {
+                if open.id != id {
+                    return false;
+                }
+                if let Some(binding) = &open.binding {
+                    let same = open.options == options && open.selected == selected;
+                    if let Some((initial, index)) = &binding.original {
+                        if !same && (*initial != options || *index != selected) {
+                            return false;
+                        }
+                        binding.current.set(Some(open.pick.clone()));
+                    } else if same {
+                        binding.current.set(Some(pick.clone()));
+                    } else {
+                        return false;
+                    }
+                }
+                true
+            });
         let border = crate::design::border_width();
         let field = crate::design::space::scaled(crate::design::space::FIELD);
         let toggle: Handler<T> = {
@@ -871,6 +970,9 @@ impl<T: 'static> Surface<T> {
             let name = name.clone();
             let options = options.clone();
             Rc::new(move |this, window, cx| {
+                if disabled {
+                    return;
+                }
                 if this.overlay.select.as_ref().is_some_and(|s| s.id == id) {
                     this.close_select();
                 } else {
@@ -884,6 +986,10 @@ impl<T: 'static> Surface<T> {
                     );
                     if let Some(open) = &mut this.overlay.select {
                         open.name = name.clone();
+                        open.binding = Some(SelectBinding {
+                            current: Cell::new(None),
+                            original: None,
+                        });
                     }
                     if let Some(opening) = &opening {
                         opening(this, window, cx);
@@ -990,9 +1096,7 @@ impl<T: 'static> Surface<T> {
             .child(
                 canvas(
                     move |bounds, _, _| {
-                        anchors
-                            .borrow_mut()
-                            .insert(anchor_id, bounds.dilate(border));
+                        anchor.set(bounds.dilate(border));
                     },
                     |_, _, _, _| {},
                 )
@@ -1092,10 +1196,10 @@ impl<T: 'static> Surface<T> {
         let id = id.into();
         let anchor = self
             .nav
-            .anchors
+            .widgets
             .borrow()
             .get(&id)
-            .copied()
+            .map(|slot| slot.anchor.get())
             .unwrap_or_default();
         let mut open = OpenSelect {
             id,
@@ -1110,6 +1214,7 @@ impl<T: 'static> Surface<T> {
             scroll: ScrollHandle::new(),
             again,
             listing: false,
+            binding: None,
         };
         open.activate(selected.unwrap_or(0));
         self.overlay.select = Some(open);
@@ -1129,6 +1234,9 @@ impl<T: 'static> Surface<T> {
         let Some(open) = &mut self.overlay.select else {
             return false;
         };
+        if open.window != window.window_handle().window_id() {
+            return false;
+        }
         let last = open.options.len().saturating_sub(1);
         match key {
             "up" => open.activate(open.active.saturating_sub(1)),
@@ -1166,7 +1274,7 @@ impl<T: 'static> Surface<T> {
         };
         // An option listed before the list opened may name what is gone
         // since: the list stays open until those listed again take its place.
-        if open.listing {
+        if open.listing || open.window != window.window_handle().window_id() {
             return;
         }
         self.close_select();
@@ -1175,7 +1283,12 @@ impl<T: 'static> Surface<T> {
         };
         let pick = open.pick.clone();
         let index = index.unwrap_or(open.active);
-        let focus = self.nav.widget_focus.borrow().get(&open.id).cloned();
+        let focus = self
+            .nav
+            .widgets
+            .borrow()
+            .get(&open.id)
+            .map(|slot| slot.focus.clone());
         if let Some(focus) = focus {
             focus.focus(window, cx);
         }
@@ -1430,6 +1543,7 @@ mod select_tests {
             scroll: ScrollHandle::new(),
             again: None,
             listing: false,
+            binding: None,
         };
         open.activate(8);
         let window = cx.add_window(|_, _| Options(open.scroll.clone()));

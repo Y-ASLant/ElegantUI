@@ -8,7 +8,11 @@
 
 - [配置面板](docs/gallery-guide.md)按类型显示构造参数、公开方法和扩展特征。选择组合子项后按稳定键编辑。面板与导出的片段共用构建参数，复制接入示例可得到独立的 Rust 函数。
 - `Select` 的高亮和确认分开处理。普通列表把当前候选报告为活动后代。搜索列表保留输入焦点，用状态区域报告键盘高亮。没有正在组字的文本时，`Esc` 关闭列表并恢复触发器焦点，取消时不提交新键。自定义行使用 `aria_position_in_set` 时从零计数，`base::Tab::set_position` 从一计数。
-- `Surface::select` 将焦点保留在触发器，向辅助工具提供当前值和展开状态。键盘移动时单独报告高亮选项，只有确认才更新选中值。
+- `Surface::select` 将焦点保留在触发器，向辅助工具提供当前值和展开状态。键盘移动单独报告高亮。常规下拉框打开后，触发器被禁用、移除或选项快照失效时自动撤销。异步重列用 `select_relisted` 和 `OpenSelect::relist`。手动 `open_select` 的弹层由宿主管理。
+- `Surface::focus_for` 在挂载期间复用焦点。每次构建控件都按稳定键请求句柄。需要跨卸载保留焦点身份时，由宿主持有 `FocusHandle`。
+- 输入法组字时，Enter 不提交表单、自动补全候选或单元格。Esc 取消标记文本并保留已输入的前缀。
+- `AutoComplete` 在下方空间不足且上方空间更大时向上展开。菜单限高后可滚动，键盘移动会让活动候选进入可见区域。
+- `Grid::selected()` 返回仍存在的选中键，包含临时筛选隐藏或折叠的记录。删除记录或移除其祖先时同步清理失效键，选择发生变化时发送一次 `GridEvent::Selection`。`export_tsv(true)` 只导出可见的选中行。
 - `gesture::grip` 从手柄内捕获鼠标与触摸。释放后提交，丢失按压、`Esc` 和触摸取消走 `Phase::Cancel`。表格列宽恢复时不发送 `GridEvent::ColumnsChanged`。`gesture::split` 支持 Tab 聚焦和左右方向键，按住 Shift 微调。
 - [文档设置示例](examples/accessibility.rs)演示输入实体、只在确认后提交、状态播报与键盘调整窗格。查看[平台验证记录](docs/accessibility.md)。
 
@@ -441,6 +445,10 @@ fn views(w: &mut Window, cx: &mut App) -> (Entity<ListState>, Entity<TreeState>,
 
 `List`、`Tree`、`VirtualList` 和 `Resizable` 需要父级提供可用高度。虚拟列表接收 `Rc<Vec<Size<Pixels>>>`，每条尺寸的高度要与实际行高一致。尺寸不变时复用同一个 `Rc`。框架可能为测量提前构建一行，请把业务操作留在事件回调里。完整示例见 [controls.rs](gallery/src/controls.rs)。
 
+### 复用有状态的片段
+
+`layout::instance(id, cx, build)` 在父元素的 ID 生效后执行构建闭包。Gallery 的有状态示例通过它隔离 `use_keyed_state`。单个实例使用 `sample(w, cx)`，循环内用 `sample_with_id(key, cx)` 传入稳定业务键。需要跨页面保留草稿时，请由宿主持有实体。
+
 ## 尺寸和变体
 
 使用 GPUI Kit 的 `Sizable` 与 `Disableable`。按钮、输入框和选择器的标准高度按 `xsmall()`、`small()`、`medium()`、`large()` 分别为 20、24、32、40 逻辑像素。也可用 `with_size(px(28.))`。开关、键帽和状态标签按同一档位调整原始比例。Spinner 接收像素时按直径处理。
@@ -520,6 +528,9 @@ fn open_editor(w: &mut Window, cx: &mut App) {
 在 0.x 兼容版本线内保留已发布入口。弃用时保留旧实现或转发到新入口，使用 `#[deprecated(since = "版本号", note = "迁移方法")]`，在本节记录替代调用。至少经过一个包含弃用提示的发布版本，才考虑在下一条不兼容版本线移除。1.0 起移除需要主版本升级。当前自动检查按兼容变更执行，单独修改版本号不会放宽检查。版本规划和弃用窗口由维护者审核。
 
 ### 0.1.0 首发前的调整
+
+- `FormField` 现在封装 Kit 字段。链式设置、布局与插槽照常使用。字段组提供名称和本地化必填说明，非空错误通过状态区域报告。自定义标签请为控件提供可读名称，必填校验由宿主执行。
+- `Form::child` 和 `Form::children` 同时接受 `FormField` 和原生 `kit::component::form::Field`。以前依赖类型别名的显式赋值可写成 `let field: kit::component::form::Field = FormField::new().into();`。混合数组先转换成同一类型。调用 `child` 时直接传字段。
 
 - **结构体初始化有源码兼容性变化**。对外公开字段的结构体使用 `#[non_exhaustive]`。其他 crate 无法再用结构体字面量或 `..Default::default()` 构造这类值，模式匹配要保留 `..`。已有字段仍可读写。配置文件格式保持不变。
 - 主题从 `ThemeStyle::default()` 起步，然后设置 `style.radius`、`style.density` 和 `style.tokens.spacing`。颜色和动效同理。样例见 [themed.rs](examples/themed.rs)。数据和事件可用 `Property::new`、`CellEdit::new`、`Candle::new`、`Spring::new`、`treemap::Item::new` 等。应用应通过 `Palette::current` 获取正在使用的色板。

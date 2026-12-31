@@ -4,9 +4,9 @@
 
 ## 使用与默认行为 · Usage and defaults
 
-内容由字段构造器提供，错误与必填标记按需显示。留空提交可查看校验提示。填写名称后按 Enter 或点击保存。
+必填标记仅作提示，字段组关联名称与必填说明。非空错误通过状态区域报告。留空提交可查看校验提示。填写名称后按 Enter 或点击保存。
 
-Pair an accessible label with a child control. Keep validation errors with the field.
+Group the field label, required hint and validation status with the control. The host validates the value.
 
 Submit an empty name to see validation, then correct it and save.
 
@@ -14,13 +14,23 @@ Submit an empty name to see validation, then correct it and save.
 
 ## 最小示例 · Example
 
-在普通 GPUI 视图中调用 `sample`。在同一页面复用时为每个实例提供不同的 ID。
-Call `sample` in a GPUI view. Give sibling instances unique IDs.
+单个示例调用 `sample(w, cx)`。循环和可重排列表中使用 `sample_with_id(key, cx)`，传入稳定的业务键。
+Use `sample(w, cx)` once or `sample_with_id(key, cx)` with a stable key in a loop or reorderable list.
 
 ```rust
 use elegant_ui::prelude::*;
 
-pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+#[track_caller]
+pub fn sample<V: Render>(_w: &mut Window, cx: &mut Context<V>) -> kit::AnyElement {
+    sample_with_id(core::panic::Location::caller(), cx)
+}
+
+/// For loops and reorderable lists, pass a stable business key.
+pub fn sample_with_id<V: Render>(id: impl Into<ElementId>, cx: &Context<V>) -> kit::AnyElement {
+    layout::instance(id, cx, |w, cx| build_sample(w, cx).into_any_element())
+}
+
+fn build_sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
     let name = w.use_keyed_state("project-name", cx, InputState::new);
     let invalid = name.read(cx).value().trim().is_empty();
     let submitted = w.use_keyed_state("submitted", cx, |_, _| false);
@@ -54,7 +64,17 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
 ```rust
 use elegant_ui::prelude::*;
 
-pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
+#[track_caller]
+pub fn sample<V: Render>(_w: &mut Window, cx: &mut Context<V>) -> kit::AnyElement {
+    sample_with_id(core::panic::Location::caller(), cx)
+}
+
+/// For loops and reorderable lists, pass a stable business key.
+pub fn sample_with_id<V: Render>(id: impl Into<ElementId>, cx: &Context<V>) -> kit::AnyElement {
+    layout::instance(id, cx, |w, cx| build_sample(w, cx).into_any_element())
+}
+
+fn build_sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElement {
     let name = w.use_keyed_state("project-name", cx, InputState::new);
     let invalid = name.read(cx).value().trim().is_empty();
     let submitted = w.use_keyed_state("submitted", cx, |_, _| false);
@@ -87,19 +107,19 @@ pub fn sample<V: Render>(w: &mut Window, cx: &mut Context<V>) -> impl IntoElemen
 ## 构造与属性 · Construction and properties
 
 ```text
-pub fn new() -> Field
-pub fn label(self, label: impl Into<FieldBuilder>) -> Field
-pub fn label_indent(self, indent: bool) -> Field
-pub fn label_fn<F, E>(self, label: F) -> Field where E: IntoElement, F: Fn(&mut Window, &mut App) -> E + 'static,
-pub fn description(self, description: impl Into<FieldBuilder>) -> Field
-pub fn description_fn<F, E>(self, description: F) -> Field where E: IntoElement, F: Fn(&mut Window, &mut App) -> E + 'static,
-pub fn error(self, error: impl Into<SharedString>) -> Field
-pub fn visible(self, visible: bool) -> Field
-pub fn required(self, required: bool) -> Field
-pub fn items_start(self) -> Field
-pub fn items_end(self) -> Field
-pub fn items_center(self) -> Field
-pub fn col_span(self, col_span: u16) -> Field
-pub fn col_start(self, col_start: i16) -> Field
-pub fn col_end(self, col_end: i16) -> Field
+pub fn new() -> Self
+pub fn label(self, label: impl Into<FieldBuilder>) -> Self
+pub fn label_fn<F, E>(self, label: F) -> Self where E: IntoElement, F: Fn(&mut Window, &mut App) -> E + 'static,
+pub fn description_fn<F, E>(self, description: F) -> Self where E: IntoElement, F: Fn(&mut Window, &mut App) -> E + 'static,
+pub fn required(self, value: bool) -> Self
+pub fn error(self, error: impl Into<SharedString>) -> Self
+pub fn label_indent(self, indent: bool) -> Self
+pub fn description(self, description: impl Into<FieldBuilder>) -> Self
+pub fn visible(self, visible: bool) -> Self
+pub fn col_span(self, col_span: u16) -> Self
+pub fn col_start(self, col_start: i16) -> Self
+pub fn col_end(self, col_end: i16) -> Self
+pub fn items_start(self) -> Self
+pub fn items_center(self) -> Self
+pub fn items_end(self) -> Self
 ```

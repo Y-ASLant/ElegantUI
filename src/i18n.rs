@@ -102,6 +102,7 @@ pub(crate) struct Labels<'a> {
     pub play: &'a str,
     pub action: &'a str,
     pub no_settings: &'a str,
+    pub required: &'a str,
     pub splitter: &'a str,
     pub splitter_keys: &'a str,
 }

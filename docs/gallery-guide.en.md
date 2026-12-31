@@ -13,6 +13,8 @@ Run `mise gallery` or `cargo gallery` from a [source checkout](https://github.co
 5. Choose **Component**, **Program** or **Cargo** in the code toolbar. A component embeds into an existing view. Give sibling instances unique IDs. A program can be used as `src/main.rs`. Adjust the local dependency path. Standalone examples use `elegant-ui`. For examples marked as requiring the local Gallery, copy the complete program and point its `elegant-ui-gallery` dependency at the checkout’s `gallery` directory. The original source uses demo state.
 6. For boolean and enum options, **Use example** removes the override. Choosing `false` explicitly writes it to the exported code. **Reset field** restores the active parameter. **Reset** restores the complete example. Simulation and outer layout never change copied component code. A real disabled or loading property is retained. The program includes the configured layout.
 
+For stateful snippets, use `sample(w, cx)` for a single instance. In a loop, use `sample_with_id(key, cx)` with a stable record key. The builder runs inside the parent ID scope. Keep the input entity in your model when a draft must survive unmounting.
+
 Editing a preset label and changing the display language keeps the user's wording. Localized demo datasets are initialized on demand and retained per language during the session. Closing the inspector discards its edits. Developer mode adds a 40-entry event log, cleared when the inspector closes or developer mode is disabled. Event documentation is always available.
 
 ## Check an interaction

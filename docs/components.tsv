@@ -3,7 +3,7 @@ Button|button|Plain, medium and enabled. Loading suppresses duplicate activation
 ButtonGroup|button_group|Use GroupButton children and the Selectable trait. Selection is exclusive by default. Enable multiple(true) for independent choices. OnChange reports a slice of selected indices.
 Toggle|toggle_button|A controlled pressed button. Pass checked and store the next bool from OnChange. Keep the label stable as the state changes.
 ToggleGroup|toggle_group|The host owns a bool per Toggle. OnChange reports all flags in child order. Use segmented() for joined edges or single() to allow at most one checked child.
-Switch|switch|Initially unchecked. Write the next bool back to the model. The label names the control for assistive technology.
+Switch|switch|Initially unchecked. Write the next bool back to the model. High contrast takes priority over custom colors.
 Checkbox|checkbox|Unchecked by default. Use indeterminate for a partially selected group.
 Radio|radio|Unchecked by default. Keep the selected key in the parent and group related choices.
 RadioGroup|radio|Groups radio controls for keyboard traversal. Keep related options in one group.
@@ -17,7 +17,7 @@ SearchField|search_field|The shortcut hint is only visible while the field is em
 Textarea|textarea|Keep TextareaState across frames. Configure rows on the state, set h for an explicit height and use token to render inline content.
 MaskedInput|masked_input|Pass the input pattern to state once. Kit handles separators, selection and undo.
 NumberInput|number_input|Pass inclusive bounds, step and precision to state. An empty edit is reported as None.
-AutoComplete|auto_complete|The host supplies suggestions. Changes start queries and confirmation accepts a match.
+AutoComplete|auto_complete|IME preedit never confirms a suggestion. Results flip above the field or scroll to fit the viewport.
 Select|select|The host commits stable keys. Set search_placeholder to filter by key or label. Empty lists are disabled unless an empty builder is supplied. The clear button needs on_clear. Use variable_item_height(true) for multiline options. The default virtual list uses one uniform row height.
 TreeSelect|tree_select|Branches start expanded. Multi-select reports leaf keys and skips disabled descendants.
 Cascader|cascader|An empty path starts at the first level. Selecting an ancestor truncates the path. Lazy nodes request children from the host.
@@ -31,8 +31,8 @@ Stepper|stepper|Pass inclusive limits and an initial integer. The default step i
 ShortcutRecorder|recorder|The application owns shortcut registration. Recording and validation do not install system hotkeys.
 Keycaps|keycaps|Supply key labels or resolve a binding for an action in the current focus context. A missing shortcut returns None.
 FontChooser|fonts|The default constructor previews fonts. The role-aware constructor filters incompatible faces.
-Form|form|Add fields in reading order. Submit actions are separate from field changes.
-FormField|form|Pair an accessible label with a child control. Keep validation errors with the field.
+Form|form|Add fields in reading order. Enter submits after composition ends, unless a child handles it.
+FormField|form|Group the field label, required hint and validation status with the control. The host validates the value.
 Label|label|Plain text by default. Connect the target focus handle for keyboard and pointer activation.
 PropertyGrid|property_grid|Use group_with_id for dynamic groups. Group keys survive translation and reordering. Match edits by property key.
 FileDropZone|file_drop_zone|The callback receives local paths only. Browsing, reads, retries and uploads belong to the host.
@@ -77,8 +77,8 @@ ListItem|list_view|Use stable keys. A suffix builder runs when the row renders. 
 Tree|tree_view|Keep tree state outside render. Selection and expansion have distinct callbacks.
 VirtualList|virtual_list|Supply row sizes and render only the requested index range.
 SearchableList|searchable_list|Provide a Kit delegate that can filter and group data.
-Grid|large_grid|The first column remains pinned. Use background scheduling for large data and retain row keys.
-DataGrid|data_grid|Use numeric_columns([1]) to align quantities. Enter or F2 starts editing. Tab commits and advances, Shift+Tab goes back. A failed paste leaves all original values in place.
+Grid|large_grid|The first column stays pinned. Filtering preserves selected keys. Deleting rows clears their selection.
+DataGrid|data_grid|Use numeric_columns([1]) to align quantities. Enter or F2 starts editing. After composition, Tab commits and advances, Shift+Tab goes back. A failed paste leaves all original values in place.
 MetricTable|table|Keep the scroll handle and rows outside render. Use height_for_rows to fit complete rows. The header reserves a summary line only if a column has a summary.
 DataTable|data_table|Implement the table delegate for column metadata, sorting and cell rendering. For a small, manually composed table, use Table. For controlled cell edits, use DataGrid.
 Editor|editor|Keep an EditorState alive. Syntax highlighting is a default feature that can be disabled. Language services such as rename and signature help require providers registered by the host.

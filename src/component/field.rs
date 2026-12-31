@@ -169,6 +169,49 @@ pub(super) fn watch_field<M: base::input::InputModeKind>(
     });
     *watch.read(cx).callback.borrow_mut() = callback;
 }
+/// Candidate navigation belongs to the IME until it commits the marked range.
+/// Outer controls with capture handlers must check before the child receives it.
+pub(super) fn composing<M: base::input::InputModeKind>(
+    input: &Entity<base::input::InputBaseState<M>>,
+    key: &str,
+    cx: &App,
+) -> bool {
+    matches!(
+        key,
+        "enter" | "escape" | "tab" | "home" | "end" | "up" | "down"
+    ) && input.read(cx).is_composing()
+}
+
+/// GPUI dispatches bound actions before raw key listeners. Guard both paths,
+/// including Enter bubbling out to an enclosing form or dialog.
+pub(super) fn guard_ime<M: base::input::InputModeKind>(
+    root: Div,
+    input: &Entity<base::input::InputBaseState<M>>,
+) -> Div {
+    let enter = input.clone();
+    let escape = input.clone();
+    let raw = input.clone();
+    root.capture_action(move |_: &base::input::Enter, _, cx| {
+        if enter.read(cx).is_composing() {
+            cx.stop_propagation();
+        }
+    })
+    .capture_action(move |_: &base::input::Escape, w, cx| {
+        if escape.read(cx).is_composing() {
+            use gpui_kit::EntityInputHandler;
+            escape.update(cx, |input, cx| {
+                input.replace_and_mark_text_in_range(None, "", None, w, cx);
+            });
+            cx.stop_propagation();
+        }
+    })
+    .capture_key_down(move |event, _, cx| {
+        if composing(&raw, &event.keystroke.key, cx) {
+            cx.stop_propagation();
+        }
+    })
+}
+
 impl RenderOnce for TextField {
     fn render(self, w: &mut Window, cx: &mut App) -> impl IntoElement {
         watch_field(&self.state, self.change, w, cx);
@@ -245,6 +288,7 @@ fn face(
 ) -> Div {
     let p = Palette::current(cx);
     let id = state.entity_id();
+    let root = guard_ime(div(), state);
     let state = state.read(cx);
     let focused = enabled && state.focus_handle(cx).is_focused(window);
     let empty = state.text().len() == 0;
@@ -288,8 +332,7 @@ fn face(
     } else {
         editor(face, pad)
     };
-    div()
-        .relative()
+    root.relative()
         .h(frame.height.unwrap_or_else(|| height.into()))
         .when(has_slots, |d| d.w_full())
         .child(interactive(

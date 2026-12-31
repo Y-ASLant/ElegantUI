@@ -110,6 +110,10 @@ cargo build --locked --example accessibility --no-default-features
 
 使用自定义 Cargo 输出目录时请传入对应的二进制路径。若隔离环境的 Vulkan 无法启动，可仅为单条命令设置 `VK_DRIVER_FILES=/dev/null WGPU_BACKEND=gl EGL_PLATFORM=x11`，改用 EGL 软件渲染。记录使用的后端、AT-SPI 警告和[尚待实机确认的行为](docs/accessibility.md)。
 
+## 业务边界复测
+
+运行 `cargo test --locked --features ui-tests --test boundaries` 验证组字、动态菜单、选择与删除、字号、高对比和错误语义。运行 `mise dx` 验证导出的双实例表单在重复渲染与重排时保留独立状态。适配 Kit 字段时，`Form::child` 和 `Form::children` 必须继续接受原生 `Field`。接口检查只接受从该类型到 `impl Into<Field>` 的单向扩展，并验证接收者、返回类型和约束。另有[实际调用测试](tests/contracts.rs)。
+
 ## 版本与发布
 
 `Cargo.toml` 用 `include` 指定发布内容。包中保留库源码、构建资源、SDK 示例和测试源码。Gallery 的源文件、演示数据表和视觉测试清单只保留在仓库中。crates.io 展示[精简的双语说明](CRATE.md)。组件参考、设计规范、截图基准和维护脚本留在源码仓库。新增运行时资源时同步更新发布清单与[包内容检查](tools/check_package.py)。

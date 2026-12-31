@@ -108,7 +108,7 @@ impl RenderOnce for SearchField {
         let left = inset * 2. + glyph;
         let trailing = design::space::scaled(design::space::CONTROL);
         let label = self.label.unwrap_or_else(|| self.placeholder.clone());
-        let mut face = div()
+        let mut face = super::field::guard_ime(div(), &self.state)
             .relative()
             .size_full()
             .flex()
