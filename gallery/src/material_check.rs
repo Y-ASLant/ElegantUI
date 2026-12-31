@@ -200,6 +200,33 @@ async fn check(view: &Entity<View>, cx: &mut AsyncWindowContext) -> Result<()> {
         }
     }
     let output = crate::repository().join("target/visual/materials");
+    // A failed change from a live backdrop must also clear the old DWM type.
+    for (from, target) in [(Mica, Acrylic), (Acrylic, MicaAlt), (MicaAlt, Mica)] {
+        select(view, from, cx)?;
+        settled(cx, from).await?;
+        cx.update(|w, cx| super::theme::reject_next_backdrop(w, cx))?;
+        select(view, target, cx)?;
+        settled(cx, Solid).await?;
+        check_layers(cx, Solid, true)?;
+        for _ in 0..3 {
+            let (kind, alpha) = frame(cx).await?;
+            ensure!(
+                kind == DWMSBT_NONE && alpha == 255,
+                "failed material retried during idle"
+            );
+        }
+        cx.update(|w, cx| -> Result<()> {
+            ensure!(
+                !super::theme::has_material(w, cx),
+                "failed material retained"
+            );
+            // An explicit retry can recover. Idle draws must not retry.
+            super::theme::mica(true, w, cx);
+            Ok(())
+        })??;
+        settled(cx, target).await?;
+        println!("Injected failure {from:?} -> {target:?}: solid fallback and retry passed");
+    }
     std::fs::create_dir_all(&output)?;
     std::fs::write(output.join("coverage.csv"), report)?;
     Ok(())

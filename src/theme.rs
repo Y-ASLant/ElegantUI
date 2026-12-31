@@ -1172,6 +1172,18 @@ pub fn simulate_reduced_transparency(disabled: bool, cx: &mut App) {
     cx.refresh_windows();
 }
 
+#[cfg(all(windows, feature = "ui-tests"))]
+struct RejectBackdrop(WindowId);
+#[cfg(all(windows, feature = "ui-tests"))]
+impl Global for RejectBackdrop {}
+
+/// Make the next native backdrop request fail only for the specified test window.
+#[cfg(all(windows, feature = "ui-tests"))]
+#[doc(hidden)]
+pub fn reject_next_backdrop(w: &Window, cx: &mut App) {
+    cx.set_global(RejectBackdrop(w.window_handle().window_id()));
+}
+
 /// Whether the system permits background effects. This is separate from the
 /// Windows build check and from the application's own high-contrast theme.
 pub fn system_transparency(cx: &App) -> bool {
@@ -1334,8 +1346,24 @@ fn commit_backdrop(mut state: Backdrop, w: &mut Window, cx: &mut App) {
         // renderer back to opaque while a translucent frame is visible.
         w.set_background_appearance(WindowBackgroundAppearance::MicaBackdrop);
     }
-    if !sync_backdrop(w, state.mode == ThemeMode::Dark, state.target) {
-        // Keep a solid cover on failure. Do not retry on every paint.
+    let dark = state.mode == ThemeMode::Dark;
+    #[cfg(all(windows, feature = "ui-tests"))]
+    let rejected = cx
+        .try_global::<RejectBackdrop>()
+        .is_some_and(|reject| reject.0 == w.window_handle().window_id());
+    #[cfg(all(windows, feature = "ui-tests"))]
+    if rejected {
+        cx.remove_global::<RejectBackdrop>();
+    }
+    #[cfg(not(all(windows, feature = "ui-tests")))]
+    let rejected = false;
+    if rejected || !sync_backdrop(w, dark, state.target) {
+        // A failed replacement leaves DWM's previous backdrop installed.
+        // Clear it once while the opaque cover is up, even if DWM may still
+        // be unavailable. The cover stays solid until an explicit retry.
+        if state.native != Material::Solid && state.target != Material::Solid {
+            let _ = sync_backdrop(w, dark, Material::Solid);
+        }
         state.target = Material::Solid;
         state.enabled = false;
     }
