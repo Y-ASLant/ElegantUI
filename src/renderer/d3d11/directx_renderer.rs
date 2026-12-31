@@ -321,14 +321,18 @@ impl D3D11Renderer {
 
     #[inline]
     fn present(&mut self) -> Result<()> {
-        let result = unsafe {
-            self.resources
-                .as_ref()
-                .expect("resources missing")
-                .swap_chain
-                .Present(0, DXGI_PRESENT(0))
-        };
-        result.ok().context("Presenting swap chain failed")
+        let chain = &self
+            .resources
+            .as_ref()
+            .expect("resources missing")
+            .swap_chain;
+        // SAFETY: the current renderer owns this initialized swap chain.
+        unsafe { chain.Present(0, DXGI_PRESENT(0)) }
+            .ok()
+            .context("Presenting swap chain failed")?;
+        #[cfg(feature = "ui-tests")]
+        crate::motion::trace::presented(chain);
+        Ok(())
     }
 
     pub(crate) fn handle_device_lost(&mut self, directx_devices: &DirectXDevices) -> Result<()> {

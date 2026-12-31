@@ -24,7 +24,7 @@ pub(super) struct State {
     recorded: bool,
     clock: ui::motion::Clock,
     samples: std::rc::Rc<[(f64, Option<f64>)]>,
-    started: Option<Instant>,
+    play_until: Option<Instant>,
     bucket: transition::Reveal,
     visible: bool,
     scale: usize,
@@ -54,7 +54,7 @@ impl State {
             samples: (0..81)
                 .map(|i| (i as f64, Some(38. + 24. * (i as f64 * 0.51).sin())))
                 .collect(),
-            started: None,
+            play_until: None,
             bucket: transition::Reveal::new(0., 10., None),
             visible: true,
             scale: 0,
@@ -219,14 +219,14 @@ pub(super) fn history_map(ui: &View, _: &mut Window, cx: &mut Context<View>) -> 
 pub(super) fn clock(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyElement {
     let s = &ui.model().examples.more;
     let now = Instant::now();
-    let playing = s
-        .started
-        .is_some_and(|t| t.elapsed() < Duration::from_secs(6))
-        && ui::motion::Preferences::charts_enabled(cx);
+    // The demo and the frame sampler share a clock, but have different deadlines.
+    let enabled = ui::motion::Preferences::charts_enabled(cx);
+    let playing = enabled && s.play_until.is_some_and(|deadline| now < deadline);
     if playing {
         ui::motion::request_chart_frame(w, cx);
     }
-    let end = if s.started.is_none() || !ui::motion::Preferences::charts_enabled(cx) {
+    // A paused sample keeps its viewport. Reduced motion uses the static preview.
+    let end = if s.play_until.is_none() || !enabled {
         60.
     } else {
         s.clock.end(now) / 1000.
@@ -254,7 +254,7 @@ pub(super) fn clock(ui: &View, w: &mut Window, cx: &mut Context<View>) -> AnyEle
                 let s = &mut ui.model_mut().examples.more;
                 if playing {
                     s.clock.set_paused(true);
-                    s.started = Some(Instant::now() - Duration::from_secs(6));
+                    s.play_until = Some(Instant::now());
                 } else {
                     s.play_clock();
                 }
@@ -870,9 +870,50 @@ pub(super) fn outcomes(ui: &View, _: &mut Window, cx: &mut Context<View>) -> Any
 
 impl State {
     pub(super) fn play_clock(&mut self) {
+        self.play_clock_for(Duration::from_secs(6));
+    }
+
+    pub(super) fn play_clock_for(&mut self, duration: Duration) {
+        // The display trails its source by 2.25 s. Extend both the clock and
+        // its samples for longer measurements, without changing the 6 s demo.
+        let last = if duration <= Duration::from_secs(6) {
+            64
+        } else {
+            60 + duration.as_secs()
+        };
+        if self.samples.len() <= last as usize {
+            self.samples = (0..=last)
+                .map(|i| (i as f64, Some(38. + 24. * (i as f64 * 0.51).sin())))
+                .collect();
+        }
         let start = Instant::now();
-        self.started = Some(start);
+        self.play_until = Some(start + duration);
         self.clock.set_paused(false);
-        self.clock.accept(64000., 1000., start, 60000.);
+        self.clock.accept(last as f64 * 1000., 1000., start, 60000.);
+    }
+}
+
+#[cfg(all(test, feature = "ui-tests"))]
+mod tests {
+    use super::{Duration, Instant, ui};
+    use gpui_kit::TestAppContext;
+
+    #[test]
+    fn long_sample_keeps_data_moving_until_the_measurement_ends() {
+        let mut app = TestAppContext::single();
+        app.update(ui::init);
+        let (view, cx) = app.add_window_view(crate::gallery);
+        view.update(cx, |view, _| {
+            let state = &mut view.model_mut().examples.more;
+            let duration = Duration::from_secs(62);
+            state.play_clock_for(duration);
+            let deadline = state.play_until.unwrap();
+            let near_end = deadline - Duration::from_secs(1);
+            let t = state.clock.end(near_end);
+            assert!(t > state.clock.end(near_end - Duration::from_secs(1)));
+            assert!(state.samples.last().unwrap().0 * 1000. >= t);
+            state.play_clock();
+            assert!(state.play_until.unwrap() <= Instant::now() + Duration::from_secs(6));
+        });
     }
 }

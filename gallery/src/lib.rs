@@ -489,6 +489,11 @@ fn run(launch: Option<Launch>, language: Option<bool>) {
     }
     #[cfg(feature = "ui-tests")]
     if std::env::args().nth(1).as_deref() == Some("--check-frames") {
+        #[cfg(windows)]
+        if let Err(error) = frame_check::select_device() {
+            eprintln!("Frame check configuration: {error:#}");
+            std::process::exit(2);
+        }
         ui::motion::trace::start();
     }
     let mut profile = if let Some(english) = language {

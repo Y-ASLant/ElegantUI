@@ -15,6 +15,54 @@ struct Sample {
     totals: FrameTotals,
 }
 
+#[cfg(windows)]
+pub(super) fn select_device() -> Result<()> {
+    use elegant_ui::renderer::{Graphics, adapters};
+    let Some(choice) =
+        std::env::args().find_map(|s| s.strip_prefix("--graphics=").map(str::to_owned))
+    else {
+        return Ok(());
+    };
+    let graphics = match choice.as_str() {
+        "auto" => Graphics::Auto,
+        "software" => Graphics::Software,
+        index => {
+            let devices = adapters();
+            let (id, _) = devices
+                .get(index.parse::<usize>()?)
+                .ok_or_else(|| anyhow::anyhow!("adapter {index} is unavailable: {devices:?}"))?;
+            Graphics::Adapter(*id)
+        }
+    };
+    graphics.select();
+    Ok(())
+}
+
+#[cfg(windows)]
+fn verify_device(w: &Window) -> Result<()> {
+    use elegant_ui::renderer::{Graphics, active_adapter};
+    let specs = w
+        .gpu_specs()
+        .ok_or_else(|| anyhow::anyhow!("missing GPU information"))?;
+    let requested = Graphics::current();
+    println!(
+        "GRAPHICS {requested:?} -> {} software={}",
+        specs.device_name, specs.is_software_emulated
+    );
+    match requested {
+        Graphics::Adapter(id) => ensure!(
+            active_adapter(w) == Some(id) && !specs.is_software_emulated,
+            "hardware fallback during measurement"
+        ),
+        Graphics::Software => ensure!(
+            specs.is_software_emulated,
+            "software renderer was not selected"
+        ),
+        Graphics::Auto => {}
+    }
+    Ok(())
+}
+
 impl Sample {
     fn read(cx: &mut AsyncWindowContext) -> Result<Self> {
         cx.update(|w, cx| Self {
@@ -45,6 +93,13 @@ fn save_trace() -> Result<()> {
     use std::io::Write as _;
     let out = crate::repository().join("target/perf");
     std::fs::create_dir_all(&out)?;
+    #[cfg(windows)]
+    if std::env::args().any(|a| a == "--dxgi-stats") {
+        let mut log =
+            std::io::BufWriter::new(std::fs::File::create(out.join("presentations.csv"))?);
+        trace::write_presentations(&mut log)?;
+        log.flush()?;
+    }
     let mut file = std::io::BufWriter::new(std::fs::File::create(out.join("trace.csv"))?);
     if let Some(events) = trace::take() {
         for (dt, stage) in events {
@@ -95,10 +150,28 @@ async fn run(view: &Entity<View>, cx: &mut AsyncWindowContext) -> Result<()> {
     let quick = std::env::args().any(|a| a == "--startup-only");
     let catalog = std::env::args().any(|a| a == "--catalog");
     let chart_only = std::env::args().any(|a| a == "--chart-only");
+    #[cfg(windows)]
+    if std::env::args().any(|a| a == "--dxgi-stats") {
+        trace::enable_presentations();
+    }
+    let sample_duration = match std::env::args()
+        .find_map(|arg| arg.strip_prefix("--chart-seconds=").map(str::to_owned))
+    {
+        Some(value) => {
+            let seconds = value.parse::<u64>()?;
+            ensure!(
+                chart_only && (1..=300).contains(&seconds),
+                "--chart-seconds=1..300 requires --chart-only"
+            );
+            Duration::from_secs(seconds)
+        }
+        None => Duration::from_secs(2),
+    };
     ensure!(
         !chart_only || (!quick && !catalog),
         "--chart-only needs its own run"
     );
+    let mut out_of_range = None;
     for (index, (id, rate, charts)) in [
         ("loading", Auto, Mode::Fluid),
         ("loading", PowerSaver, Mode::Fluid),
@@ -130,7 +203,9 @@ async fn run(view: &Entity<View>, cx: &mut AsyncWindowContext) -> Result<()> {
                 view.update(cx, |ui, cx| {
                     ui.model_mut().loading_preview = (id == "loading").then(|| Task::ready(()));
                     if id == "clock" {
-                        ui.model_mut().examples.more.play_clock();
+                        let duration =
+                            (sample_duration + Duration::from_secs(2)).max(Duration::from_secs(6));
+                        ui.model_mut().examples.more.play_clock_for(duration);
                     }
                     open(ui, entry, w, cx);
                 });
@@ -140,6 +215,8 @@ async fn run(view: &Entity<View>, cx: &mut AsyncWindowContext) -> Result<()> {
         trace::mark("begin");
         let steady = sample(cx)?;
         let screen = cx.update(|w, cx| w.refresh_interval(cx))?;
+        #[cfg(windows)]
+        cx.update(|w, _| verify_device(w))??;
         if index == 0 {
             startup.report("STARTUP", &steady);
         }
@@ -152,7 +229,7 @@ async fn run(view: &Entity<View>, cx: &mut AsyncWindowContext) -> Result<()> {
             steady.report("IDLE", &end);
             break;
         }
-        timer.timer(Duration::from_secs(2)).await;
+        timer.timer(sample_duration).await;
         let end = sample(cx)?;
         trace::mark("end");
         let label = format!(
@@ -170,14 +247,15 @@ async fn run(view: &Entity<View>, cx: &mut AsyncWindowContext) -> Result<()> {
         if screen.is_some_and(|p| p <= Duration::from_millis(17))
             && charts == Mode::Balanced
             && rate == Auto
+            && !(50.0..=65.0).contains(&fps)
         {
-            ensure!(
-                (50.0..=65.0).contains(&fps),
-                "balanced chart did not sustain its 60 FPS target"
-            );
+            out_of_range = Some(fps);
         }
     }
     save_trace()?;
+    if let Some(fps) = out_of_range {
+        anyhow::bail!("balanced chart did not sustain its 60 FPS target: {fps:.1}");
+    }
     if catalog || quick || chart_only {
         return Ok(());
     }
