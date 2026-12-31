@@ -970,6 +970,8 @@ impl Render for Grid {
         let row_count = data.len();
         let pitch = row_height();
         let list = uniform_list("grid-rows", data.len(), move |range, _, _| {
+            #[cfg(feature = "ui-tests")]
+            crate::motion::trace::grid_range(range.len(), 1 + metrics.len());
             range
                 .map(|i| {
                     let item = &data[i];
