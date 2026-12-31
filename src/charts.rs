@@ -758,16 +758,38 @@ fn envelope(
             if i == last {
                 continue;
             }
-            // Preserve the vertical corners of a stepped series.
-            if step && i > 0 && run[i].0 == run[i - 1].0 && last != i - 1 {
-                result.push(run[i - 1]);
+            if step && last != usize::MAX && i > last + 1 {
+                // A pulse may start and end within one pixel. Keep its first
+                // departure, then enter the next retained level vertically.
+                // These disjoint spans scan the column at most once more.
+                let held = run[last].1;
+                if let Some(&edge) = run[last + 1..i].iter().find(|p| p.1 != held) {
+                    append_step(&mut result, edge);
+                }
+                if run[i - 1].0 == run[i].0 {
+                    append_step(&mut result, run[i - 1]);
+                }
+                append_step(&mut result, run[i]);
+            } else {
+                result.push(run[i]);
             }
-            result.push(run[i]);
             last = i;
         }
         first = next;
     }
     std::borrow::Cow::Owned(result)
+}
+
+fn append_step(out: &mut Vec<(f64, f64)>, point: (f64, f64)) {
+    if let Some(&(time, held)) = out.last() {
+        if (time, held) == point {
+            return;
+        }
+        if time != point.0 && held != point.1 {
+            out.push((point.0, held));
+        }
+    }
+    out.push(point);
 }
 
 /// Drop a vertex only when both neighbours are kept, the segment is
@@ -1158,6 +1180,100 @@ mod decimation_tests {
             assert!(path.windows(2).all(|pair| pair[1].0 > pair[0].0));
         }
     }
+    #[test]
+    fn reducing_a_stepped_pulse_never_creates_a_ramp_or_moves_its_falling_edge() {
+        let samples = (0..4096)
+            .map(|i| {
+                let v = match i {
+                    1925 => 92.,
+                    1928..=1930 => 1.,
+                    _ => 30.,
+                };
+                (i as f64, Some(v))
+            })
+            .collect::<Vec<_>>();
+        let step = Series::new(black(), samples).stepped();
+        for (range, width) in [(0.0..4095., 8.), (1900.0..2000., 10.), (1920.0..1940., 80.)] {
+            let plot = TimePlot::new("step", range, 100.);
+            let runs = plot.visible_curves(&step, width);
+            let run = &runs[0];
+            assert!(
+                run.windows(2).all(|w| w[0].0 == w[1].0 || w[0].1 == w[1].1),
+                "step collapsed into a diagonal at width {width}"
+            );
+            for (t, before, after) in [
+                (1925., 30., 92.),
+                (1926., 92., 30.),
+                (1928., 30., 1.),
+                (1931., 1., 30.),
+            ] {
+                assert!(
+                    run.windows(2).any(|w| w == [(t, before), (t, after)]),
+                    "lost edge at {t} for width {width}"
+                );
+                assert_eq!(step.value(t - 0.01), Some(before));
+                assert_eq!(step.value(t), Some(after));
+            }
+        }
+    }
+
+    #[test]
+    fn dense_steps_remain_axis_aligned_with_bounded_work_per_column() {
+        let raw = (0..50_000)
+            .map(|i| (i as f64, (i != 23_541).then_some(f64::from(i * 97 % 103))))
+            .collect::<Vec<_>>();
+        let line = Series::new(black(), raw).stepped();
+        for width in [1, 7, 128, 301, 1200] {
+            let plot = TimePlot::new("quantized", 0.0..50_000., 103.);
+            let curves = plot.visible_curves(&line, width as f32);
+            assert_eq!(curves.len(), 2);
+            assert!(curves.iter().map(Vec::len).sum::<usize>() <= (width + 1) * 19);
+            for run in curves {
+                assert!(run.windows(2).all(|points| {
+                    let [a, b] = [points[0], points[1]];
+                    a.0 == b.0 || (a.0 < b.0 && a.1 == b.1)
+                }));
+            }
+        }
+    }
+
+    #[test]
+    fn zoom_and_preparation_keep_original_probes_extrema_and_disjoint_runs() {
+        let samples = (0..8192)
+            .map(|i| {
+                let v = match i {
+                    4119 => Some(99.),
+                    4120 => Some(0.25),
+                    4140..=4149 => None,
+                    _ => Some(21. + (i % 7) as f64),
+                };
+                (i as f64, v)
+            })
+            .collect::<Vec<_>>();
+        for series in [
+            Series::new(black(), samples.clone()),
+            Series::prepared(black(), super::Prepared::new(samples.clone())),
+        ] {
+            for (range, width) in [
+                (0.0..8191., 40.),
+                (4000.0..4200., 170.),
+                (4117.0..4155., 640.),
+            ] {
+                let plot = TimePlot::new("zoom", range, 100.);
+                let curves = plot.visible_curves(&series, width);
+                assert_eq!(curves.len(), 2);
+                assert_eq!(curves[0].last().unwrap().0, 4139.);
+                assert_eq!(curves[1][0].0, 4150.);
+                assert!(curves[0].contains(&(4119., 99.)));
+                assert!(curves[0].contains(&(4120., 0.25)));
+                for &(t, expected) in &samples[4117..=4154] {
+                    assert_eq!(series.value(t), expected);
+                }
+                assert_eq!(series.value(4149.99), None);
+            }
+        }
+    }
+
     #[test]
     fn a_colour_or_label_change_reuses_geometry_but_new_data_or_scale_does_not() {
         let plot = TimePlot::new("id", 0.0..1., 1.);
