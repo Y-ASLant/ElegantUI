@@ -180,6 +180,9 @@ fn local_palette_preview_never_publishes_an_app_theme() {
     use elegant_ui::theme::{Density, ThemeColor};
     let mut app = kit::TestAppContext::single();
     app.update(elegant_ui::init);
+    let mut other = app.clone();
+    let (_, neighbor) = other.add_window_view(Settings::new);
+    let original = neighbor.update(|_, cx| Palette::current(cx).accent);
     let (_, cx) = app.add_window_view(Settings::new);
     cx.update(|_, cx| {
         let base = Palette::current(cx);
@@ -200,6 +203,11 @@ fn local_palette_preview_never_publishes_an_app_theme() {
         assert_eq!(colors.layer.a, 1.0);
         assert!(elegant_ui::theme::contrast_ratio(colors.muted, colors.background) >= 7.0);
         assert_eq!(ThemeStyle::current(), profile);
+    });
+    neighbor.update(|w, cx| {
+        w.refresh();
+        w.draw(cx).clear(cx);
+        assert_eq!(Palette::current(cx).accent, original);
     });
 }
 

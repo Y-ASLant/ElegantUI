@@ -1722,12 +1722,13 @@ fn card(ui: &View, entry: &'static Entry, w: &mut Window, cx: &mut Context<View>
     );
     // A shadow paints through a translucent card. Raise the surface tint
     // on Mica and reserve the shadow for cards with an opaque base.
+    let fill = if material {
+        theme::mix(p.layer, p.layer_strong, highlight)
+    } else {
+        p.background.blend(p.layer)
+    };
     let card = surface(p)
-        .bg(if material {
-            theme::mix(p.layer, p.layer_strong, highlight)
-        } else {
-            p.background.blend(p.layer)
-        })
+        .bg(fill)
         .id(entry.id)
         .debug_selector(|| entry.id.to_owned())
         .min_w_0()
@@ -1749,6 +1750,13 @@ fn card(ui: &View, entry: &'static Entry, w: &mut Window, cx: &mut Context<View>
             }
             cx.notify();
         }));
+    let content = |preview: Stateful<Div>| {
+        if material {
+            theme::card_content(fill, preview)
+        } else {
+            preview.into_any_element()
+        }
+    };
     if list {
         // At the minimum window width and large type, let the title column
         // yield space before the controls lose their horizontal gutters.
@@ -1758,15 +1766,15 @@ fn card(ui: &View, entry: &'static Entry, w: &mut Window, cx: &mut Context<View>
         } else {
             metrics::extent(192.) + card_inset() * 2.
         };
-        card.items_center().child(description).child(
+        card.items_center().child(description).child(content(
             sample
                 .flex_1()
                 .min_w(min_sample)
                 .h(px(list_height(entry.category)))
                 .rounded(ui::design::radius::inner_surface()),
-        )
+        ))
     } else {
-        card.flex_col().child(sample).child(description)
+        card.flex_col().child(content(sample)).child(description)
     }
 }
 

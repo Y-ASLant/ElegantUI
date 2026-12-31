@@ -159,7 +159,7 @@ impl SettingCard {
                         .children(controls),
                 )
             });
-        div()
+        let frame = div()
             .id(SharedString::from(format!("setting-{id}")))
             .flex()
             .flex_col()
@@ -171,8 +171,8 @@ impl SettingCard {
             .bg(fill)
             .children(ring)
             .child(header)
-            .children(below)
-            .into_any_element()
+            .children(below);
+        theme::card_content(fill, frame)
     }
 }
 impl RenderOnce for SettingCard {

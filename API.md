@@ -460,6 +460,16 @@ fn views(w: &mut Window, cx: &mut App) -> (Entity<ListState>, Entity<TreeState>,
 
 ## 窗口外观
 
+`SettingCard` 和 `Surface::setting_card` 会把绘制的卡片底色限定在该窗口的子树内。自绘卡片可通过 `theme::card_content` 让内部手风琴、分段控件和可编辑表格按实际层次计算亚克力对比度。下面的 `fill` 必须与容器实际绘制的颜色一致。透明布局不应假定存在卡片底色。
+
+```rust
+use elegant_ui::{prelude::*, theme};
+
+fn card(fill: kit::Hsla, child: impl IntoElement) -> impl IntoElement {
+    div().bg(fill).child(theme::card_content(fill, child))
+}
+```
+
 `WindowFrame`、`WindowStyle` 和 `WindowChrome` 从 `elegant_ui::prelude` 导出。Windows 自绘标题栏使用 `kit::component::TitleBar::window_options()`。宿主在每次渲染时传入窗口自己的配置，切换样式无需重建窗口。
 
 ```rust

@@ -1,4 +1,7 @@
 //! Semantic application roles backed by the active GPUI theme.
+mod card_content;
+pub use card_content::card_content;
+
 #[cfg(windows)]
 mod transparency;
 
@@ -202,7 +205,8 @@ impl Palette {
             let opacity = style.tokens.surface_opacity;
             [palette.layer, palette.layer_strong] = layer.fills(palette.dark, opacity);
             if uses_acrylic(window, cx) {
-                palette.protect_acrylic_text(layer, opacity);
+                let parent = card_content::background(window.window_handle().window_id());
+                palette.protect_acrylic_text(layer, parent);
             }
         }
         palette
@@ -211,8 +215,12 @@ impl Palette {
     // The desktop is composed after our swap chain. Never sample other
     // windows: bound the contrast locally using the adverse end of the
     // luminance range, keeping the space between cards completely clear.
-    fn protect_acrylic_text(&mut self, layer: MaterialLayer, opacity: u8) {
-        let behind = if self.dark { white() } else { black() };
+    fn protect_acrylic_text(&mut self, layer: MaterialLayer, parent: Option<Hsla>) {
+        let backdrop = if self.dark { white() } else { black() };
+        let behind = match (layer, parent) {
+            (MaterialLayer::Inset, Some(fill)) => backdrop.blend(fill),
+            _ => backdrop,
+        };
         let ink = self.ink;
         let guarded = |fill: Hsla| {
             if contrast_ratio(ink, behind.blend(fill)) >= 4.5 {
@@ -231,22 +239,32 @@ impl Palette {
                 b
             }
         };
+        self.layer = guarded(self.layer);
         let limit = if matches!(layer, MaterialLayer::Inset) {
-            // The header and the ordinary row need separate checks: a white
-            // header increases contrast in light mode and reduces it in dark.
-            let [normal, hover] = MaterialLayer::Card
-                .fills(self.dark, opacity)
-                .map(|fill| behind.blend(guarded(fill)));
-            let row = weakest(normal, hover).blend(self.layer);
+            // Test the bare track and its header on the same local background.
+            let row = behind.blend(self.layer);
+            if contrast_ratio(ink, row.blend(self.layer_strong)) < 4.5 {
+                self.layer_strong = guarded(self.layer_strong);
+            }
             weakest(row, row.blend(self.layer_strong))
         } else {
-            self.layer = guarded(self.layer);
             self.layer_strong = guarded(self.layer_strong);
             weakest(behind.blend(self.layer), behind.blend(self.layer_strong))
         };
         self.ink = legible_ink(limit, ink);
         self.muted = supporting_ink(self.muted, limit, self.ink);
         self.faint = supporting_ink(self.faint, limit, self.ink);
+        // The error role is also used as a button face. Keep its hue and
+        // recheck the corresponding label if we need to adjust the face.
+        if contrast_ratio(self.danger, limit) < 4.5 {
+            let edge = if self.dark { white() } else { black() };
+            let mut t = 0.125;
+            while t < 1. && contrast_ratio(mix(self.danger, edge, t), limit) < 4.5 {
+                t += 0.125;
+            }
+            self.danger = mix(self.danger, edge, t);
+            self.on_danger = legible_ink(self.danger, self.on_danger);
+        }
     }
 
     pub(crate) fn for_inset(window: &Window, cx: &App) -> Self {
@@ -1467,7 +1485,7 @@ mod contrast_tests {
         use super::MaterialLayer::{Card, Frame, Inset};
         for dark in [false, true] {
             for opacity in [30, 50, 75, 100, 125, 150, 180] {
-                let palette = |layer: super::MaterialLayer| {
+                let palette = |layer: super::MaterialLayer, parent| {
                     let [fill, strong] = layer.fills(dark, opacity);
                     let mut p = super::Palette {
                         dark,
@@ -1475,18 +1493,21 @@ mod contrast_tests {
                         layer_strong: strong,
                         ink: token("ink", dark),
                         muted: token("ink-2", dark),
+                        faint: token("ink-3", dark),
+                        danger: token("danger", dark),
+                        on_danger: token("on-danger", dark),
                         ..Default::default()
                     };
-                    p.protect_acrylic_text(layer, opacity);
+                    p.protect_acrylic_text(layer, parent);
                     p
                 };
-                let card = palette(Card);
-                let row = palette(Inset);
+                let card = palette(Card, None);
                 for behind in [black(), white()] {
-                    for p in [palette(Frame), card] {
+                    for p in [palette(Frame, None), card] {
+                        assert!(contrast_ratio(p.on_danger, p.danger) >= 4.5);
                         for fill in [p.layer, p.layer_strong] {
                             let surface = behind.blend(fill);
-                            for ink in [p.ink, p.muted] {
+                            for ink in [p.ink, p.muted, p.faint, p.danger] {
                                 assert!(
                                     contrast_ratio(ink, surface) >= 4.5,
                                     "dark={dark} opacity={opacity} surface={surface:?}"
@@ -1494,10 +1515,23 @@ mod contrast_tests {
                             }
                         }
                     }
-                    for card_fill in [card.layer, card.layer_strong] {
+                    // Segments and other inset controls can be direct children
+                    // of an acrylic window as well as children of a card.
+                    for base in [
+                        None,
+                        Some(card.layer),
+                        Some(card.layer_strong),
+                        Some(super::mix(card.layer, card.layer_strong, 0.5)),
+                    ] {
+                        let row = palette(Inset, base);
+                        let card_fill = base.unwrap_or_else(super::transparent_black);
+                        if opacity == 100 && base.is_some() {
+                            assert_eq!([row.layer, row.layer_strong], Inset.fills(dark, opacity));
+                        }
+                        assert!(contrast_ratio(row.on_danger, row.danger) >= 4.5);
                         let surface = behind.blend(card_fill).blend(row.layer);
                         for fill in [surface, surface.blend(row.layer_strong)] {
-                            for ink in [row.ink, row.muted] {
+                            for ink in [row.ink, row.muted, row.faint, row.danger] {
                                 assert!(
                                     contrast_ratio(ink, fill) >= 4.5,
                                     "dark={dark} opacity={opacity} inset={fill:?}"
