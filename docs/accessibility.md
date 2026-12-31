@@ -14,6 +14,50 @@ cargo test --locked --features ui-tests --example accessibility -- --test-thread
 
 在仓库内也可用 `mise accessibility` 打开窗口，`mise accessibility-check` 回放焦点、菜单、输入和触摸用例。`--english` 切换本示例的语言，`--contrast` 只改变示例主题。两者都不会保存到 Gallery 偏好。
 
+## Windows UI Automation 原生回放
+
+在有图形会话的 Windows 电脑用 PowerShell 7 运行下面两条命令。脚本按子进程和可执行路径识别示例，仅通过该窗口的 UI Automation 接口操作控件。应用内使用英文和高对比主题，不修改系统偏好。自定义构建目录时用 `-Example` 传入对应的 accessibility.exe 路径。
+
+```powershell
+cargo build --locked --example accessibility --features ui-tests
+./tools/check_windows_desktop.ps1
+```
+
+2026-12-31 在 Windows 11 10.0.26300 通过。空值保存后焦点在名称框，ValuePattern 写入并读回 `库存🙂`，TogglePattern 从 On 切到 Off，列表展开后收起。通过 InvokePattern 保存一次后状态区域为 `Saved · 1 · 库存🙂 · PNG`。这条路径验证原生无障碍接口，真实输入法组字、读屏器语音与硬件触摸仍按下表分别复查。
+
+## 组合输入和语音复核
+
+2026-12-31，Windows 11 10.0.26300，本机中文输入法候选窗和 Windows 讲述人 10.0.26100.10075。以下分别记录测试接口、辅助功能树、原生操作与语音，避免把键盘回放当成读屏实测。
+
+- **原生输入**　在文档设置窗口先空值提交，再逐键输入 `nihao`。看到首项“你好”，Esc 后恢复空值。再次逐键输入，按空格选词，字段显示“你好”，错误消失。列表向下跳过禁用的 PDF，取消后仍为 PNG。重新打开，确认 SVG，关闭提醒，按回车保存后出现“已保存 · 1 · 你好 · SVG”。
+- **实际语音**　系统输出复听到“文件格式、PNG、组合框、已折叠”，打开后读“文件格式列表、PNG、项一、已选择”，下移读“SVG、项三”。开关首次聚焦读“保存后提醒、按钮、启用”，回焦为“保存后提醒、按钮、关闭”。成功状态读出“已保存、一、你好、SVG”，清空再提交读出“请输入文档名称”。相同错误未变化时重复提交，未听到新增提示。保留复听文字记录，系统录音不纳入仓库。
+- **辅助功能树**　`document-name` 为文本框，`document-format` 为组合框。菜单展开后按顺序出现 PNG、禁用的 PDF、SVG，退场结束后列表消失。状态栏保留单次保存结果。检查工具在离开文本框后仍可能显示旧的 focused element，因此另用焦点框、真实语音及后续键盘操作确认实际目标。虚拟窗口另核对字段组必填说明、错误去重、按钮名称与加载说明，以及成功状态区域数量。
+- **虚拟输入**　使用隔离剪贴板粘贴含中日文、表情与拉丁字母的长文本，反复预编辑和取消，并从 100% 缩放到 200%。确认取消时不保存，一次撤销恢复空值。此前 Enter 后上游送来一次零长度编辑，错误在同一操作中被清除。现在仅在实际替换范围中有插入或删除时回调。队列内连续替换、无通知重设和再次替换同时核对每个编辑快照。
+
+以下命令将可复现的虚拟窗口日志和合成数据的两份语义树写入不同文件。
+
+```powershell
+$env:ELEGANT_A11Y_REPORT_DIR = Join-Path $PWD 'target/visual/accessibility'
+New-Item -ItemType Directory -Force -Path $env:ELEGANT_A11Y_REPORT_DIR | Out-Null
+try {
+    cargo test --locked --features ui-tests --example accessibility --test fluent --test ordinary --test boundaries -- --test-threads=1 *> target/visual/accessibility/replay.log
+    if ($LASTEXITCODE) { throw '交互回放失败' }
+} finally {
+    Remove-Item Env:ELEGANT_A11Y_REPORT_DIR
+}
+```
+
+`name-error.json` 和 `name-saved.json` 使用固定的英文测试值。真实桌面上的中文播报与窗口操作单列在上方。
+
+## Windows 离开确认弹窗
+
+2026-12-31，用 0.1.1 候选源码的独立[库存窗口](../tools/acceptance/inventory.rs)和中文版 Windows 讲述人 10.0.26100.10075 复核。在商品 001 将 A、B、C 反转成 C、B、A，焦点回到筛选框，再按 Alt+F4。
+
+- 原来焦点停在未进入无障碍树的遮罩上。首次打开时听不到完整标题，Tab 到关闭按钮才听见标题。直接让命名对话框接收初始焦点时，讲述人会连续两次朗读相同标题。
+- 最终由带名称的对话框管理范围，初始焦点进入内部标题组。未按 Tab 已听到一次“放弃尚未保存的修改”、对话框角色、组与关闭按钮。打开时再次按 Alt+F4 仍是同一个对话框节点，只有一组按钮。讲述人的扫描光标可先移动到组内的第一个按钮。
+- Esc 取消后筛选框恢复焦点。重新打开，Tab 两次可见“继续编辑”获得焦点。按 Enter 后对话框消失，C、B、A 的草稿、撤销和保存仍在。撤销后恢复 A、B、C，保存不可用，窗口正常关闭。未写入外部服务，复核后讲述人与测试程序均已退出。
+- [居中窗口与侧边面板回归](../tests/ordinary.rs)通过 GPUI 的辅助功能树核对唯一命名节点、焦点后代、Tab 顺序和返回目标。Windows 检查工具的焦点摘要偶尔仍显示底层筛选框。语音、屏幕焦点框和实际键盘行为分别记录，不用该字段单独判定焦点。
+
 ## 操作与预期结果
 
 | 操作 | 正确行为 |
@@ -53,6 +97,24 @@ cargo test --locked --features ui-tests --example accessibility -- --test-thread
 另在仓库外的双字段表单中回放拼音、日文和韩文预编辑。Enter 未触发保存，Esc 取消时保留中文与表情前缀，随后按 Enter 只提交一次。同时设置两处错误，重复绘制、清空并再次设置后，每个字段的状态区域均与当前错误对应。
 
 这些检查覆盖事件、辅助功能树和绘制结果。语音措辞与系统输入法拦截时机以实机记录为准。
+
+## WSL 2 隔离窗口与朗读
+
+本轮在当前 Windows 电脑的 WSL 2 内另建 Ubuntu 24.04.5 隔离目录。使用 Rust 1.101.0、Xvfb、Openbox、Orca 46.1 和 AT-SPI，在 125% 下输入 Report，150% 下用 IBus 拼音输入“你好”。两组均通过格式展开、跳过禁用项、Esc 返回、选中 SVG、开关、分隔条、焦点和单次保存。Orca 日志含预期文本，独立 ALSA 输出存在非零 PCM 数据。AT-SPI 报告过 AddAccessible 与 RemoveAccessible 缓存签名警告，已交叉核对实际选中状态、焦点与合成语音输出。
+
+另让 Weston 13.0.0 通过 Xvfb 的隔离输入设备建立嵌套 Wayland 会话。应用不接收 X11 的 DISPLAY 与授权文件，协议中已核对 Wayland 键盘、配置和表面提交。100% 下英文输入、格式切换、Esc、开关、分隔条、按钮、Orca 及单次保存通过。输出为“Saved · 1 · Report · SVG”。未覆盖真实桌面的 Wayland 中文输入与分数缩放。复现方式见[隔离桌面](../CONTRIBUTING.md#linux-隔离桌面复测)。
+
+设置、库存与监控三个解包宿主在 X11 与嵌套 Wayland 下各启动一次。已核对原生窗口的控件绘制与独立屏幕像素，Wayland 同时核对配置确认和表面提交。使用 Mesa 软件渲染和 Weston Pixman 合成，未验证物理 GPU 显示。
+
+2027-01-01 用 `f673e0b` 复跑上述三组输入和六个窗口，解包后的 163 个文件与 Windows 预演包逐项一致。另在独立的回放脚本中给文档名增加剪贴板步骤。确认输入法提交后切回英文键盘，用 Ctrl+A、Ctrl+C、退格清空，等待 AT-SPI 读回空字符串，再用 Ctrl+V 恢复并核对全文，最后继续格式选择与保存。该步骤只使用隔离会话的剪贴板。
+
+| 会话 | 粘贴前后逐字核对 | 结果 |
+| --- | --- | --- |
+| X11 100% | Report → 空 → Report | Orca 与单次保存通过 |
+| X11 200%，IBus 拼音 | 你好 → 空 → 你好 | Orca 与单次保存通过 |
+| 嵌套 Weston 100% | Report → 空 → Report | Orca 与单次保存通过 |
+
+本机追加脚本在 `target/roadmap/windows/rc-win/check_isolated_clipboard.py`，对应日志为同级上层的 `linux-clipboard-win.log`。这些步骤验证同一进程内的复制和粘贴。没有验证其他应用接收粘贴、外部剪贴板管理器或系统剪贴板同步。
 
 ## 仍需实机验证
 
