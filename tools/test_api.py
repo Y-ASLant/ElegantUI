@@ -13,6 +13,26 @@ import kit_catalog
 
 
 class PolicyTests(unittest.TestCase):
+    def test_registry_revision_is_checked_alongside_the_pin_and_base(self):
+        pinned, current, previous, base = [ch * 40 for ch in "abcd"]
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "tools").mkdir()
+            (root / api.BASELINE).write_text(pinned, encoding="utf-8")
+            (root / api.PUBLISHED).write_text(f'revision = "{current}"', encoding="utf-8")
+
+            def git(*args):
+                if args[0] == "ls-tree" and args[-1] == api.PUBLISHED:
+                    return api.PUBLISHED.encode()
+                if args == ("show", f"{base}:{api.PUBLISHED}"):
+                    return f'revision = "{previous}"'.encode()
+                return b""
+
+            with patch.object(api, "ROOT", root), patch.object(api, "git", git), \
+                    patch.object(api, "revision", lambda sha, **_: sha):
+                self.assertEqual(api.baselines(None), [pinned, current])
+                self.assertEqual(api.baselines(base), [pinned, current, base, previous])
+
     def test_only_known_pins_can_use_a_public_mirror_baseline(self):
         original, mirror = next(iter(api.MIRROR_BASELINES.items()))
         history = {original, mirror}

@@ -12,10 +12,11 @@ fn template(kind: &str) -> Option<&'static str> {
 
 fn dependency(dir: &Path, registry: bool) -> io::Result<String> {
     if registry {
-        let version = include_str!("../../../Cargo.toml")
+        // A source checkout can be ahead of the latest registry release.
+        let version = include_str!("../../published.toml")
             .lines()
             .find_map(|line| line.strip_prefix("version = "))
-            .ok_or_else(|| io::Error::other("missing SDK version"))?;
+            .ok_or_else(|| io::Error::other("missing published SDK version"))?;
         return Ok(format!("version = {version}"));
     }
     let sdk = Path::new(env!("CARGO_MANIFEST_DIR"))

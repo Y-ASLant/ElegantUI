@@ -1,0 +1,7 @@
+# Verified against the crates.io index and the .crate's .cargo_vcs_info.json.
+# Update only after a published package is downloaded and checked.
+name = "elegant-ui"
+version = "0.1.0"
+published = "2026-12-31T02:42:11Z"
+revision = "27c64a334ff4272a7bd20b5c3a71a28a994f17d1"
+checksum = "0a154699484f07fd7c279988f798c89cfde72ea3783916ff9652a19fbc4f163d"

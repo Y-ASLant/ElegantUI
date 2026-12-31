@@ -14,6 +14,7 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "target/api-check"
 BASELINE = "tools/api-baseline.txt"
+PUBLISHED = "tools/published.toml"
 PROFILES = {
     "minimal": ["--no-default-features"],
     "default": [],
@@ -49,10 +50,17 @@ def revision(value, *, pinned=False):
 def baselines(base):
     pinned = revision((ROOT / BASELINE).read_text().strip(), pinned=True)
     refs = [pinned]
+    released = revision(tomllib.loads((ROOT / PUBLISHED).read_text(encoding="utf-8"))["revision"])
+    if released not in refs:
+        refs.append(released)
     if base and base != "0" * 40:
         revision(base)
-        if base != pinned:
+        if base not in refs:
             refs.append(base)
+        if git("ls-tree", "--name-only", base, "--", PUBLISHED).strip():
+            previous = revision(tomllib.loads(git("show", f"{base}:{PUBLISHED}").decode())["revision"])
+            if previous not in refs:
+                refs.append(previous)
         # Refreshing the pin in a PR must not erase the old compatibility check.
         if git("ls-tree", "--name-only", base, "--", BASELINE).strip():
             old = revision(git("show", f"{base}:{BASELINE}").decode().strip(), pinned=True)
