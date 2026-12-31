@@ -1,5 +1,6 @@
-//! Forward GPUI's native window services unchanged. Only frame submission
-//! is decorated so application code uses the official Kit types throughout.
+//! Adapted from GPUI 0.3.0 platform forwarding signatures (Apache-2.0).
+//! ElegantUI owns frame submission and Windows presentation cleanup.
+//! Applications keep the official Kit types throughout.
 use anyhow::Result;
 use futures::channel::oneshot;
 use gpui_kit::*;
@@ -27,6 +28,20 @@ struct Host {
     #[cfg(windows)]
     output: Option<Rc<super::d3d11::Output>>,
     inner: Box<dyn PlatformWindow>,
+}
+
+#[cfg(windows)]
+impl Drop for Host {
+    fn drop(&mut self) {
+        if self.output.is_some() && !std::thread::panicking() {
+            // GPUI 0.3 also resizes its own D3D11 target behind our composition
+            // layer. We never present to that shared context, so the driver can
+            // retain queued resources from each closed HWND. Submit once at
+            // teardown, while the upper layer still covers the window. An empty
+            // scene avoids passing our atlas tiles to the platform renderer.
+            self.inner.draw(&Scene::default());
+        }
+    }
 }
 
 impl HasWindowHandle for Host {
