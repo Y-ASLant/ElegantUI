@@ -1,0 +1,45 @@
+name: 缺陷报告 · Bug report
+description: 提供可重现的组件问题 · Report a reproducible component problem
+title: "[组件名] "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: 版本与功能开关 · Version and features
+      description: ElegantUI、GPUI Kit、Rust 版本，首次失败与最后正常的版本或提交
+      placeholder: "0.1.0 · Git SHA · default-features=false"
+    validations:
+      required: true
+  - type: textarea
+    id: platform
+    attributes:
+      label: 平台与环境 · Platform and environment
+      description: 系统、后端、GPU、DPI、语言、输入法和辅助技术。Include OS, renderer, scale and input method.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 最小示例 · Minimal example
+      description: 附可编译的最小代码或复现仓库和构建命令。Use synthetic data and remove credentials.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 · Steps to reproduce
+      description: 从启动开始，写明鼠标、键盘、触摸或读屏操作和出现频率。Include the exact input sequence and frequency.
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: 期望、实际与影响 · Expected and actual results
+      description: 说明数据能否恢复以及可行的规避方法。Attach redacted evidence only.
+    validations:
+      required: true
+  - type: textarea
+    id: regression
+    attributes:
+      label: 回归测试 · Regression check
+      description: 推荐验证步骤或自动测试。A failing test or a manual check for the fix is welcome.

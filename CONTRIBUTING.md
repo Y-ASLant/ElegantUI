@@ -6,6 +6,24 @@
 
 按[十二项质量标准](QUALITY.md)评估变更。提交说明列出受影响的组件和维度、对应测试与实际结果、未覆盖的平台和风险。修改公共控件时同时验证组合场景、旧调用和外部项目接入。维护任务与历史验收记录见 [TODO](TODO.md)。
 
+### 反馈与版本复核
+
+[版本与反馈](docs/maintenance.md)提供离线文档构建步骤、每周分级和每月上游复盘的责任分工。[缺陷表单](.github/ISSUE_TEMPLATE/bug_report.yml)与[变更模板](.github/pull_request_template.md)分别记录问题和修复证据。
+
+请从对应提交或版本标签查看 [按任务选组件](docs/tasks.md)、[组件参考](docs/components/README.md)、[兼容与迁移](API.md#兼容与迁移)和[平台记录](docs/quality-baseline.md)。复现问题时先缩小到一个宿主、一个窗口和一组操作。标出问题发生在 SDK、Kit 原生入口还是示例宿主。
+
+紧急处理数据丢失、崩溃、键盘无法退出和错误提交。每个修复附修改前失败、修改后通过的回归用例，按需要更新迁移提示和变更记录。以下模板可用于仓库问题或内部试点记录。
+
+```text
+标题 / 受影响的工作流程 / 发生频率
+首次失败版本 / 最后正常版本 / Cargo.lock 与 feature 组合
+平台与后端 / GPU / DPI / 语言、输入法和辅助技术
+不含真实业务数据的最小代码 / 操作顺序
+期望 / 实际 / 错误日志或已脱敏截图
+临时规避方法 / 数据是否可恢复
+回归用例 / 修复版本 / 实机复核范围
+```
+
 ## Mise 任务
 
 | 目标 | 命令 |
@@ -14,7 +32,7 @@
 | 只构建或检查 | `mise build` 构建 Release 库和画廊，`mise check` 检查库和示例 |
 | 格式化 | `mise format` 写回 Rust 源码，`mise fmt-check` 只检查。`mise fmt` 用于 TOML |
 | 提交前检查 | `mise ci` 依次检查格式、Clippy、全功能测试、文档测试和 [API 兼容性](#api-兼容性检查)。单独运行可用 `mise lint`、`mise test`、`mise api-check` |
-| 文档与外部接入 | `mise docs` 生成 Rustdoc，`mise dx` 校验组件参考、参数、模板和导出的独立应用。变更后按[生成步骤](#组件参考页)更新 |
+| 文档与外部接入 | `mise docs` 生成 Rustdoc，`mise docs-offline` 构建离线文档，`mise dx` 校验组件参考、参数、模板和导出的独立应用。变更后按[生成步骤](#组件参考页)更新 |
 | 视觉与交互 | `mise visual` 检查卡片和多 DPI 截图，`mise states` 生成状态对照页，`mise tour` 巡检动效和配置面板 |
 | 桌面交互 | `mise accessibility` 启动[独立测试窗口](examples/accessibility.rs)，`mise accessibility-check` 运行组合输入、焦点和手势回放 |
 | 窗口与材质 | `mise windows` 检查窗口组合，`mise materials` 检查 Windows 材质与高对比度回退 |
@@ -44,6 +62,8 @@
 
 ## 组件参考页
 
+双语 Markdown 是离线文档的数据来源。使用 `python -B -X utf8 tools/build_docs.py --check` 检查整份索引，使用 `python -B -X utf8 tools/test_docs.py` 检查锚点、源码引用、代码转义、多个版本共存与写入保护。生成依赖见[离线查阅](docs/maintenance.md#离线查阅--offline-reference)。如需界面回归，可在单独的 Python 环境安装 Playwright，运行 `python -B -X utf8 tools/test_docs_browser.py --browser <Chromium浏览器可执行文件>`。该测试使用临时配置、断网模式和测试剪贴板，覆盖全量页面窄屏与桌面宽度、键盘搜索、深浅配色、源码定位和版本切换。
+
 示例变动时，用 PowerShell 7 更新 [Gallery 索引](GALLERY.md)，核对 [Kit 对照表](GPUI_KIT.md)中的源码行号。组件默认行为取自 [components.tsv](docs/components.tsv)，公开签名取自 Rustdoc。
 
 ```powershell
@@ -58,6 +78,8 @@ mise dx
 新增参数时更新 [API 双语名称](tools/inspector-names.tsv)，在[类型定义](tools/inspector_fields.py)登记可视化编辑器。闭包、泛型或复杂状态在[接入示例](tools/inspector_contracts.py)中处理。组合子项用固定槽位区分。不要直接编辑生成的 `catalog.rs`、`methods.tsv` 或参考页。
 
 组件片段、预览及完整程序由同一批示例构造。调整 SDK 后先从 Rustdoc 更新可配置参数，再从 Gallery 生成参考页。两个生成器均支持 `--check`。运行 `python -B -X utf8 tools/test_exports.py` 在临时项目中分别验证默认、精简功能与组合流程。依赖演示数据的程序在仅引用 `elegant-ui-gallery` 的独立项目里验证。
+
+独立宿主会把按钮和开关的默认片段、非默认片段分别放入 GPUI 测试窗口。点击后检查回调次数，避免禁用配置只改变预览、没有写入复制结果。入口选型与宿主演示的范围见[任务指南](docs/tasks.md)。
 
 改动项目模板后运行 `cargo test --locked --manifest-path tools/new-app/Cargo.toml`。改动配置面板的代码生成器后运行 `./tools/check-codegen.ps1` 编译所有示例。
 
@@ -102,13 +124,25 @@ macOS 和 Linux CI 检查库与示例，以精简功能运行库测试和 [exper
 ```sh
 sudo apt install python3-pyatspi python3-gi at-spi2-core orca speech-dispatcher \
   speech-dispatcher-espeak-ng xdotool openbox xvfb xauth dbus-x11 ibus \
-  ibus-libpinyin locales fonts-noto-cjk libegl1 libegl-mesa0 libgles2 mesa-vulkan-drivers
+  ibus-libpinyin locales fonts-noto-cjk libegl1 libegl-mesa0 libgles2 mesa-vulkan-drivers weston
 cargo build --locked --example accessibility --no-default-features
 /usr/bin/python3 tools/check_linux_desktop.py target/debug/examples/accessibility --scale 1.25
 /usr/bin/python3 tools/check_linux_desktop.py target/debug/examples/accessibility --scale 1.5 --ime
+/usr/bin/python3 tools/check_linux_desktop.py target/debug/examples/accessibility --nested-wayland --scale 1
 ```
 
 使用自定义 Cargo 输出目录时请传入对应的二进制路径。若隔离环境的 Vulkan 无法启动，可仅为单条命令设置 `VK_DRIVER_FILES=/dev/null WGPU_BACKEND=gl EGL_PLATFORM=x11`，改用 EGL 软件渲染。记录使用的后端、AT-SPI 警告和[尚待实机确认的行为](docs/accessibility.md)。
+
+### 隔离 X11 和 Wayland 的宿主启动
+
+可在 Linux 中使用 Xvfb 与嵌套 Weston 13，分别拉起[导出的三个应用](#保留可运行的宿主--export-runnable-apps)。Weston 的纯无头模式缺少 GPUI 所需的 `wl_seat`，这里仅让合成器接入临时 Xvfb。Wayland 应用不接收 X11 的 DISPLAY，必须出现配置确认和 Wayland 表面提交。传 `--session x11` 或 `--session wayland` 只测一种会话。软件输出无法证明实际 GPU、原生桌面输入、跨屏和系统缩放。
+
+GPUI 0.3.0 的 Linux 窗口没有实现 `render_to_image`，所以宿主在第二帧报告绘制数量并短暂保留画面。测试程序读取独立 Xvfb 的帧缓冲，要求存在多种颜色。Wayland 还要与启动应用前的合成器底图比较。输出目录包含原始 XWD 文件和协议日志，均来自本次独立会话。若使用自定义 Cargo 输出目录，请指定实际的二进制目录。
+
+```sh
+cargo build --locked --manifest-path ../elegant-samples/Cargo.toml --bins --features ui-tests
+python3 -B tools/check_linux_apps.py ../elegant-samples/target/debug --output target/linux-apps
+```
 
 ## 业务边界复测
 
@@ -116,9 +150,47 @@ cargo build --locked --example accessibility --no-default-features
 
 ## 版本与发布
 
+### 解包后的独立应用
+
+生成本地 `.crate` 后，选择以下一种验证。默认检查仍包括三个模板、包说明和独立导出的程序。临时宿主只引用解包后的 SDK，三个应用的业务代码不进入 SDK 发布包。使用 `--offline` 需要本机已缓存对应依赖。
+
+- `python -B -X utf8 tools/check_package.py --acceptance` 运行三个宿主的测试。[设置](tools/acceptance/settings.rs)回放跨页草稿、搜索、主题预览、保存失败、撤销及重开。[库存](tools/acceptance/inventory.rs)检验粘贴、重排、超时重试及版本冲突。[监控](tools/acceptance/monitor.rs)验证容量限制、断线、切源、隐藏窗口及关闭后的计时器回收。
+- `python -B -X utf8 tools/check_package.py --desktop` 包含上述测试，每个宿主还会启动一次原生窗口，检查非空绘制并在第二帧退出。Windows 另读回画面到 `target/visual/consumers`，Linux 需用[隔离显示测试](#隔离-x11-和-wayland-的宿主启动)验证像素。此模式需要图形会话。启动检查不涵盖原生输入法、读屏或跨屏。
+- `python -B -X utf8 tools/check_package.py --workloads` 在 Release 模式下单独运行[填充表格与分页样本](tools/acceptance/workloads.rs)，记录构建、绘制、跳转与后台更新耗时。见[测量说明](PERFORMANCE.md#独立宿主的表格负载)。
+
+### 保留可运行的宿主 · Export runnable apps
+
+在仓库根目录指定一个新目录，验证成功后会保留三个应用、共享模块、解包后的 SDK 和宿主锁文件。已有目录不会被覆盖。可加 `--desktop` 一并核对原生帧。Run the following from the checkout after packaging. The new directory is self-contained and can be moved. Cargo still needs cached or downloadable dependencies.
+
+```sh
+python -B -X utf8 tools/check_package.py --export-apps ../elegant-samples
+cd ../elegant-samples
+cargo test --locked --features ui-tests --bins
+cargo run --locked --bin inventory
+cargo run --locked --bin monitor
+cargo run --locked --bin settings -- ./demo-settings.bin
+```
+
+逐一运行并关闭窗口。库存和监控使用本地模拟数据。设置应用的第一个参数是应用专用的设置文件，省略时默认写入工作目录的 `workspace-settings.bin`。建议选用新的文件名。The settings example writes to the path you supply. Inventory and monitoring run against local fixtures.
+
+### 升级与回退演练
+
+[注册表记录](tools/published.toml)将已发布的完整提交、版本与 crates.io 校验值分开保存。用该提交的干净工作区生成一次 `cargo run --locked -p elegant-ui-gallery --features ui-tests -- --emit-inspector-catalog` 的 JSON 输出，保存到候选工作区的 `target/released-catalog.json`。然后在候选工作区运行下列命令。可用 `--offline` 复用已缓存的注册表包及依赖。
+
+```sh
+cargo package --locked -p elegant-ui
+python -B -X utf8 tools/rehearse_upgrade.py --catalog target/released-catalog.json --output target/upgrade-report
+```
+
+脚本在新临时目录中固定设置应用和文档表单的源码，依次验证注册表包、解包候选和恢复旧锁文件。每阶段分别检查默认功能和精简配置，再用 `ui-tests` 复测搜索、保存失败、重开、主题读写、键盘与事件次数。旧版本直接通过 crates.io 精确锁定，脚本核对独立宿主锁文件中的校验值。第三方版本漂移、宿主源码改变、配置字节变化或漏跑测试都会失败。输出包含各阶段清单、锁文件、合成配置与日志。未传 `--catalog` 时只验证当前示例在两个版本上的行为，不能证明旧版示例升级。
+
+要恢复应用依赖，先回退使用候选新增 API 的业务代码，再还原原清单、锁文件和配置备份，用 `cargo build --locked` 和原操作序列复测。不要在回退时重新生成锁文件。兼容策略见 [API 指南](API.md#兼容与迁移)。
+
+### 正式发布流程
+
 `Cargo.toml` 用 `include` 指定发布内容。包中保留库源码、构建资源、SDK 示例和测试源码。Gallery 的源文件、演示数据表和视觉测试清单只保留在仓库中。crates.io 展示[精简的双语说明](CRATE.md)。组件参考、设计规范、截图基准和维护脚本留在源码仓库。新增运行时资源时同步更新发布清单与[包内容检查](tools/check_package.py)。
 
 1. 按[兼容与迁移](API.md#兼容与迁移)记录弃用和替代方案。同步 SDK 的 `Cargo.toml`、工作区 `Cargo.lock`、中英文 README、`CRATE.md` 和[变更记录](CHANGELOG.md)的版本号。首次发布前确认仓库公开可读、包名可用且有发布权限。
 2. 运行 `python -B -X utf8 tools/release.py` 核对版本、依赖来源和文档。完成[构建矩阵](#构建矩阵)后，在干净工作区执行 `cargo package -p elegant-ui --locked`。
 3. 运行 `python -B -X utf8 tools/check_package.py`，在独立宿主中使用解压后的 SDK 编译包说明示例、三个模板和全部独立导出程序。另用 `mise dx` 检查依赖 Gallery 的演示程序。用 `mise publish -- --dry-run` 预演。
-4. 经维护者确认后执行 `mise publish`。发布成功后记录日期、提交和版本标签，移除 README 中的待发布提示。
+4. 经维护者确认后执行 `mise publish`。发布成功后下载注册表包，核对 SHA-256、包内提交、版本、标签与独立安装。另行更新 `tools/published.toml`、README 和变更记录。`--registry` 脚手架使用这份已发布记录。兼容检查同时保护它和原有 API 基线。缺失标签时单独记录，不从当前分支推断。
