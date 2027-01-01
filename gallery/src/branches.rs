@@ -1383,6 +1383,38 @@ fn gallery_layout_segments_keep_the_gap_on_hover_and_selection() {
 }
 
 #[test]
+fn gallery_search_alignment_keeps_room_for_labels_and_controls() {
+    let _locale = super::locale::test_locale_guard();
+    gallery_scenario("button", |view, cx| {
+        cx.update(|_, cx| cx.set_reduce_motion(true));
+        for english in [false, true] {
+            cx.update(|w, cx| {
+                super::locale::apply(english, cx);
+                view.update(cx, |ui, cx| {
+                    super::switch_section(ui, super::Section::Group(super::Category::Api), w, cx)
+                });
+            });
+            for width in [820., 1200.] {
+                cx.simulate_resize(size(px(width), px(808.)));
+                draw(cx, 0);
+                let count = cx.debug_bounds("gallery-api-count").unwrap();
+                let nav = cx.debug_bounds("gallery-nav-all").unwrap();
+                assert!(count.right() <= nav.right() - px(5.));
+                let search = cx.debug_bounds("page-search").unwrap();
+                let content = cx.debug_bounds("window-content").unwrap();
+                let grid = cx.debug_bounds("segment-0").unwrap();
+                let list = cx.debug_bounds("segment-1").unwrap();
+                assert!(search.size.width >= px(100.) && search.right() < grid.left());
+                assert!(list.right() < content.right());
+                if width == 1200. {
+                    assert!((search.center().x - content.center().x).abs() <= px(1.));
+                }
+            }
+        }
+    });
+}
+
+#[test]
 fn gallery_toolbar_stays_aligned_when_switching_monitors() {
     use gpui_kit::component::ThemeMode;
     demo("search_field", |_, cx| {
@@ -1774,7 +1806,7 @@ fn window_combinations_preserve_gutters_and_toolbar_alignment() {
         let settings = cx.debug_bounds("gallery-preferences").unwrap();
         let floating = chrome.sidebar_style() == WindowSidebar::Floating;
         let edge = nav.left() - sidebar.left();
-        assert_eq!(edge, px(4.));
+        assert_eq!(edge, px(8.));
         assert_eq!(sidebar.right() - nav.right(), edge);
         assert_eq!(nav.top() - content.top(), px(12.));
         let scroll = cx.debug_bounds("gallery-scroll-settings-scroll").unwrap();
@@ -1787,9 +1819,9 @@ fn window_combinations_preserve_gutters_and_toolbar_alignment() {
         assert!((above - below).abs() <= px(1.));
         assert_eq!(settings.left(), nav.left());
         assert_eq!(settings.right(), nav.right());
-        assert_eq!(toggle.left(), nav.left());
+        assert!((toggle.center().x - sidebar.left() - px(28.)).abs() <= px(0.5));
         assert_eq!(toggle.size.width, px(28.));
-        assert!((name.left() - sidebar.left() - px(36.)).abs() <= px(1.));
+        assert!((name.left() - sidebar.left() - px(46.)).abs() <= px(1.));
         let gutter = chrome.content_margin.map_or_else(
             || {
                 if floating

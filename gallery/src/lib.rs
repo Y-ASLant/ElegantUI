@@ -75,8 +75,9 @@ use ui::component::{WindowChrome, WindowFrame};
 type View = ui::Surface<Gallery>;
 const SIDE: f32 = 202.;
 // The caption and navigation share a leading edge and a fixed icon column.
-const NAV_EDGE: Pixels = ui::design::space::COMPACT;
-const NAV_ITEM_PAD: Pixels = ui::design::space::ICON_TEXT;
+const NAV_EDGE: Pixels = ui::design::space::RELATED;
+const NAV_ITEM_PAD: Pixels = ui::design::navigation::INSET;
+const NAV_END_PAD: Pixels = ui::design::space::ICON_TEXT;
 const NAV_LABEL_GAP: Pixels = ui::design::space::FIELD;
 const PAGE_INSET_Y: Pixels = ui::design::space::CONTROL;
 
@@ -854,6 +855,8 @@ fn window_title(ui: &View, cx: &mut Context<View>) -> Div {
     use ui::design::{glyph, typography};
 
     let chrome = ui.model().preferences.profile.options.chrome;
+    // Align the glyph with the sidebar without enlarging the caption button.
+    let toggle_pad = (chrome.control_height() - glyph::DEFAULT) / 2.;
     let label = if chrome.sidebar_collapsed {
         tr("展开侧栏")
     } else {
@@ -871,24 +874,21 @@ fn window_title(ui: &View, cx: &mut Context<View>) -> Div {
         .whitespace_nowrap()
         .child(
             div()
-                .w(glyph::DEFAULT + NAV_ITEM_PAD * 2.)
-                .mr(NAV_LABEL_GAP - NAV_ITEM_PAD)
+                .ml(NAV_ITEM_PAD - toggle_pad)
+                .mr(NAV_LABEL_GAP - toggle_pad)
                 .flex_shrink_0()
-                .flex()
-                .justify_center()
+                .occlude()
                 .child(
-                    div().occlude().child(
-                        Button::new("toggle-sidebar")
-                            .variant(Tone::Ghost)
-                            .with_size(chrome.control_height())
-                            .icon("NavSideIcon")
-                            .icon_size(glyph::DEFAULT)
-                            .accessibility_label(label)
-                            .tooltip(label)
-                            .on_click(
-                                cx.listener(|ui, _, w, cx| preferences::toggle_sidebar(ui, w, cx)),
-                            ),
-                    ),
+                    Button::new("toggle-sidebar")
+                        .variant(Tone::Ghost)
+                        .with_size(chrome.control_height())
+                        .icon("NavSideIcon")
+                        .icon_size(glyph::DEFAULT)
+                        .accessibility_label(label)
+                        .tooltip(label)
+                        .on_click(
+                            cx.listener(|ui, _, w, cx| preferences::toggle_sidebar(ui, w, cx)),
+                        ),
                 ),
         )
         .child(
@@ -961,11 +961,22 @@ fn navigation_button(id: impl Into<ElementId>, p: Palette) -> Button {
         .h(ui::design::navigation::ROW)
         .relative()
         .rounded(ui::design::radius::control())
-        .px(NAV_ITEM_PAD)
-        .gap(NAV_LABEL_GAP)
+        .pl(NAV_ITEM_PAD)
+        .pr(NAV_END_PAD)
+        .gap_0()
         .justify_start()
         .text_size(ui::design::typography::label())
         .focus_visible(move |s| s.shadow(ui::design::elevation::keyboard_outline(p)))
+}
+
+fn navigation_label(label: &'static str) -> Div {
+    div()
+        .flex_1()
+        .min_w_0()
+        .ml(NAV_LABEL_GAP)
+        .mr(ui::design::space::COMPACT)
+        .truncate()
+        .child(label)
 }
 
 // Only the scrolling links are cached. The FPS readout, title bar and live
@@ -1056,7 +1067,13 @@ fn sidebar(ui: &View, w: &mut Window, cx: &mut Context<View>) -> Div {
         .flex()
         .flex_col()
         .px(NAV_EDGE)
-        .child(div().flex_1().min_h_0().mb(NAV_EDGE).child(content))
+        .child(
+            div()
+                .flex_1()
+                .min_h_0()
+                .mb(ui::design::navigation::GAP)
+                .child(content),
+        )
         .child(sidebar_footer(ui, cx))
 }
 
@@ -1127,10 +1144,13 @@ fn navigation_links(
                 Some(ui::design::glyph::DEFAULT),
             ))
             .child(ui.icon_probe(&nav_icon))
-            .child(label)
-            .child(div().flex_1())
+            .child(navigation_label(label))
             .child(
                 div()
+                    .flex_shrink_0()
+                    .when(section == Section::Group(Category::Api), |d| {
+                        d.debug_selector(|| "gallery-api-count".into())
+                    })
                     .text_color(if active { color } else { p.muted })
                     .text_size(ui::design::typography::caption())
                     .child(count.to_string()),
@@ -1249,7 +1269,7 @@ fn sidebar_footer(ui: &View, cx: &mut Context<View>) -> Div {
     div()
         .flex()
         .flex_col()
-        .py(NAV_EDGE)
+        .py(ui::design::navigation::GAP)
         .gap_2()
         .border_t_1()
         .border_color(p.stroke)
@@ -1276,8 +1296,7 @@ fn sidebar_footer(ui: &View, cx: &mut Context<View>) -> Div {
                     Some(ui::design::glyph::DEFAULT),
                 ))
                 .child(ui.icon_probe(&settings_icon))
-                .child(tr("设置"))
-                .child(div().flex_1())
+                .child(navigation_label(tr("设置")))
                 .child(
                     div()
                         .text_size(ui::design::typography::caption())
@@ -1287,7 +1306,12 @@ fn sidebar_footer(ui: &View, cx: &mut Context<View>) -> Div {
                 .on_click(cx.listener(|ui, _, w, cx| preferences::toggle_page(ui, w, cx))),
         )
         .when(state.preferences.profile.options.fps, |d| {
-            d.child(div().px(NAV_ITEM_PAD).child(state.fps.clone()))
+            d.child(
+                div()
+                    .pl(NAV_ITEM_PAD)
+                    .pr(NAV_END_PAD)
+                    .child(state.fps.clone()),
+            )
         })
 }
 
@@ -1381,9 +1405,14 @@ fn catalog(ui: &View, frame: transitions::Frame, w: &mut Window, cx: &mut Contex
         .mx(gutter)
         .h(header_height)
         .flex_shrink_0()
-        .child(heading(section.title()))
-        .child(page_search(ui))
-        .child(controls);
+        // Give both ends the same flexible space while the search fits.
+        .child(heading(section.title()).flex_1().whitespace_nowrap())
+        .child(
+            page_search(ui)
+                .flex_initial()
+                .w(theme::dimension("searchWidth")),
+        )
+        .child(div().flex_1().flex().justify_end().child(controls));
     let body = if entries.is_empty() && icons.is_empty() {
         empty(ui, !query.is_empty(), cx)
     } else {
