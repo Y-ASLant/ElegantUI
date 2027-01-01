@@ -14,7 +14,7 @@
 | 切换与材质 | 3,456 条记录均通过。复算 7 类重点控件后，浅色列表的 DataGrid 最低 53.5%，深色网格的 DataGrid 最低 90.8%。三种失败注入和 16 组浮层检查通过。 |
 | 实窗巡检 | 动效 216 项，中英文配置面板各 216 项。通过检查只表示相应的加载、状态与绘制断言成立。 |
 
-本机可在 `target/rc-win/target/visual/states/index.html` 查看状态图册，在 `target/roadmap/windows/rc-win/visual/` 查看材质 CSV 和各主题复算结果。命令及手工复核要点见下文。
+运行 `mise states` 重建状态图册，入口为 `target/visual/states/index.html`。
 
 ## 原生材质与失败回退
 
@@ -46,16 +46,7 @@ cargo build --locked -p elegant-ui-gallery --features ui-tests --example materia
 
 ### 三档视口复查
 
-2027-01-01 在独立测试工程中复用 `f673e0b` 的四个页面。保留原库代码，在页面容器上增加测试定位标记。Windows 当前为 100% 缩放，原生窗口分别取 480 × 360、960 × 640、1440 × 900。每档用 12、13、16 px 正文和两种主题，核对 72 张图的尺寸与完整性。与上方参考集重叠的 16 张 13 px 原图均逐字节相同。抽查 16 px 窄窗，库存页隐藏导出，编辑弹窗的错误、取消和保存完整可见。宽窗恢复导出。
-
-同一工程另用 GPUI 的测试窗口分别模拟 100%、125%、150%、200%，合计 288 组。核验有效正文大小与比例、开关可见、搜索和编辑居中偏差不超过 1 个逻辑像素、按钮与表格不相交、弹窗关闭后状态清零、错误文字位于底栏上方，以及曲线与说明的边界。这组检查没有改变显示器 DPI。
-
-测试工程、原图和 SHA-256 清单位于本机 `target/roadmap/windows/rc-win/page-matrix/`。该工程引用独立验证目录 `target/rc-win`。保留这两个目录时，可在测试工程内用以下命令复测。默认的 16 张参考图仍用上方仓库命令重建。
-
-```sh
-cargo test --locked --features ui-tests -- --test-threads=1 --nocapture
-cargo run --locked --features ui-tests
-```
+在首轮快照上另行验证 480 × 360、960 × 640、1440 × 900 三档视口，明暗主题、12 / 13 / 16 px 正文共 72 张实窗图，四档模拟缩放共 288 组几何检查。原 16 张重叠图片一致。附加测试工程未纳入仓库，常规复测使用上方的两档命令。
 
 方向布局回归使用 `cargo test --locked --features ui-tests --test fluent navigation_`。核对 LTR、RTL、切换后再回到 LTR，以及 100%、125%、150%、200% 四档缩放。布局测试检查几何、焦点和键盘，`mise states` 还在 680 × 368 原图核对侧栏指示条与按钮焦点环。用 `cargo test --locked -p elegant-ui-gallery --features ui-tests --lib displacing_the_indicator` 验证向内偏移 1 px 和裁去部分焦点环均会报错。
 
