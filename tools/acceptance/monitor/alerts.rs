@@ -4,6 +4,8 @@ use elegant_ui::{
     prelude::*,
 };
 use std::{num::NonZeroUsize, time::Duration};
+#[path = "../support/paging.rs"]
+mod paging;
 
 const PAGE: usize = 10;
 #[derive(Clone, PartialEq, Default)]
@@ -57,16 +59,10 @@ impl TableDelegate for Records {
 type Job = PageRequest<Query>;
 fn read(job: &Job) -> (usize, Vec<Alarm>) {
     let q = job.query();
-    let mut ids: Vec<u64> = (0..90).filter(|i| !q.critical || i % 3 == 0).collect();
-    if q.newest {
-        ids.reverse();
-    }
-    let total = ids.len();
-    let range = job.range();
+    let ids = (0..90).filter(|i| !q.critical || i % 3 == 0).collect();
+    let (total, ids) = paging::page(ids, q.newest, job.range());
     let rows = ids
         .into_iter()
-        .skip(range.start)
-        .take(range.len())
         .map(|i| Alarm {
             id: q.source * 100 + i,
             critical: i % 3 == 0,
@@ -202,22 +198,9 @@ impl Render for Alerts {
                             .on_click(cx.listener(move |s, _, _, cx| s.load(start, !failed, cx))),
                     )
                     .child(layout::spacer())
-                    .child(
-                        Button::new("prev")
-                            .label("上一页")
-                            .disabled(start == 0)
-                            .on_click(cx.listener(move |s, _, _, cx| {
-                                s.load(start.saturating_sub(PAGE), false, cx)
-                            })),
-                    )
-                    .child(
-                        Button::new("next")
-                            .label("下一页")
-                            .disabled(start + PAGE >= total)
-                            .on_click(
-                                cx.listener(move |s, _, _, cx| s.load(start + PAGE, false, cx)),
-                            ),
-                    ),
+                    .children(paging::buttons(cx, start, total, PAGE, |s, offset, cx| {
+                        s.load(offset, false, cx)
+                    })),
             )
     }
 }

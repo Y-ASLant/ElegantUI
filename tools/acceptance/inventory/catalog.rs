@@ -4,6 +4,8 @@ use elegant_ui::{
     prelude::*,
 };
 use std::{num::NonZeroUsize, time::Duration};
+#[path = "../support/paging.rs"]
+mod paging;
 
 const SIZE: usize = 8;
 
@@ -29,22 +31,12 @@ type Job = PageRequest<Query>;
 type Reply = Result<(usize, Vec<Product>), String>;
 
 fn fetch(job: &Job) -> Reply {
-    let q = job.query();
-    let mut list: Vec<_> = (0..64)
+    let query = job.query();
+    let products = (0..64)
         .map(Product)
-        .filter(|p| p.title().contains(&q.filter))
+        .filter(|p| p.title().contains(&query.filter))
         .collect();
-    if q.reverse {
-        list.reverse()
-    }
-    let range = job.range();
-    Ok((
-        list.len(),
-        list.into_iter()
-            .skip(range.start)
-            .take(range.len())
-            .collect(),
-    ))
+    Ok(paging::page(products, query.reverse, job.range()))
 }
 
 pub(super) struct Catalog {
@@ -178,20 +170,7 @@ impl Render for Catalog {
             .child(
                 layout::row_for(cx)
                     .justify_between()
-                    .child(
-                        Button::new("prev")
-                            .label("上一页")
-                            .disabled(start == 0)
-                            .on_click(cx.listener(move |s, _, _, cx| {
-                                s.request(start.saturating_sub(SIZE), cx)
-                            })),
-                    )
-                    .child(
-                        Button::new("next")
-                            .label("下一页")
-                            .disabled(start + SIZE >= total)
-                            .on_click(cx.listener(move |s, _, _, cx| s.request(start + SIZE, cx))),
-                    ),
+                    .children(paging::buttons(cx, start, total, SIZE, Self::request)),
             )
     }
 }
