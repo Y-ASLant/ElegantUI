@@ -8,7 +8,7 @@ use std::{num::NonZeroUsize, time::Duration};
 mod paging;
 
 const PAGE: usize = 10;
-#[derive(Clone, PartialEq, Default)]
+#[derive(Clone, Copy, PartialEq, Default)]
 struct Query {
     source: u64,
     critical: bool,
@@ -17,7 +17,7 @@ struct Query {
 
 struct Alarm {
     id: u64,
-    caption: String,
+    caption: SharedString,
     critical: bool,
 }
 
@@ -56,8 +56,7 @@ impl TableDelegate for Records {
     }
 }
 
-type Job = PageRequest<Query>;
-fn read(job: &Job) -> (usize, Vec<Alarm>) {
+fn read(job: &PageRequest<Query>) -> (usize, Vec<Alarm>) {
     let q = job.query();
     let ids = (0..90).filter(|i| !q.critical || i % 3 == 0).collect();
     let (total, ids) = paging::page(ids, q.newest, job.range());
@@ -66,7 +65,7 @@ fn read(job: &Job) -> (usize, Vec<Alarm>) {
         .map(|i| Alarm {
             id: q.source * 100 + i,
             critical: i % 3 == 0,
-            caption: format!("织机 {} · 记录 {:03}", q.source % 2 + 1, i + 1),
+            caption: format!("织机 {} · 记录 {:03}", q.source % 2 + 1, i + 1).into(),
         })
         .collect();
     (total, rows)
@@ -90,7 +89,7 @@ impl Alerts {
         };
         // The local stream includes an initial snapshot. Paging and changing
         // sources use the asynchronous path below.
-        if let Some(job) = view.data.request(view.query.clone(), 0) {
+        if let Some(job) = view.data.request(view.query, 0) {
             let page = read(&job);
             view.data.resolve(job, Ok(page));
             view.show(cx);
@@ -116,29 +115,28 @@ impl Alerts {
         if fail {
             self.data.invalidate();
         }
-        let job = self.data.request(self.query.clone(), start);
+        let job = self.data.request(self.query, start);
         self.show(cx);
-        if let Some(job) = job {
-            cx.spawn(async move |owner, cx| {
-                cx.background_executor()
-                    .timer(Duration::from_millis(100))
-                    .await;
-                if job.is_cancelled() {
-                    return;
+        let Some(job) = job else { return };
+        cx.spawn(async move |owner, cx| {
+            cx.background_executor()
+                .timer(Duration::from_millis(100))
+                .await;
+            if job.is_cancelled() {
+                return;
+            }
+            let result = if fail {
+                Err("读取告警超时".into())
+            } else {
+                Ok(read(&job))
+            };
+            let _ = owner.update(cx, |view, cx| {
+                if view.data.resolve(job, result) {
+                    view.show(cx);
                 }
-                let answer = if fail {
-                    Err("读取告警超时".to_string())
-                } else {
-                    Ok(read(&job))
-                };
-                let _ = owner.update(cx, |s, cx| {
-                    if s.data.resolve(job, answer) {
-                        s.show(cx);
-                    }
-                });
-            })
-            .detach();
-        }
+            });
+        })
+        .detach();
     }
 }
 
@@ -152,6 +150,34 @@ impl Render for Alerts {
             LoadState::Failed(e) => e.to_string(),
             _ => format!("{} 条 · 第 {} 页", total, start / PAGE + 1),
         };
+        let filter = Button::new("filter")
+            .label(if self.query.critical {
+                "全部"
+            } else {
+                "高优先级"
+            })
+            .on_click(cx.listener(|s, _, _, cx| {
+                s.query.critical = !s.query.critical;
+                s.load(0, false, cx);
+            }));
+        let sort = Button::new("sort")
+            .label(if self.query.newest {
+                "倒序"
+            } else {
+                "正序"
+            })
+            .on_click(cx.listener(|s, _, _, cx| {
+                s.query.newest = !s.query.newest;
+                s.load(0, false, cx);
+            }));
+        let retry = Button::new("fail")
+            .label(if failed { "重试" } else { "模拟超时" })
+            .on_click(cx.listener(move |s, _, _, cx| s.load(start, !failed, cx)));
+        let buttons = paging::buttons(cx, start, total, PAGE, |s, offset, cx| {
+            s.load(offset, false, cx)
+        });
+        let table = DataTable::new(&self.table).accessibility_label("历史告警");
+
         layout::column()
             .size_full()
             .child(
@@ -159,48 +185,14 @@ impl Render for Alerts {
                     .flex_wrap()
                     .child(status)
                     .child(layout::spacer())
-                    .child(
-                        Button::new("filter")
-                            .label(if self.query.critical {
-                                "全部"
-                            } else {
-                                "高优先级"
-                            })
-                            .on_click(cx.listener(|s, _, _, cx| {
-                                s.query.critical = !s.query.critical;
-                                s.load(0, false, cx);
-                            })),
-                    )
-                    .child(
-                        Button::new("sort")
-                            .label(if self.query.newest {
-                                "倒序"
-                            } else {
-                                "正序"
-                            })
-                            .on_click(cx.listener(|s, _, _, cx| {
-                                s.query.newest = !s.query.newest;
-                                s.load(0, false, cx);
-                            })),
-                    ),
+                    .children([filter, sort]),
             )
-            .child(
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .child(DataTable::new(&self.table).accessibility_label("历史告警")),
-            )
+            .child(div().flex_1().min_h_0().child(table))
             .child(
                 layout::row_for(cx)
-                    .child(
-                        Button::new("fail")
-                            .label(if failed { "重试" } else { "模拟超时" })
-                            .on_click(cx.listener(move |s, _, _, cx| s.load(start, !failed, cx))),
-                    )
+                    .child(retry)
                     .child(layout::spacer())
-                    .children(paging::buttons(cx, start, total, PAGE, |s, offset, cx| {
-                        s.load(offset, false, cx)
-                    })),
+                    .children(buttons),
             )
     }
 }

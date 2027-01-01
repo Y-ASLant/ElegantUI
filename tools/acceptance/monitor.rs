@@ -90,21 +90,16 @@ impl Monitor {
         if self.stream.paused || !w.is_visible() {
             self.timer = None;
         } else if self.timer.is_none() {
-            let owner = cx.weak_entity();
-            self.timer = Some(w.spawn(cx, async move |cx| {
+            self.timer = Some(cx.spawn_in(w, async |owner, cx| {
                 loop {
                     cx.background_executor().timer(INTERVAL).await;
-                    if !matches!(
-                        cx.update(|w, cx| {
-                            owner.update(cx, |s, cx| {
-                                if w.is_visible() && !s.stream.paused {
-                                    s.stream.receive(s.stream.source, 1);
-                                    cx.notify();
-                                }
-                            })
-                        }),
-                        Ok(Ok(()))
-                    ) {
+                    let tick = owner.update_in(cx, |monitor, w, cx| {
+                        if w.is_visible() && !monitor.stream.paused {
+                            monitor.stream.receive(monitor.stream.source, 1);
+                            cx.notify();
+                        }
+                    });
+                    if tick.is_err() {
                         break;
                     }
                 }
@@ -119,7 +114,10 @@ impl Render for Monitor {
         let p = Palette::current(cx);
         let s = &self.stream;
         let last = s.samples.back();
-        let label = |v: Option<f64>| v.map_or_else(|| "—".to_string(), |n| format!("{n:.1}"));
+        let metric = |id: &'static str, label: &'static str, value: Option<f64>| {
+            let text = value.map_or_else(|| "—".to_owned(), |n| format!("{n:.1}"));
+            Row::new(id, label).cell(CellValue::new(text, value.unwrap_or_default()))
+        };
         let load = last.and_then(|r| r.load);
         let temp = last.and_then(|r| r.temperature);
         let status = if s.disconnected {
@@ -132,10 +130,8 @@ impl Render for Monitor {
             "采集中"
         };
         let rows = vec![
-            Row::new("load", "负载 (%)")
-                .cell(CellValue::new(label(load), load.unwrap_or_default())),
-            Row::new("temp", "温度 (°C)")
-                .cell(CellValue::new(label(temp), temp.unwrap_or_default())),
+            metric("load", "负载 (%)", load),
+            metric("temp", "温度 (°C)", temp),
         ];
         let end = s.next.max(LIMIT as u64) as f64;
         let series = |color, select: fn(&Reading) -> Option<f64>| {
@@ -147,10 +143,35 @@ impl Render for Monitor {
                     .collect::<Vec<_>>(),
             )
         };
-        div()
+        let pause = Button::new("pause")
+            .label(if s.paused { "恢复" } else { "暂停" })
+            .on_click(cx.listener(|v, _, _, cx| {
+                v.stream.paused = !v.stream.paused;
+                cx.notify();
+            }));
+        let switch = Button::new("switch")
+            .label("切换数据源")
+            .on_click(cx.listener(|v, _, _, cx| {
+                v.stream.switch();
+                v.alerts
+                    .update(cx, |alerts, cx| alerts.switch_to(v.stream.source, cx));
+                cx.notify();
+            }));
+        let connection = Button::new("connection")
+            .label(if s.disconnected {
+                "重连"
+            } else {
+                "模拟断线"
+            })
+            .on_click(cx.listener(|v, _, _, cx| {
+                v.stream.disconnected = !v.stream.disconnected;
+                cx.notify();
+            }));
+        let plot = TimePlot::new(("sensor", s.source), end - LIMIT as f64..end, 100.)
+            .line(series(p.accent, |r| r.load))
+            .line(series(p.danger, |r| r.temperature));
+        layout::column()
             .size_full()
-            .flex()
-            .flex_col()
             .p_5()
             .gap_3()
             .bg(p.background)
@@ -163,44 +184,9 @@ impl Render for Monitor {
             .child(
                 layout::row_for(cx)
                     .flex_wrap()
-                    .child(
-                        Button::new("pause")
-                            .label(if s.paused { "恢复" } else { "暂停" })
-                            .on_click(cx.listener(|s, _, _, cx| {
-                                s.stream.paused = !s.stream.paused;
-                                cx.notify()
-                            })),
-                    )
-                    .child(
-                        Button::new("switch")
-                            .label("切换数据源")
-                            .on_click(cx.listener(|s, _, _, cx| {
-                                s.stream.switch();
-                                s.alerts
-                                    .update(cx, |alerts, cx| alerts.switch_to(s.stream.source, cx));
-                                cx.notify()
-                            })),
-                    )
-                    .child(
-                        Button::new("connection")
-                            .label(if s.disconnected {
-                                "重连"
-                            } else {
-                                "模拟断线"
-                            })
-                            .on_click(cx.listener(|s, _, _, cx| {
-                                s.stream.disconnected = !s.stream.disconnected;
-                                cx.notify()
-                            })),
-                    ),
+                    .children([pause, switch, connection]),
             )
-            .child(
-                div().min_h_0().flex_1().child(
-                    TimePlot::new(("sensor", s.source), end - LIMIT as f64..end, 100.)
-                        .line(series(p.accent, |r| r.load))
-                        .line(series(p.danger, |r| r.temperature)),
-                ),
-            )
+            .child(div().min_h_0().flex_1().child(plot))
             .child(div().h(px(120.)).child(MetricTable::new(
                 "metrics",
                 vec![
@@ -233,28 +219,36 @@ mod tests {
         let mut app = kit::TestAppContext::single();
         app.update(elegant_ui::init);
         let (view, cx) = app.add_window_view(Monitor::new);
-        let mut draw = |visibility, paused| {
+        use kit::WindowVisibility::{Hidden, Visible};
+        for (visibility, paused) in [
+            (Visible, false),
+            (Hidden, false),
+            (Visible, false),
+            (Visible, true),
+            (Visible, false),
+        ] {
             cx.simulate_visibility_change(visibility);
-            if visibility == kit::WindowVisibility::Hidden {
+            if visibility == Hidden {
                 cx.update(|_, cx| assert!(view.read(cx).timer.is_none()));
             }
-            cx.update(|w, cx| {
-                view.update(cx, |monitor, cx| {
-                    monitor.stream.paused = paused;
-                    cx.notify();
-                });
+            view.update(cx, |monitor, cx| {
+                monitor.stream.paused = paused;
+                cx.notify();
+            });
+            let running = visibility == Visible && !paused;
+            let before = cx.update(|w, cx| {
                 w.refresh();
                 w.draw(cx).clear(cx);
                 w.draw(cx).clear(cx);
-                view.read(cx).timer.is_some()
-            })
-        };
-        use kit::WindowVisibility::{Hidden, Visible};
-        assert!(draw(Visible, false));
-        assert!(!draw(Hidden, false));
-        assert!(draw(Visible, false));
-        assert!(!draw(Visible, true));
-        assert!(draw(Visible, false));
+                assert_eq!(view.read(cx).timer.is_some(), running);
+                view.read(cx).stream.next
+            });
+            cx.run_until_parked();
+            cx.executor().advance_clock(INTERVAL);
+            cx.run_until_parked();
+            let after = view.read_with(cx, |v, _| v.stream.next);
+            assert_eq!(after - before, u64::from(running));
+        }
         let weak = view.downgrade();
         drop(view);
         cx.update(|w, _| w.remove_window());
