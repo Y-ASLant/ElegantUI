@@ -53,7 +53,7 @@ impl Store {
         }
     }
 
-    fn write(&mut self, draft: &Snapshot) -> Result<Snapshot, FieldError> {
+    fn write(&mut self, draft: &Snapshot) -> Result<(), FieldError> {
         if std::mem::take(&mut self.timeout) {
             return Err(FieldError::new("batch", "请求超时，草稿已保留，请重试"));
         }
@@ -63,21 +63,18 @@ impl Store {
                 "库存版本已变化，请核对后再重新加载",
             ));
         }
-        let mut next = draft.clone();
-        next.version += 1;
-        self.latest.clone_from(&next);
-        let total: u64 = next.rows.iter().map(|item| u64::from(item.stock)).sum();
+        self.latest.clone_from(draft);
+        self.latest.version += 1;
         self.saves += 1;
+        let version = self.latest.version;
+        let batches = draft.rows.len();
+        let total: u64 = draft.rows.iter().map(|item| u64::from(item.stock)).sum();
         self.history.insert(
             0,
-            format!(
-                "v{} · {} 个批次 · 库存合计 {total}",
-                next.version,
-                next.rows.len()
-            ),
+            format!("v{version} · {batches} 个批次 · 库存合计 {total}"),
         );
         self.history.truncate(10);
-        Ok(next)
+        Ok(())
     }
 }
 
@@ -95,42 +92,18 @@ struct Inventory {
     confirm_reload: bool,
 }
 
+#[derive(Clone, Copy)]
+enum RowChange {
+    Reverse,
+    Add,
+    RemoveLast,
+}
+
 impl Inventory {
     fn new(w: &mut Window, cx: &mut Context<Self>) -> Self {
         let owner = cx.weak_entity();
         w.on_window_should_close(cx, move |w, cx| {
-            let Some(owner) = owner.upgrade() else {
-                return true;
-            };
-            if !owner.read(cx).has_edits(cx) {
-                return true;
-            }
-            if !Dialog::is_open(w, cx) {
-                owner.update(cx, |s, cx| {
-                    s.draft.cancel_validation();
-                    cx.notify();
-                });
-                Dialog::new(
-                    "放弃尚未保存的修改？",
-                    |_, _| "关闭后，本次编辑的库存数量将丢失。",
-                )
-                .footer(|_, cx| {
-                    layout::row_for(cx)
-                        .child(
-                            Button::new("stay")
-                                .label("继续编辑")
-                                .on_click(|_, w, cx| dismiss_dialog(w, cx)),
-                        )
-                        .child(
-                            Button::new("discard")
-                                .label("放弃并关闭")
-                                .variant(Tone::Danger)
-                                .on_click(|_, w, _| w.remove_window()),
-                        )
-                })
-                .show(w, cx);
-            }
-            false
+            owner.update(cx, |s, cx| s.can_close(w, cx)).unwrap_or(true)
         });
         let catalog = cx.new(|cx| Catalog::new(w, cx));
         let pick = cx.subscribe_in(&catalog, w, |s, _, product, w, cx| {
@@ -153,22 +126,52 @@ impl Inventory {
         }
     }
 
+    fn can_close(&mut self, w: &mut Window, cx: &mut Context<Self>) -> bool {
+        if !self.has_edits(cx) {
+            return true;
+        }
+        if Dialog::is_open(w, cx) {
+            return false;
+        }
+        self.draft.cancel_validation();
+        cx.notify();
+        Dialog::new(
+            "放弃尚未保存的修改？",
+            |_, _| "关闭后，本次编辑的库存数量将丢失。",
+        )
+        .footer(|_, cx| {
+            layout::row_for(cx)
+                .child(
+                    Button::new("stay")
+                        .label("继续编辑")
+                        .on_click(|_, w, cx| dismiss_dialog(w, cx)),
+                )
+                .child(
+                    Button::new("discard")
+                        .label("放弃并关闭")
+                        .variant(Tone::Danger)
+                        .on_click(|_, w, _| w.remove_window()),
+                )
+        })
+        .show(w, cx);
+        false
+    }
+
     fn has_edits(&self, cx: &App) -> bool {
         self.draft.is_dirty() || self.grid.read(cx).is_editing()
     }
 
     fn select(&mut self, target: Product, w: &mut Window, cx: &mut Context<Self>) {
-        self.pending = None;
-        if target == self.active {
-            cx.notify();
-        } else if self.has_edits(cx) {
-            self.draft.cancel_validation();
-            self.pending = Some(target);
-            self.catalog.update(cx, |s, cx| s.follow(self.active, cx));
-            cx.notify();
-        } else {
+        if target != self.active && !self.has_edits(cx) {
             self.switch_to(target, w, cx);
+            return;
         }
+        self.pending = (target != self.active).then_some(target);
+        if self.pending.is_some() {
+            self.draft.cancel_validation();
+            self.catalog.update(cx, |s, cx| s.follow(self.active, cx));
+        }
+        cx.notify();
     }
 
     fn switch_to(&mut self, target: Product, w: &mut Window, cx: &mut Context<Self>) {
@@ -180,8 +183,7 @@ impl Inventory {
         self.other.insert(self.active, old);
         self.active = target;
         self.catalog.update(cx, |s, cx| s.follow(target, cx));
-        self.undo = None;
-        self.replace(self.store.latest.clone(), w, cx);
+        self.load_saved(w, cx);
     }
 
     fn editor(
@@ -205,38 +207,39 @@ impl Inventory {
         })
     }
 
-    fn replace(&mut self, snapshot: Snapshot, w: &mut Window, cx: &mut Context<Self>) {
-        self.grid = Self::editor(&snapshot, w, cx);
-        self.draft = FormModel::new(snapshot);
+    fn load_saved(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        self.draft = FormModel::new(self.store.latest.clone());
+        self.undo = None;
         self.pending = None;
-        self.confirm_reload = false;
-        cx.notify();
+        self.redraw_editor(w, cx);
+    }
+
+    // One paste or row operation creates one undo point and invalidates the
+    // pending validation. Leave errors on unrelated batches in place.
+    fn edit(&mut self, next: Snapshot, affected: Vec<String>) {
+        self.draft
+            .edit_fields(affected, |d| self.undo = Some(std::mem::replace(d, next)));
     }
 
     fn changed(&mut self, changes: &[CellEdit], cx: &mut Context<Self>) {
-        self.confirm_reload = false;
-        self.undo = Some(self.draft.value().clone());
-        // A paste generates one validated batch. Do not publish anything to the service yet.
+        let mut next = self.draft.value().clone();
         let mut touched = vec!["batch".to_owned()];
         for edit in changes {
-            let row = &self.draft.value().rows[edit.row];
-            // Reserved depends on stock. A row index is valid only for this grid.
-            if edit.column == 1 {
-                touched.push(row.stock_key());
+            let row = &mut next.rows[edit.row];
+            let Ok(n) = edit.value.parse() else { continue };
+            match edit.column {
+                1 => {
+                    row.stock = n;
+                    touched.push(row.stock_key());
+                }
+                2 => row.reserved = n,
+                _ => continue,
             }
+            // Reserved depends on stock, so changing either field clears this error.
             touched.push(row.reserved_key());
         }
-        self.draft.edit_fields(touched, |draft| {
-            for edit in changes {
-                let row = &mut draft.rows[edit.row];
-                let Ok(n) = edit.value.parse() else { continue };
-                match edit.column {
-                    1 => row.stock = n,
-                    2 => row.reserved = n,
-                    _ => {}
-                }
-            }
-        });
+        self.edit(next, touched);
+        self.confirm_reload = false;
         cx.notify();
     }
 
@@ -247,35 +250,34 @@ impl Inventory {
         let Some(ticket) = self.draft.begin_validation() else {
             return;
         };
-        let snapshot = self.draft.value().clone();
-        let owner = cx.weak_entity();
-        w.spawn(cx, async move |cx| {
+        // The local service validates this draft. Editing or switching cancels its ticket.
+        let issues = self
+            .draft
+            .value()
+            .rows
+            .iter()
+            .filter(|row| row.stock > 100_000)
+            .map(|row| {
+                FieldError::new(
+                    row.stock_key(),
+                    format!("批次 {} 的库存超过仓位容量", row.sku),
+                )
+            })
+            .collect();
+        cx.spawn_in(w, async move |owner, cx| {
             cx.background_executor()
                 .timer(Duration::from_millis(180))
                 .await;
             if ticket.is_cancelled() {
                 return;
             }
-            let issues = snapshot
-                .rows
-                .iter()
-                .filter(|item| item.stock > 100_000)
-                .map(|item| {
-                    FieldError::new(
-                        item.stock_key(),
-                        format!("批次 {} 的库存超过仓位容量", item.sku),
-                    )
-                })
-                .collect();
-            let _ = cx.update(|w, cx| {
-                owner.update(cx, |s, cx| {
-                    if s.grid.read(cx).is_editing() {
-                        s.draft.cancel_validation();
-                        cx.notify();
-                    } else if s.draft.resolve_validation(ticket, issues) {
-                        s.save(w, cx);
-                    }
-                })
+            let _ = owner.update_in(cx, |s, w, cx| {
+                if s.grid.read(cx).is_editing() {
+                    s.draft.cancel_validation();
+                    cx.notify();
+                } else if s.draft.resolve_validation(ticket, issues) {
+                    s.save(w, cx);
+                }
             });
         })
         .detach();
@@ -318,36 +320,39 @@ impl Inventory {
             }
             Ok(None) => {}
             Ok(Some(snapshot)) => match self.store.write(snapshot) {
-                Ok(committed) => {
-                    self.undo = None;
-                    self.replace(committed, w, cx);
-                }
+                Ok(()) => return self.load_saved(w, cx),
                 Err(issue) => self.draft.finish(Err(issue)),
             },
         }
         cx.notify();
     }
 
-    fn reshape(
-        &mut self,
-        w: &mut Window,
-        cx: &mut Context<Self>,
-        change: impl FnOnce(&mut Vec<Item>),
-    ) {
-        let mut draft = self.draft.value().clone();
-        change(&mut draft.rows);
-        let kept: std::collections::HashSet<_> =
-            draft.rows.iter().map(|item| item.sku.as_str()).collect();
-        let removed = self
-            .draft
-            .value()
-            .rows
-            .iter()
-            .filter(|r| !kept.contains(r.sku.as_str()))
-            .flat_map(|r| [r.stock_key(), r.reserved_key()])
-            .collect::<Vec<_>>();
-        self.undo = Some(self.draft.value().clone());
-        self.draft.edit_fields(removed, |d| *d = draft);
+    fn reshape(&mut self, change: RowChange, w: &mut Window, cx: &mut Context<Self>) {
+        let mut next = self.draft.value().clone();
+        let mut removed = Vec::new();
+        match change {
+            RowChange::Reverse => next.rows.reverse(),
+            RowChange::Add => {
+                next.rows.push(Item {
+                    sku: format!("N{}", self.next_item),
+                    stock: 0,
+                    reserved: 0,
+                });
+                self.next_item += 1;
+            }
+            RowChange::RemoveLast => {
+                if next.rows.len() <= 1 {
+                    return;
+                }
+                let Some(item) = next.rows.pop() else { return };
+                removed = vec![item.stock_key(), item.reserved_key()];
+            }
+        }
+        self.edit(next, removed);
+        self.redraw_editor(w, cx);
+    }
+
+    fn redraw_editor(&mut self, w: &mut Window, cx: &mut Context<Self>) {
         self.grid = Self::editor(self.draft.value(), w, cx);
         self.confirm_reload = false;
         cx.notify();
@@ -357,9 +362,7 @@ impl Inventory {
         if let Some(old) = self.undo.take() {
             self.draft.reset();
             self.draft.edit("batch", |draft| *draft = old);
-            self.grid = Self::editor(self.draft.value(), w, cx);
-            self.confirm_reload = false;
-            cx.notify();
+            self.redraw_editor(w, cx);
         }
     }
 
@@ -368,185 +371,138 @@ impl Inventory {
             self.draft.cancel_validation();
             self.confirm_reload = true;
             cx.notify();
-            return;
+        } else {
+            self.load_saved(w, cx);
         }
-        self.undo = None;
-        self.replace(self.store.latest.clone(), w, cx);
+    }
+
+    fn history(&mut self, w: &mut Window, cx: &mut Context<Self>) {
+        let lines = self.store.history.clone();
+        Dialog::new(
+            format!("{} · 最近十次保存", self.active.title()),
+            move |_, _| layout::column().gap_2().children(lines.clone()),
+        )
+        .footer(|_, _| {
+            Button::new("close-history")
+                .label("关闭")
+                .on_click(|_, w, cx| dismiss_dialog(w, cx))
+        })
+        .show(w, cx);
     }
 }
 
 impl Render for Inventory {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let p = Palette::current(cx);
-        let version = self.draft.value().version;
-        let key = self.grid.downgrade();
-        let dirty = self.draft.is_dirty();
         let editing = self.grid.read(cx).is_editing();
+        let draft = self.draft.value();
         let message = self
             .draft
             .error("batch")
-            .or_else(|| self.first_invalid_cell().map(|(_, _, text)| text))
-            .map(str::to_owned);
-        let detail =
-            div()
-                .flex_1()
-                .min_w_0()
-                .size_full()
-                .flex()
-                .flex_col()
-                .p_5()
-                .gap_3()
-                .bg(p.background)
-                .text_color(p.ink)
-                .text_size(elegant_ui::design::typography::body())
-                .child(layout::heading(
-                    p,
-                    format!("库存调整 · {}", self.active.title()),
-                ))
-                .when_some(self.pending, |d, target| {
-                    d.child(
-                        layout::row_for(cx)
-                            .flex_wrap()
-                            .child(format!("放弃草稿并切换到 {}？", target.title()))
-                            .child(Button::new("discard").label("放弃并切换").on_click(
-                                cx.listener(move |s, _, w, cx| s.switch_to(target, w, cx)),
-                            ))
-                            .child(Button::new("stay").label("继续编辑").on_click(cx.listener(
-                                |s, _, _, cx| {
-                                    s.pending = None;
-                                    cx.notify();
-                                },
-                            ))),
-                    )
-                })
+            .or_else(|| self.first_invalid_cell().map(|(_, _, text)| text));
+        let action = |id: &'static str,
+                      label: &'static str,
+                      run: fn(&mut Self, &mut Window, &mut Context<Self>)| {
+            Button::new(id)
+                .label(label)
+                .on_click(cx.listener(move |s, _, w, cx| run(s, w, cx)))
+        };
+
+        let switching = self.pending.map(|target| {
+            layout::row_for(cx)
+                .flex_wrap()
+                .child(format!("放弃草稿并切换到 {}？", target.title()))
                 .child(
-                    layout::row_for(cx)
-                        .flex_wrap()
-                        .child(format!(
-                            "草稿 v{version} · 服务端 v{} · 已保存 {} 次",
-                            self.store.latest.version, self.store.saves
-                        ))
-                        .child(
-                            Button::new("history")
-                                .label("保存历史")
-                                .disabled(self.store.history.is_empty())
-                                .on_click(cx.listener(|s, _, w, cx| {
-                                    let lines = s.store.history.clone();
-                                    Dialog::new(
-                                        format!("{} · 最近十次保存", s.active.title()),
-                                        move |_, _| {
-                                            layout::column().gap_2().children(lines.clone())
-                                        },
-                                    )
-                                    .footer(|_, _| {
-                                        Button::new("close-history")
-                                            .label("关闭")
-                                            .on_click(|_, w, cx| dismiss_dialog(w, cx))
-                                    })
-                                    .show(w, cx);
-                                })),
-                        ),
+                    Button::new("discard")
+                        .label("放弃并切换")
+                        .on_click(cx.listener(move |s, _, w, cx| s.switch_to(target, w, cx))),
                 )
-                .child(
-                    layout::row_for(cx)
-                        .flex_wrap()
-                        .child(
-                            Button::new("reverse")
-                                .label("反转顺序")
-                                .disabled(editing)
-                                .on_click(cx.listener(|s, _, w, cx| {
-                                    s.reshape(w, cx, |rows| rows.reverse());
-                                })),
-                        )
-                        .child(
-                            Button::new("insert")
-                                .label("添加批次")
-                                .disabled(editing)
-                                .on_click(cx.listener(|s, _, w, cx| {
-                                    let sku = format!("N{}", s.next_item);
-                                    s.next_item += 1;
-                                    s.reshape(w, cx, |rows| {
-                                        rows.push(Item {
-                                            sku,
-                                            stock: 0,
-                                            reserved: 0,
-                                        })
-                                    });
-                                })),
-                        )
-                        .child(
-                            Button::new("remove")
-                                .label("移除末行")
-                                .disabled(editing || self.draft.value().rows.len() < 2)
-                                .on_click(cx.listener(|s, _, w, cx| {
-                                    s.reshape(w, cx, |rows| {
-                                        rows.pop();
-                                    })
-                                })),
-                        )
-                        .child(
-                            Button::new("timeout")
-                                .label("模拟下次超时")
-                                .disabled(self.store.timeout)
-                                .on_click(cx.listener(|s, _, _, cx| {
-                                    s.store.timeout = true;
-                                    cx.notify();
-                                })),
-                        )
-                        .child(Button::new("conflict").label("模拟并发修改").on_click(
-                            cx.listener(|s, _, _, cx| {
-                                s.store.latest.version += 1;
-                                let stock = &mut s.store.latest.rows[0].stock;
-                                *stock = stock.saturating_add(1);
-                                cx.notify();
-                            }),
-                        )),
-                )
-                .child(
-                    div().flex_1().min_h_0().child(
-                        DataGrid::new(&self.grid)
-                            .numeric_columns([1, 2])
-                            .on_change(cx.listener(move |s, changes: &[CellEdit], _, cx| {
-                                if key.upgrade().is_some_and(|grid| grid == s.grid) {
-                                    s.changed(changes, cx);
-                                }
-                            })),
-                    ),
-                )
-                .when_some(message, |d, message| {
-                    d.child(div().text_color(p.danger).child(message))
+                .child(action("stay", "继续编辑", |s, _, cx| {
+                    s.pending = None;
+                    cx.notify();
+                }))
+        });
+        let status = format!(
+            "草稿 v{} · 服务端 v{} · 已保存 {} 次",
+            draft.version, self.store.latest.version, self.store.saves
+        );
+        let history =
+            action("history", "保存历史", Self::history).disabled(self.store.history.is_empty());
+        let row_buttons = [
+            ("reverse", "反转顺序", RowChange::Reverse),
+            ("insert", "添加批次", RowChange::Add),
+            ("remove", "移除末行", RowChange::RemoveLast),
+        ]
+        .map(|(id, label, change)| {
+            let last_row = matches!(change, RowChange::RemoveLast) && draft.rows.len() < 2;
+            Button::new(id)
+                .label(label)
+                .disabled(editing || last_row)
+                .on_click(cx.listener(move |s, _, w, cx| s.reshape(change, w, cx)))
+        });
+        let changes = layout::row_for(cx)
+            .flex_wrap()
+            .children(row_buttons)
+            .child(
+                action("timeout", "模拟下次超时", |s, _, cx| {
+                    s.store.timeout = true;
+                    cx.notify();
                 })
-                .when(editing, |d| {
-                    d.child("按 Enter 确认当前单元格，或按 Esc 取消")
-                })
-                .child(
-                    layout::row_for(cx)
-                        .flex_wrap()
-                        .child(
-                            Button::new("undo")
-                                .label("撤销一批")
-                                .disabled(editing || self.undo.is_none())
-                                .on_click(cx.listener(|s, _, w, cx| s.undo(w, cx))),
-                        )
-                        .child(
-                            Button::new("reload")
-                                .label(if self.confirm_reload {
-                                    "放弃草稿并加载"
-                                } else {
-                                    "重新加载"
-                                })
-                                .on_click(cx.listener(|s, _, w, cx| s.reload(w, cx))),
-                        )
-                        .child(layout::spacer())
-                        .child(
-                            Button::new("save")
-                                .label("保存")
-                                .variant(Tone::Accent)
-                                .disabled(!dirty || editing)
-                                .loading(self.draft.is_validating())
-                                .on_click(cx.listener(|s, _, w, cx| s.request_save(w, cx))),
-                        ),
-                );
+                .disabled(self.store.timeout),
+            )
+            .child(action("conflict", "模拟并发修改", |s, _, cx| {
+                s.store.latest.version += 1;
+                let stock = &mut s.store.latest.rows[0].stock;
+                *stock = stock.saturating_add(1);
+                cx.notify();
+            }));
+        let key = self.grid.downgrade();
+        let editor = DataGrid::new(&self.grid)
+            .numeric_columns([1, 2])
+            .on_change(cx.listener(move |s, changes: &[CellEdit], _, cx| {
+                if key.upgrade().is_some_and(|grid| grid == s.grid) {
+                    s.changed(changes, cx);
+                }
+            }));
+        let reload = if self.confirm_reload {
+            "放弃草稿并加载"
+        } else {
+            "重新加载"
+        };
+        let footer = layout::row_for(cx)
+            .flex_wrap()
+            .child(action("undo", "撤销一批", Self::undo).disabled(editing || self.undo.is_none()))
+            .child(action("reload", reload, Self::reload))
+            .child(layout::spacer())
+            .child(
+                action("save", "保存", Self::request_save)
+                    .variant(Tone::Accent)
+                    .disabled(!self.draft.is_dirty() || editing)
+                    .loading(self.draft.is_validating()),
+            );
+
+        let detail = layout::column()
+            .flex_1()
+            .min_w_0()
+            .size_full()
+            .p_5()
+            .gap_3()
+            .text_size(design::typography::body())
+            .child(layout::heading(
+                p,
+                format!("库存调整 · {}", self.active.title()),
+            ))
+            .children(switching)
+            .child(layout::row_for(cx).flex_wrap().child(status).child(history))
+            .child(changes)
+            .child(div().flex_1().min_h_0().child(editor))
+            .when_some(message, |d, text| {
+                d.child(div().text_color(p.danger).child(text.to_owned()))
+            })
+            .when(editing, |d| {
+                d.child("按 Enter 确认当前单元格，或按 Esc 取消")
+            })
+            .child(footer);
         div()
             .size_full()
             .flex()
@@ -570,48 +526,53 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use kit::TestAppContext;
+    use kit::{TestAppContext, VisualTestContext};
+
+    pub(super) fn setup(app: &mut TestAppContext) -> (Entity<Inventory>, &mut VisualTestContext) {
+        app.update(elegant_ui::init);
+        let (view, cx) = app.add_window_view(Inventory::new);
+        cx.simulate_resize(kit::size(px(1140.), px(640.)));
+        draw(cx);
+        (view, cx)
+    }
+
+    fn draw(cx: &mut VisualTestContext) {
+        cx.update(|w, cx| {
+            w.refresh();
+            w.draw(cx).clear(cx);
+            w.draw(cx).clear(cx);
+        });
+    }
+
+    pub(super) fn settle(cx: &mut VisualTestContext) {
+        cx.run_until_parked();
+        cx.executor().advance_clock(Duration::from_millis(230));
+        cx.run_until_parked();
+        draw(cx);
+    }
 
     #[test]
     fn validation_belongs_to_the_draft_and_the_product_that_started_it() {
         let mut app = TestAppContext::single();
-        app.update(elegant_ui::init);
-        let (view, cx) = app.add_window_view(Inventory::new);
-        cx.simulate_resize(kit::size(px(1140.), px(640.)));
-        let settle = |cx: &mut kit::VisualTestContext| {
-            cx.run_until_parked();
-            cx.executor().advance_clock(Duration::from_millis(220));
-            cx.run_until_parked();
-            cx.update(|w, cx| {
-                w.refresh();
-                w.draw(cx).clear(cx);
-                w.draw(cx).clear(cx);
+        let (view, cx) = setup(&mut app);
+        let paste = |cx: &mut VisualTestContext, text: &str| {
+            let grid = view.read_with(cx, |v, _| v.grid.clone());
+            grid.update_in(cx, |g, w, cx| {
+                assert!(g.focus_cell(0, 1, w, cx));
+                g.paste_tsv(text, cx).unwrap();
             });
         };
-        settle(cx);
-        let paste = |cx: &mut kit::VisualTestContext, value: &str| {
-            cx.update(|w, cx| {
-                let grid = view.read(cx).grid.clone();
-                grid.update(cx, |g, cx| {
-                    assert!(g.focus_cell(0, 1, w, cx));
-                    g.paste_tsv(value, cx).unwrap();
-                });
+        let save = |cx: &mut VisualTestContext| {
+            view.update_in(cx, |v, w, cx| {
+                v.request_save(w, cx);
+                v.request_save(w, cx);
+                assert!(v.draft.is_validating());
             });
-        };
-        let save = |cx: &mut kit::VisualTestContext| {
-            cx.update(|w, cx| {
-                view.update(cx, |v, cx| {
-                    v.request_save(w, cx);
-                    v.request_save(w, cx);
-                    assert!(v.draft.is_validating());
-                })
-            })
         };
         paste(cx, "100001\t20\n1\t3");
         save(cx);
         settle(cx);
-        cx.update(|_, cx| {
-            let v = view.read(cx);
+        view.read_with(cx, |v, cx| {
             assert!(v.draft.error("A/stock").is_some());
             assert!(v.draft.error("B/reserved").is_some());
             assert!(v.first_invalid_cell().unwrap().2.contains('A'));
@@ -622,34 +583,30 @@ mod tests {
         save(cx);
         paste(cx, "45");
         settle(cx);
-        cx.update(|w, cx| {
-            view.update(cx, |v, cx| {
-                assert!(
-                    v.store.history.is_empty(),
-                    "late response saved an edited draft"
-                );
-                assert_eq!(v.draft.value().rows[0].stock, 45);
-                assert!(v.has_edits(cx));
-                v.select(Product(1), w, cx);
-                assert_eq!(v.active, Product(0));
-                assert_eq!(v.pending, Some(Product(1)));
-                v.select(Product(0), w, cx);
-                assert!(v.pending.is_none());
-            })
+        view.update_in(cx, |v, w, cx| {
+            assert!(
+                v.store.history.is_empty(),
+                "late response saved an edited draft"
+            );
+            assert_eq!(v.draft.value().rows[0].stock, 45);
+            assert!(v.has_edits(cx));
+            v.select(Product(1), w, cx);
+            assert_eq!(v.active, Product(0));
+            assert_eq!(v.pending, Some(Product(1)));
+            v.select(Product(0), w, cx);
+            assert!(v.pending.is_none());
         });
         save(cx);
         settle(cx);
-        cx.update(|w, cx| {
-            view.update(cx, |v, cx| {
-                assert_eq!(v.store.history.len(), 1);
-                assert_eq!(v.store.history, ["v2 · 3 个批次 · 库存合计 92"]);
-                assert!(!v.has_edits(cx));
-                v.select(Product(1), w, cx);
-                assert_eq!(v.active, Product(1));
-                assert_eq!(v.draft.value().rows[0].stock, 129);
-                v.select(Product(0), w, cx);
-                assert_eq!(v.draft.value().rows[0].stock, 45);
-            })
+        view.update_in(cx, |v, w, cx| {
+            assert_eq!(v.store.history.len(), 1);
+            assert_eq!(v.store.history, ["v2 · 3 个批次 · 库存合计 92"]);
+            assert!(!v.has_edits(cx));
+            v.select(Product(1), w, cx);
+            assert_eq!(v.active, Product(1));
+            assert_eq!(v.draft.value().rows[0].stock, 129);
+            v.select(Product(0), w, cx);
+            assert_eq!(v.draft.value().rows[0].stock, 45);
         });
     }
 
@@ -659,7 +616,8 @@ mod tests {
         let mut draft = store.latest.clone();
         for i in 1..=14 {
             draft.rows[0].stock = i;
-            draft = store.write(&draft).unwrap();
+            store.write(&draft).unwrap();
+            draft.clone_from(&store.latest);
         }
         store.timeout = true;
         assert!(store.write(&draft).is_err());
@@ -672,81 +630,63 @@ mod tests {
     #[test]
     fn paste_retry_and_conflict_preserve_identity_and_atomicity() {
         let mut app = TestAppContext::single();
-        app.update(elegant_ui::init);
-        let (view, cx) = app.add_window_view(Inventory::new);
-        let draw = |cx: &mut kit::VisualTestContext| {
-            cx.update(|w, cx| {
-                w.refresh();
-                w.draw(cx).clear(cx);
-                w.draw(cx).clear(cx);
-            })
-        };
-        draw(cx);
-        let paste = |cx: &mut kit::VisualTestContext, text: &str| {
-            let result = cx.update(|_, cx| {
-                view.read(cx)
-                    .grid
-                    .clone()
-                    .update(cx, |g, cx| g.paste_tsv(text, cx))
-            });
+        let (view, cx) = setup(&mut app);
+        let paste = |cx: &mut VisualTestContext, text: &str| {
+            let grid = view.read_with(cx, |v, _| v.grid.clone());
+            let result = grid.update(cx, |g, cx| g.paste_tsv(text, cx));
             draw(cx);
             result
         };
         assert!(paste(cx, "A\t25\t2\nB\tbad\t1").is_err());
         assert!(paste(cx, "B\t25\t2").is_err());
         assert!(paste(cx, "A\t25\t2\textra").is_err());
-        cx.update(|_, cx| {
-            let v = view.read(cx);
+        view.read_with(cx, |v, cx| {
             assert_eq!(v.grid.read(cx).cell(0, 1), Some("128"));
             assert!(v.undo.is_none());
         });
         paste(cx, "A\t25\t2\nB\t1\t3").unwrap();
-        cx.update(|w, cx| {
-            view.update(cx, |v, cx| {
-                v.save(w, cx);
-                assert!(v.draft.error("B/reserved").unwrap().contains('B'));
-                assert_eq!(v.grid.read(cx).cursor(), (1, 2));
-                assert!(v.grid.read(cx).focus_handle(cx).is_focused(w));
-                assert!(v.grid.update(cx, |grid, cx| grid.focus_cell(0, 0, w, cx)));
-                assert!(v.store.history.is_empty());
-            })
+        view.update_in(cx, |v, w, cx| {
+            v.save(w, cx);
+            assert!(v.draft.error("B/reserved").unwrap().contains('B'));
+            assert_eq!(v.grid.read(cx).cursor(), (1, 2));
+            assert!(v.grid.read(cx).focus_handle(cx).is_focused(w));
+            assert!(v.grid.update(cx, |grid, cx| grid.focus_cell(0, 0, w, cx)));
+            assert!(v.store.history.is_empty());
         });
         paste(cx, "A\t25\t2\nB\t10\t3").unwrap();
-        cx.update(|w, cx| {
-            view.update(cx, |v, cx| {
-                v.store.timeout = true;
-                v.save(w, cx);
-                assert!(v.draft.error("batch").unwrap().contains("超时"));
-                assert_eq!(v.store.latest.rows[0].stock, 128);
-                v.save(w, cx);
-                assert_eq!(v.store.latest.rows[0].stock, 25);
-                assert_eq!(v.store.latest.rows[1].stock, 10);
-                assert_eq!(v.store.history.len(), 1);
-            })
+        view.update_in(cx, |v, w, cx| {
+            v.store.timeout = true;
+            v.save(w, cx);
+            assert!(v.draft.error("batch").unwrap().contains("超时"));
+            assert_eq!(v.store.latest.rows[0].stock, 128);
+            v.save(w, cx);
+            assert_eq!(v.store.latest.rows[0].stock, 25);
+            assert_eq!(v.store.latest.rows[1].stock, 10);
+            assert_eq!(v.store.history.len(), 1);
         });
         draw(cx);
         paste(cx, "A\t36\t3").unwrap();
-        cx.update(|w, cx| {
-            view.update(cx, |v, cx| {
-                v.store.latest.version += 1;
-                v.save(w, cx);
-                assert!(v.draft.error("batch").unwrap().contains("版本"));
-                assert_eq!(v.store.latest.rows[0].stock, 25);
-                v.reload(w, cx);
-                assert_eq!(v.draft.value().rows[0].stock, 36);
-                v.reload(w, cx);
-                assert_eq!(v.draft.value(), &v.store.latest);
-                v.reshape(w, cx, |rows| rows.reverse());
-                assert_eq!(v.draft.value().rows[2].sku, "A");
-                assert_eq!(v.draft.value().rows[2].stock, 25);
-                v.reshape(w, cx, |rows| {
-                    rows.pop();
-                });
-                assert_eq!(v.draft.value().rows.len(), 2);
-                v.undo(w, cx);
-                assert_eq!(v.draft.value().rows[2].sku, "A");
-                assert_eq!(v.store.latest.rows[0].sku, "A");
-            })
+        view.update_in(cx, |v, w, cx| {
+            v.store.latest.version += 1;
+            v.save(w, cx);
+            assert!(v.draft.error("batch").unwrap().contains("版本"));
+            assert_eq!(v.store.latest.rows[0].stock, 25);
+            v.reload(w, cx);
+            assert_eq!(v.draft.value().rows[0].stock, 36);
+            v.reload(w, cx);
+            assert_eq!(v.draft.value(), &v.store.latest);
+            v.reshape(RowChange::Reverse, w, cx);
+            assert_eq!(v.draft.value().rows[2].sku, "A");
+            assert_eq!(v.draft.value().rows[2].stock, 25);
+            v.reshape(RowChange::RemoveLast, w, cx);
+            assert_eq!(v.draft.value().rows.len(), 2);
+            v.undo(w, cx);
+            assert_eq!(v.draft.value().rows[2].sku, "A");
+            assert_eq!(v.store.latest.rows[0].sku, "A");
+            v.reshape(RowChange::Add, w, cx);
+            assert_eq!(v.draft.value().rows[3].sku, "N1");
+            v.undo(w, cx);
+            assert_eq!(v.draft.value().rows.len(), 3);
         });
     }
 }

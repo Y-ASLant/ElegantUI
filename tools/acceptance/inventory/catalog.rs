@@ -181,69 +181,50 @@ mod tests {
 
     #[test]
     fn selection_follows_the_product_across_pages_and_unsaved_edits() {
-        use crate::Inventory;
+        use crate::tests::{settle, setup};
         let mut app = kit::TestAppContext::single();
-        app.update(elegant_ui::init);
-        let (view, cx) = app.add_window_view(Inventory::new);
-        cx.simulate_resize(kit::size(px(1140.), px(640.)));
-        let catalog = cx.update(|_, cx| view.read(cx).catalog.clone());
-        let grid = cx.update(|_, cx| catalog.read(cx).grid.clone());
-        let draw = |cx: &mut kit::VisualTestContext| {
-            cx.run_until_parked();
-            cx.executor().advance_clock(Duration::from_millis(230));
-            cx.run_until_parked();
-            cx.update(|w, cx| {
-                w.refresh();
-                w.draw(cx).clear(cx);
-                w.draw(cx).clear(cx);
-            });
-        };
-        draw(cx);
+        let (view, cx) = setup(&mut app);
+        let catalog = view.read_with(cx, |v, _| v.catalog.clone());
+        let grid = catalog.read_with(cx, |s, _| s.grid.clone());
         cx.update(|_, cx| assert_eq!(grid.read(cx).selected(), ["sku-0"]));
         catalog.update(cx, |s, cx| {
             s.query.filter = "织带".into();
             s.query.reverse = true;
             s.request(SIZE, cx);
         });
-        draw(cx);
+        settle(cx);
         cx.update(|_, cx| assert!(grid.read(cx).selected().is_empty()));
         cx.simulate_click(kit::point(px(65.), px(142.)), Default::default());
-        draw(cx);
-        cx.update(|w, cx| {
+        settle(cx);
+        view.update_in(cx, |v, w, cx| {
             assert_eq!(grid.read(cx).selected(), ["sku-29"]);
-            view.update(cx, |v, cx| {
-                assert_eq!(v.active, Product(29));
-                v.reshape(w, cx, |rows| rows.reverse());
-            });
+            assert_eq!(v.active, Product(29));
+            v.reshape(crate::RowChange::Reverse, w, cx);
         });
-        draw(cx);
+        settle(cx);
         cx.simulate_click(kit::point(px(65.), px(172.)), Default::default());
-        draw(cx);
-        cx.update(|w, cx| {
+        settle(cx);
+        view.update_in(cx, |v, w, cx| {
             assert_eq!(grid.read(cx).selected(), ["sku-29"]);
-            view.update(cx, |v, cx| {
-                assert_eq!(v.pending, Some(Product(25)));
-                v.select(Product(29), w, cx);
-                v.request_save(w, cx);
-            });
+            assert_eq!(v.pending, Some(Product(25)));
+            v.select(Product(29), w, cx);
+            v.request_save(w, cx);
         });
-        draw(cx);
-        cx.update(|w, cx| {
-            view.update(cx, |v, cx| {
-                assert_eq!(v.store.history.len(), 1);
-                assert_eq!(v.store.latest.rows[0].sku, "C");
-                v.select(Product(25), w, cx);
-                assert_eq!(v.store.latest.rows[0].sku, "A");
-                assert!(v.store.history.is_empty());
-                v.select(Product(29), w, cx);
-                assert_eq!(v.draft.value().rows[0].sku, "C");
-            });
+        settle(cx);
+        view.update_in(cx, |v, w, cx| {
+            assert_eq!(v.store.history.len(), 1);
+            assert_eq!(v.store.latest.rows[0].sku, "C");
+            v.select(Product(25), w, cx);
+            assert_eq!(v.store.latest.rows[0].sku, "A");
+            assert!(v.store.history.is_empty());
+            v.select(Product(29), w, cx);
+            assert_eq!(v.draft.value().rows[0].sku, "C");
         });
         catalog.update(cx, |s, cx| s.request(0, cx));
-        draw(cx);
+        settle(cx);
         cx.update(|_, cx| assert!(grid.read(cx).selected().is_empty()));
         catalog.update(cx, |s, cx| s.request(SIZE, cx));
-        draw(cx);
+        settle(cx);
         cx.update(|_, cx| assert_eq!(grid.read(cx).selected(), ["sku-29"]));
     }
 
@@ -252,51 +233,29 @@ mod tests {
         let mut app = kit::TestAppContext::single();
         app.update(elegant_ui::init);
         let (view, cx) = app.add_window_view(Catalog::new);
-        cx.update(|w, cx| {
-            w.draw(cx).clear(cx);
-            view.update(cx, |s, cx| {
-                let first = s
-                    .data
-                    .request(
-                        Query {
-                            filter: "棉".into(),
-                            reverse: false,
-                        },
-                        0,
-                    )
-                    .unwrap();
-                let stale = fetch(&first);
-                let second = s
-                    .data
-                    .request(
-                        Query {
-                            filter: "织带".into(),
-                            reverse: true,
-                        },
-                        SIZE,
-                    )
-                    .unwrap();
-                let fresh = fetch(&second);
-                s.deliver(second, fresh, cx);
-                let expected = s
-                    .grid
-                    .read(cx)
+        view.update(cx, |s, cx| {
+            let query = |filter: &str, reverse| Query {
+                filter: filter.into(),
+                reverse,
+            };
+            let first = s.data.request(query("棉", false), 0).unwrap();
+            let stale = fetch(&first);
+            let second = s.data.request(query("织带", true), SIZE).unwrap();
+            let fresh = fetch(&second);
+            let grid = s.grid.clone();
+            let keys = |cx: &App| {
+                grid.read(cx)
                     .visible_rows()
                     .map(|r| r.key().to_string())
-                    .collect::<Vec<_>>();
-                assert_eq!(expected.len(), SIZE);
-                assert_eq!(expected[0], "sku-29");
-                s.deliver(first, stale, cx);
-                assert_eq!(s.data.total(), Some(16));
-                assert_eq!(
-                    s.grid
-                        .read(cx)
-                        .visible_rows()
-                        .map(|r| r.key().to_string())
-                        .collect::<Vec<_>>(),
-                    expected
-                );
-            });
+                    .collect::<Vec<_>>()
+            };
+            s.deliver(second, fresh, cx);
+            let expected = keys(cx);
+            assert_eq!(expected.len(), SIZE);
+            assert_eq!(expected[0], "sku-29");
+            s.deliver(first, stale, cx);
+            assert_eq!(s.data.total(), Some(16));
+            assert_eq!(keys(cx), expected);
         });
     }
 }
