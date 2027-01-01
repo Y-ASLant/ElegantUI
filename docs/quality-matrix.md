@@ -56,117 +56,16 @@ cargo test --locked --features ui-tests --test monitor --test inventory --test k
 
 ## 登记范围
 
-按 [components.tsv](components.tsv) 顺序核对。链接指向具体用途、默认值和示例。来源按公开入口归类，原生转出包括别名，独立封装以 [Kit 接口对照](kit-parity.md) 的方法校验范围为准。其他由 SDK 提供的扩展或适配可复用上游实现。组合子项单独标记，不增加总数。
+[组件索引](components/README.md)链接到每个类型的用法和默认值。用[源表](components.tsv)中的 Gallery ID 查询[附加状态](../tests/visual/control-states.txt)和[展开清单](../tests/visual/expanded.txt)。同一示例可对应多个类型，组合子项只计一次。
 
-所有示例均有六种基本渲染配置。附加状态来自 [构造器状态](../tests/visual/control-states.txt)，展开项来自 [开关清单](../tests/visual/expanded.txt)。同一示例可展示多个类型，状态数按示例记录，不代表每个子项均已独立验证。
+以下按公开入口分组，封装方法见 [Kit 接口对照](kit-parity.md)。
 
-| 类型与用途 | 公开入口 | Gallery ID | 附加状态数 | 开关对照 |
-| --- | --- | --- | ---: | --- |
-| [Button](components/Button.md) | Fluent 封装 | `button` | 7 | — |
-| [ButtonGroup](components/ButtonGroup.md) | Kit 原生转出 | `button_group` | 5 | — |
-| [Toggle](components/Toggle.md) | Fluent 封装 | `toggle_button` | 5 | — |
-| [ToggleGroup](components/ToggleGroup.md) | Fluent 封装 | `toggle_group` | 5 | — |
-| [Switch](components/Switch.md) | Fluent 封装 | `switch` | 8 | — |
-| [Checkbox](components/Checkbox.md) | Fluent 封装 | `checkbox` | 8 | — |
-| [Radio](components/Radio.md) | Fluent 封装 | `radio` | 7 | — |
-| [RadioGroup](components/RadioGroup.md) | SDK 扩展或适配 | `radio` | 7 | — |
-| [Slider](components/Slider.md) | Fluent 封装 | `slider` | 4 | — |
-| [Rating](components/Rating.md) | Fluent 封装 | `rating` | 4 | — |
-| [Segments](components/Segments.md) | SDK 扩展或适配 | `segments` | 7 | — |
-| [TextField](components/TextField.md) | Fluent 封装 | `input` | 7 | — |
-| [InputGroup](components/InputGroup.md) | Kit 原生转出 | `input_group` | 7 | — |
-| [OtpInput](components/OtpInput.md) | Fluent 封装 | `otp_input` | 4 | — |
-| [SearchField](components/SearchField.md) | SDK 扩展或适配 | `search_field` | 6 | — |
-| [Textarea](components/Textarea.md) | Fluent 封装 | `textarea` | 5 | — |
-| [MaskedInput](components/MaskedInput.md) | SDK 扩展或适配 | `masked_input` | 2 | — |
-| [NumberInput](components/NumberInput.md) | Fluent 封装 | `number_input` | 2 | — |
-| [AutoComplete](components/AutoComplete.md) | SDK 扩展或适配 | `auto_complete` | 2 | 有 |
-| [Select](components/Select.md) | Fluent 封装 | `select` | 7 | 有 |
-| [TreeSelect](components/TreeSelect.md) | SDK 扩展或适配 | `tree_select` | 2 | 有 |
-| [Cascader](components/Cascader.md) | SDK 扩展或适配 | `cascader` | 2 | 有 |
-| [TransferList](components/TransferList.md) | SDK 扩展或适配 | `transfer_list` | 3 | — |
-| [Combobox](components/Combobox.md) | Fluent 封装 | `combobox` | 4 | 有 |
-| [DatePicker](components/DatePicker.md) | Fluent 封装 | `date` | 3 | 有 |
-| [DateTimePicker](components/DateTimePicker.md) | SDK 扩展或适配 | `date_time_picker` | 2 | 有 |
-| [TimeField](components/TimeField.md) | Fluent 封装 | `time_field` | 3 | — |
-| [ColorPicker](components/ColorPicker.md) | Fluent 封装 | `color` | 2 | 有 |
-| [Stepper](components/Stepper.md) | SDK 扩展或适配 | `stepper` | 4 | — |
-| [ShortcutRecorder](components/ShortcutRecorder.md) | SDK 扩展或适配 | `recorder` | 2 | — |
-| [Keycaps](components/Keycaps.md) | Fluent 封装 | `keycaps` | 2 | — |
-| [FontChooser](components/FontChooser.md) | SDK 扩展或适配 | `fonts` | 0 | 有 |
-| [Form](components/Form.md) | Fluent 封装 | `form` | 0 | — |
-| [FormField](components/FormField.md) | SDK 扩展或适配 · 组合子项 | `form` | 0 | — |
-| [Label](components/Label.md) | Fluent 封装 | `label` | 4 | — |
-| [PropertyGrid](components/PropertyGrid.md) | SDK 扩展或适配 | `property_grid` | 2 | — |
-| [FileDropZone](components/FileDropZone.md) | SDK 扩展或适配 | `file_drop_zone` | 2 | — |
-| [Avatar](components/Avatar.md) | Fluent 封装 | `avatar` | 3 | — |
-| [Badge](components/Badge.md) | Fluent 封装 | `badge` | 5 | — |
-| [Alert](components/Alert.md) | Fluent 封装 | `alert` | 4 | — |
-| [StatusPill](components/StatusPill.md) | SDK 扩展或适配 | `pill` | 3 | — |
-| [Tag](components/Tag.md) | Fluent 封装 | `tag` | 5 | — |
-| [Progress](components/Progress.md) | Fluent 封装 | `progress` | 6 | — |
-| [ProgressCircle](components/ProgressCircle.md) | Kit 原生转出 | `progress_circle` | 4 | — |
-| [Spinner](components/Spinner.md) | Fluent 封装 | `loading` | 2 | — |
-| [Skeleton](components/Skeleton.md) | Fluent 封装 | `skeleton` | 2 | — |
-| [Empty](components/Empty.md) | Fluent 封装 | `empty_state` | 2 | — |
-| [Toast](components/Toast.md) | SDK 扩展或适配 | `toast` | 0 | 有 |
-| [Notification](components/Notification.md) | Kit 原生转出 | `notification` | 0 | 有 |
-| [LiveRegion](components/LiveRegion.md) | Kit 原生转出 | `live_region` | 0 | — |
-| [Tooltip](components/Tooltip.md) | Kit 原生转出 | `rich_tooltip` | 0 | 有 |
-| [HoverCard](components/HoverCard.md) | Kit 原生转出 | `hover_card` | 0 | 有 |
-| [Popover](components/Popover.md) | Fluent 封装 | `popover` | 5 | 有 |
-| [Dialog](components/Dialog.md) | Fluent 封装 | `window_dialog` | 0 | 有 |
-| [Sheet](components/Sheet.md) | Kit 原生转出 | `side_sheet` | 0 | 有 |
-| [Menu](components/Menu.md) | SDK 扩展或适配 | `menu` | 0 | 有 |
-| [DropdownButton](components/DropdownButton.md) | Fluent 封装 | `dropdown_button` | 3 | 有 |
-| [Tour](components/Tour.md) | SDK 扩展或适配 | `tour` | 2 | 有 |
-| [Timeline](components/Timeline.md) | SDK 扩展或适配 | `event_timeline` | 2 | — |
-| [Accordion](components/Accordion.md) | Fluent 封装 | `accordion` | 5 | — |
-| [AccordionItem](components/AccordionItem.md) | Fluent 封装 · 组合子项 | `accordion` | 5 | — |
-| [Collapsible](components/Collapsible.md) | Fluent 封装 | `collapsible` | 6 | — |
-| [Pagination](components/Pagination.md) | Fluent 封装 | `pagination` | 5 | — |
-| [Sidebar](components/Sidebar.md) | Fluent 封装 | `side_menu` | 4 | — |
-| [Breadcrumb](components/Breadcrumb.md) | Fluent 封装 | `breadcrumb` | 4 | — |
-| [BreadcrumbItem](components/BreadcrumbItem.md) | Fluent 封装 · 组合子项 | `breadcrumb` | 4 | — |
-| [TabBar](components/TabBar.md) | Kit 原生转出 | `tab_bar` | 0 | — |
-| [Link](components/Link.md) | Fluent 封装 | `link` | 5 | — |
-| [Clipboard](components/Clipboard.md) | Fluent 封装 | `clipboard` | 0 | — |
-| [Resizable](components/Resizable.md) | SDK 扩展或适配 | `resizable` | 0 | — |
-| [Dock](components/Dock.md) | SDK 扩展或适配 | `dock` | 0 | 有 |
-| [GridLayout](components/GridLayout.md) | SDK 扩展或适配 | `grid_layout` | 0 | 有 |
-| [Carousel](components/Carousel.md) | Fluent 封装 | `carousel` | 0 | — |
-| [List](components/List.md) | Fluent 封装 | `list_view` | 7 | — |
-| [ListItem](components/ListItem.md) | Fluent 封装 · 组合子项 | `list_view` | 7 | — |
-| [Tree](components/Tree.md) | Fluent 封装 | `tree_view` | 0 | — |
-| [VirtualList](components/VirtualList.md) | SDK 扩展或适配 | `virtual_list` | 0 | — |
-| [SearchableList](components/SearchableList.md) | Kit 原生转出 | `searchable_list` | 0 | 有 |
-| [Grid](components/Grid.md) | SDK 扩展或适配 | `large_grid` | 0 | 有 |
-| [DataGrid](components/DataGrid.md) | SDK 扩展或适配 | `data_grid` | 2 | — |
-| [MetricTable](components/MetricTable.md) | SDK 扩展或适配 | `table` | 0 | — |
-| [DataTable](components/DataTable.md) | Kit 原生转出 | `data_table` | 0 | 有 |
-| [Editor](components/Editor.md) | SDK 扩展或适配 | `editor` | 4 | 有 |
-| [Diff](components/Diff.md) | Fluent 封装 | `diff` | 0 | 有 |
-| [TextView](components/TextView.md) | Fluent 封装 | `text_view` | 0 | — |
-| [Command](components/Command.md) | Fluent 封装 | `command` | 6 | 有 |
-| [CommandItem](components/CommandItem.md) | Fluent 封装 · 组合子项 | `command` | 6 | 有 |
-| [Chart](components/Chart.md) | SDK 扩展或适配 | `chart` | 0 | — |
-| [TimePlot](components/TimePlot.md) | SDK 扩展或适配 | `plot` | 0 | — |
-| [Plot](components/Plot.md) | Kit 原生转出 | `plot_primitives` | 0 | — |
-| [PlotGrid](components/PlotGrid.md) | SDK 扩展或适配 | `core_grid` | 0 | — |
-| [SettingCard](components/SettingCard.md) | SDK 扩展或适配 | `setting` | 0 | — |
-| [Settings](components/Settings.md) | Kit 原生转出 | `settings` | 0 | 有 |
-| [Separator](components/Separator.md) | Kit 原生转出 | `separator` | 0 | — |
-| [GroupBox](components/GroupBox.md) | Kit 原生转出 | `group_box` | 0 | — |
-| [DescriptionList](components/DescriptionList.md) | Kit 原生转出 | `description_list` | 0 | — |
-| [Marker](components/Marker.md) | Kit 原生转出 | `marker` | 0 | — |
-| [ShimmerText](components/ShimmerText.md) | Kit 原生转出 | `shimmer_text` | 0 | — |
-| [StatusBar](components/StatusBar.md) | Kit 原生转出 | `status_bar` | 0 | — |
-| [WindowFrame](components/WindowFrame.md) | SDK 扩展或适配 | `caption` | 0 | 有 |
-| [Toolbar](components/Toolbar.md) | Kit 原生转出 | `toolbar_group` | 0 | — |
-| [Attachment](components/Attachment.md) | Fluent 封装 | `attachment` | 0 | — |
-| [Bubble](components/Bubble.md) | Kit 原生转出 | `bubble` | 0 | — |
-| [Message](components/Message.md) | Fluent 封装 | `message` | 0 | — |
-| [MessageScroller](components/MessageScroller.md) | Kit 原生转出 | `message_scroller` | 0 | — |
-| [Questionnaire](components/Questionnaire.md) | Fluent 封装 | `questionnaire` | 0 | 有 |
-| [SpeechButton](components/SpeechButton.md) | Kit 原生转出 | `speech_input` | 0 | — |
-| [NativeMenu](components/NativeMenu.md) | Kit 原生转出 | `native_menu` | 0 | 有 |
+**Fluent 封装**　`Accordion`、`Alert`、`Attachment`、`Avatar`、`Badge`、`Breadcrumb`、`Button`、`Carousel`、`Checkbox`、`Clipboard`、`Collapsible`、`ColorPicker`、`Combobox`、`Command`、`DatePicker`、`Dialog`、`Diff`、`DropdownButton`、`Empty`、`Form`、`Keycaps`、`Label`、`Link`、`List`、`Message`、`NumberInput`、`OtpInput`、`Pagination`、`Popover`、`Progress`、`Questionnaire`、`Radio`、`Rating`、`Select`、`Sidebar`、`Skeleton`、`Slider`、`Spinner`、`Switch`、`Tag`、`TextField`、`TextView`、`Textarea`、`TimeField`、`Toggle`、`ToggleGroup`、`Tree`。
+
+**Kit 原生转出**　`Bubble`、`ButtonGroup`、`DataTable`、`DescriptionList`、`GroupBox`、`HoverCard`、`InputGroup`、`LiveRegion`、`Marker`、`MessageScroller`、`NativeMenu`、`Notification`、`Plot`、`ProgressCircle`、`SearchableList`、`Separator`、`Settings`、`Sheet`、`ShimmerText`、`SpeechButton`、`StatusBar`、`TabBar`、`Toolbar`、`Tooltip`。
+
+**SDK 扩展或适配**　`AutoComplete`、`Cascader`、`Chart`、`DataGrid`、`DateTimePicker`、`Dock`、`Editor`、`FileDropZone`、`FontChooser`、`Grid`、`GridLayout`、`MaskedInput`、`Menu`、`MetricTable`、`PlotGrid`、`PropertyGrid`、`RadioGroup`、`Resizable`、`SearchField`、`Segments`、`SettingCard`、`ShortcutRecorder`、`StatusPill`、`Stepper`、`TimePlot`、`Timeline`、`Toast`、`Tour`、`TransferList`、`TreeSelect`、`VirtualList`、`WindowFrame`。
+
+**SDK 扩展或适配 · 组合子项**　`FormField`。
+
+**Fluent 封装 · 组合子项**　`AccordionItem`、`BreadcrumbItem`、`CommandItem`、`ListItem`。
