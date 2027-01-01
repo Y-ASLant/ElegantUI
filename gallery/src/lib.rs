@@ -973,8 +973,9 @@ fn navigation_label(label: &'static str) -> Div {
     div()
         .flex_1()
         .min_w_0()
-        .ml(NAV_LABEL_GAP)
-        .mr(ui::design::space::COMPACT)
+        // Keep glyph overhangs and descenders inside the truncation mask.
+        .p(ui::design::space::COMPACT)
+        .pl(NAV_LABEL_GAP)
         .truncate()
         .child(label)
 }
